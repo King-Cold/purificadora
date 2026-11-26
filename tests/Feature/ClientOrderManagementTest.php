@@ -70,7 +70,7 @@ class ClientOrderManagementTest extends TestCase
             'name' => 'María Pech',
             'phone' => '9991234567',
             'fixed_bottles_count' => 3,
-            'exchange_bottles_count' => 2,
+            'exchange_bottles_count' => 0,
         ]);
 
         $this->clientAddress = CustomerAddress::create([
@@ -97,7 +97,7 @@ class ClientOrderManagementTest extends TestCase
             'name' => 'José Canché',
             'phone' => '9997654321',
             'fixed_bottles_count' => 2,
-            'exchange_bottles_count' => 2,
+            'exchange_bottles_count' => 0,
         ]);
 
         $this->otherClientAddress = CustomerAddress::create([
@@ -133,7 +133,7 @@ class ClientOrderManagementTest extends TestCase
         $otherOrder = $this->orderService->createOrder($this->otherClientUser, ['fixed_quantity' => 1]);
 
         // 3. Pedido 2 de María (activo)
-        $order2 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
+        $order2 = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 2]);
 
         $response = $this->actingAs($this->clientUser)->get(route('cliente.orders.index'));
 
@@ -160,8 +160,7 @@ class ClientOrderManagementTest extends TestCase
         $order1 = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1]);
         $this->orderService->cancelOrder($order1, $this->clientUser, 'Ya no lo necesito'); // cancelado
 
-        $order2 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order2, $this->adminUser); // confirmado
+        $order2 = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1]); // auto-confirmado
 
         // Filtro: Cancelado
         $responseCancelled = $this->actingAs($this->clientUser)
@@ -191,7 +190,6 @@ class ClientOrderManagementTest extends TestCase
     {
         $order = $this->orderService->createOrder($this->clientUser, [
             'fixed_quantity' => 2,
-            'exchange_quantity' => 1,
             'notes' => 'Portón verde con timbre.',
         ]);
 
@@ -210,29 +208,29 @@ class ClientOrderManagementTest extends TestCase
             ->component('Cliente/Orders/Show')
             ->where('order.id', $order->id)
             ->where('order.folio', $order->folio)
-            ->where('order.status', 'pending')
-            ->where('order.status_label', 'Pendiente')
+            ->where('order.status', 'confirmed')
+            ->where('order.status_label', 'Confirmado')
             ->where('order.fixed_quantity', 2)
-            ->where('order.exchange_quantity', 1)
-            ->where('order.total_bottles', 3)
+            ->where('order.exchange_quantity', 0)
+            ->where('order.total_bottles', 2)
             ->where('order.notes', 'Portón verde con timbre.')
             // Domicilio histórico conservado intacto
             ->where('order.address.street', 'Calle 20')
             ->where('order.address.exterior_number', '102')
             ->where('order.address.recipient_name', 'María Pech')
             ->has('order.history', 1)
-            ->where('order.history.0.new_status_label', 'Pendiente')
+            ->where('order.history.0.new_status_label', 'Confirmado')
             ->where('order.can_cancel', true)
         );
     }
 
     /**
-     * 4. El cliente puede cancelar su pedido pendiente con un motivo obligatorio.
+     * 4. El cliente puede cancelar su pedido recién creado con un motivo obligatorio.
      */
     public function test_client_can_cancel_pending_order_with_mandatory_reason(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1]);
-        $this->assertEquals(Order::STATUS_PENDING, $order->status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
 
         $response = $this->actingAs($this->clientUser)
             ->post(route('cliente.orders.cancel', $order->id), [
@@ -261,27 +259,27 @@ class ClientOrderManagementTest extends TestCase
             ]);
 
         $response->assertSessionHasErrors('reason');
-        $this->assertEquals(Order::STATUS_PENDING, $order->fresh()->status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->fresh()->status);
     }
 
     /**
-     * 6. Rechazo de cancelación si el pedido ya fue confirmado por el administrador.
+     * 6. Rechazo de cancelación si el pedido ya inició atención física / proceso en planta.
      */
     public function test_rejects_cancellation_if_order_was_confirmed_by_admin(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1]);
 
-        // Administrador confirma el pedido
-        $this->orderService->confirmOrder($order, $this->adminUser);
+        // Pedido pasa a atención en proceso
+        $order->update(['status' => Order::STATUS_IN_PROCESS]);
 
         // Cliente intenta cancelar
         $response = $this->actingAs($this->clientUser)
             ->post(route('cliente.orders.cancel', $order->id), [
-                'reason' => 'Intento cancelar aunque ya fue confirmado',
+                'reason' => 'Intento cancelar aunque ya está en proceso',
             ]);
 
         $response->assertForbidden();
-        $this->assertEquals(Order::STATUS_CONFIRMED, $order->fresh()->status);
+        $this->assertEquals(Order::STATUS_IN_PROCESS, $order->fresh()->status);
     }
 
     /**
@@ -304,7 +302,7 @@ class ClientOrderManagementTest extends TestCase
             ])
             ->assertForbidden();
 
-        $this->assertEquals(Order::STATUS_PENDING, $otherOrder->fresh()->status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $otherOrder->fresh()->status);
     }
 
     /**
@@ -348,13 +346,13 @@ class ClientOrderManagementTest extends TestCase
         $response = $this->actingAs($this->clientUser)
             ->post(route('cliente.orders.store'), [
                 'fixed_quantity' => 2,
-                'exchange_quantity' => 1,
+                'exchange_quantity' => 0,
             ]);
 
         $order2 = Order::where('folio', 'PED-0002')->first();
         $this->assertNotNull($order2);
         $response->assertRedirect(route('cliente.orders.show', $order2->id));
-        $this->assertEquals(Order::STATUS_PENDING, $order2->status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order2->status);
     }
 
     /**

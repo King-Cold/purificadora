@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import {
+    ArrowLeft,
     MapPin,
     Navigation,
     PenSquare,
@@ -78,43 +79,60 @@ const confirmDelete = () => {
     <Head title="Mi domicilio de entrega" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F5F4F8] py-4 sm:py-7">
+        <div class="bg-[#F5F4F8] py-4 sm:py-7 pb-24 lg:pb-8">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
                 <!-- ========================================== -->
-                <!-- 1. ENCABEZADO PURITRONIC                   -->
+                <!-- 1. ENCABEZADO HERO PURITRONIC              -->
                 <!-- ========================================== -->
-                <header class="rounded-2xl bg-white border border-[#E9E7F0] shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div class="flex items-center gap-3.5 min-w-0">
-                        <div class="h-12 w-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                            <MapPin class="w-6 h-6" aria-hidden="true" />
+                <header class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E1545] via-[#2A1E5E] to-[#3B297D] text-white shadow-md p-5 sm:p-6 border border-[#34266E]">
+                    <div
+                        aria-hidden="true"
+                        class="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-violet-400/15 blur-2xl"
+                    ></div>
+
+                    <div class="relative z-10 space-y-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <Link
+                                :href="route('profile.edit')"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold bg-white/12 hover:bg-white/20 text-white border border-white/15 transition"
+                            >
+                                <ArrowLeft class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span>Mi cuenta</span>
+                            </Link>
+
+                            <Link
+                                v-if="address"
+                                :href="route('cliente.addresses.edit')"
+                                class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-2xl text-xs sm:text-sm font-extrabold text-[#1E1545] bg-white hover:bg-violet-50 shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            >
+                                <PenSquare class="w-4 h-4 text-[#6D28D9]" aria-hidden="true" />
+                                <span>Editar domicilio</span>
+                            </Link>
+
+                            <Link
+                                v-else
+                                :href="route('cliente.addresses.create')"
+                                class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-2xl text-xs sm:text-sm font-extrabold text-[#1E1545] bg-white hover:bg-violet-50 shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            >
+                                <Plus class="w-4 h-4 text-[#6D28D9]" aria-hidden="true" />
+                                <span>Registrar domicilio</span>
+                            </Link>
                         </div>
-                        <div class="min-w-0">
-                            <h1 class="text-xl sm:text-2xl font-extrabold text-[#1E1545] tracking-tight">
-                                Mi domicilio de entrega
-                            </h1>
-                            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
-                                Dirección predeterminada donde recibirás tus botellones Puritronic
-                            </p>
+
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="h-11 w-11 rounded-2xl bg-white/15 border border-white/20 text-violet-200 flex items-center justify-center shrink-0">
+                                <MapPin class="w-5 h-5" aria-hidden="true" />
+                            </div>
+                            <div class="min-w-0">
+                                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                                    Mi domicilio de entrega
+                                </h1>
+                                <p class="text-xs sm:text-sm text-violet-200 mt-0.5">
+                                    Dirección predeterminada donde recibirás tus botellones Puritronic
+                                </p>
+                            </div>
                         </div>
                     </div>
-
-                    <Link
-                        v-if="address"
-                        :href="route('cliente.addresses.edit')"
-                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold text-white bg-[#1E1545] hover:bg-[#2E2363] shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
-                    >
-                        <PenSquare class="w-4 h-4" aria-hidden="true" />
-                        <span>Editar domicilio</span>
-                    </Link>
-
-                    <Link
-                        v-else
-                        :href="route('cliente.addresses.create')"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold text-white bg-[#1E1545] hover:bg-[#2E2363] shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
-                    >
-                        <Plus class="w-4 h-4" aria-hidden="true" />
-                        <span>Registrar domicilio</span>
-                    </Link>
                 </header>
 
                 <!-- Alertas Flash -->

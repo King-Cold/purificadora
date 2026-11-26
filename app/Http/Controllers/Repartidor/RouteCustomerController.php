@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Repartidor;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\DeliveryRoute;
+use App\Models\OrderCharge;
 use App\Services\DebtAndCreditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,8 +24,16 @@ class RouteCustomerController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->query('search', ''));
+        $zone = trim((string) $request->query('zone', 'all'));
+        $debtOnly = filter_var($request->query('debt_only', false), FILTER_VALIDATE_BOOLEAN);
 
-        $query = Customer::with('address');
+        $query = Customer::with([
+            'address',
+            'charges' => fn ($q) => $q->whereIn('status', [
+                OrderCharge::STATUS_PENDING,
+                OrderCharge::STATUS_PARTIALLY_PAID,
+            ]),
+        ]);
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -35,12 +44,25 @@ class RouteCustomerController extends Controller
             });
         }
 
+        if ($zone === 'none') {
+            $query->where(function ($zq) {
+                $zq->whereDoesntHave('address')
+                   ->orWhereHas('address', fn ($aq) => $aq->whereNull('delivery_zone')->orWhere('delivery_zone', ''));
+            });
+        } elseif ($zone !== '' && $zone !== 'all') {
+            $query->whereHas('address', fn ($aq) => $aq->where('delivery_zone', $zone));
+        }
+
+        if ($debtOnly) {
+            $query->whereHas('charges', function ($q) {
+                $q->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID]);
+            });
+        }
+
         $customers = $query->orderBy('id', 'desc')->paginate(20)->withQueryString();
 
         $formattedCustomers = $customers->through(function ($cust) {
-            $tl = $this->debtService->getTrafficLight($cust);
-            $debtAmount = $this->debtService->getPendingDebtAmount($cust);
-            $debtBottles = $this->debtService->getPendingDebtBottles($cust);
+            $debtSummary = $this->debtService->summarizeCustomerDebt($cust);
 
             return [
                 'id' => $cust->id,
@@ -48,11 +70,11 @@ class RouteCustomerController extends Controller
                 'nickname' => $cust->nickname,
                 'name' => $cust->name,
                 'phone' => $cust->phone,
-                'zone' => $cust->address?->zone ?? 'Sin zona',
-                'address_summary' => $cust->address ? ($cust->address->street . ' #' . $cust->address->exterior_number . ', ' . $cust->address->neighborhood) : 'Sin dirección registrada',
-                'traffic_light' => $tl,
-                'pending_debt_amount' => $debtAmount,
-                'pending_debt_bottles' => $debtBottles,
+                'zone' => $cust->address?->zone_label ?? 'Sin zona',
+                'address_summary' => $cust->address ? ($cust->address->street . ($cust->address->exterior_number ? ' #' . $cust->address->exterior_number : '') . ($cust->address->neighborhood ? ', ' . $cust->address->neighborhood : '')) : 'Sin dirección registrada',
+                'traffic_light' => $debtSummary['traffic_light'],
+                'pending_debt_amount' => $debtSummary['pending_amount'],
+                'pending_debt_bottles' => $debtSummary['pending_bottles'],
             ];
         });
 
@@ -60,6 +82,8 @@ class RouteCustomerController extends Controller
             'customers' => $formattedCustomers,
             'filters' => [
                 'search' => $search,
+                'zone' => $zone ?: 'all',
+                'debt_only' => $debtOnly,
             ],
         ]);
     }

@@ -297,6 +297,7 @@ class CustomerController extends Controller
 
         $address = $customer->address;
         $addressData = null;
+        $zonesMap = CustomerAddress::zonesMap(false);
         if ($address) {
             $isHocaba = empty($address->city) || in_array(strtolower(trim($address->city)), ['hocaba', 'hocabá', 'hocabá, yucatán', 'hocaba, yucatan']);
             $addressData = [
@@ -306,7 +307,7 @@ class CustomerController extends Controller
                 'is_hocaba' => $isHocaba,
                 'delivery_zone' => $address->delivery_zone,
                 'zone_label' => $isHocaba
-                    ? ($address->delivery_zone ? 'Zona ' . (CustomerAddress::ZONES[$address->delivery_zone] ?? $address->delivery_zone) : 'Sin zona asignada')
+                    ? ($address->delivery_zone ? 'Zona ' . ($zonesMap[$address->delivery_zone] ?? $address->delivery_zone) : 'Sin zona asignada')
                     : 'Otro municipio (' . $address->city . ')',
                 'reference' => $address->reference,
                 'full_address' => $address->full_address,
@@ -367,6 +368,7 @@ class CustomerController extends Controller
                 'notes' => $customer->notes,
             ],
             'canEdit' => $authUser->can('customers.update'),
+            'debtSummary' => app(\App\Services\DebtAndCreditService::class)->getCustomerStatement($customer, 8),
         ]);
     }
 

@@ -72,7 +72,7 @@ class RepartidorFullOperationsFlowTest extends TestCase
             'nickname' => 'Doña Tere',
             'phone' => '9991234567',
             'fixed_bottles_count' => 3,
-            'exchange_bottles_count' => 5,
+            'exchange_bottles_count' => 0,
         ]);
 
         $this->address = CustomerAddress::create([
@@ -94,7 +94,6 @@ class RepartidorFullOperationsFlowTest extends TestCase
     {
         // Crear 1 pedido confirmado con botellones fijos (por recoger)
         $order = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $response = $this->actingAs($this->repartidorUser)->get(route('repartidor.dashboard'));
 
@@ -115,7 +114,6 @@ class RepartidorFullOperationsFlowTest extends TestCase
     public function test_por_recoger_lists_orders_and_filters_by_zone(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $response = $this->actingAs($this->repartidorUser)->get(route('repartidor.collections.index'));
 
@@ -139,7 +137,6 @@ class RepartidorFullOperationsFlowTest extends TestCase
     public function test_repartidor_can_confirm_fixed_bottles_collection(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $response = $this->actingAs($this->repartidorUser)
             ->post(route('repartidor.orders.collect-fixed', $order->id), [
@@ -177,8 +174,8 @@ class RepartidorFullOperationsFlowTest extends TestCase
      */
     public function test_por_entregar_explains_stock_block_without_hiding_orders(): void
     {
+        $this->customer->update(['fixed_bottles_count' => 0, 'exchange_bottles_count' => 5]);
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 3]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         // El camión tiene 0 garrafones llenos inicialmente
         $response = $this->actingAs($this->repartidorUser)->get(route('repartidor.deliveries.index'));
@@ -246,9 +243,9 @@ class RepartidorFullOperationsFlowTest extends TestCase
         $response->assertOk();
         $response->assertInertia(fn ($page) => $page
             ->component('Repartidor/Debt/Index')
-            ->has('customersWithDebt', 1)
-            ->where('customersWithDebt.0.pending_bottles', 2)
-            ->where('customersWithDebt.0.pending_amount', fn ($amount) => (float) $amount === 30.0)
+            ->has('customersWithDebt.data', 1)
+            ->where('customersWithDebt.data.0.pending_bottles', 2)
+            ->where('customersWithDebt.data.0.pending_amount', fn ($amount) => (float) $amount === 30.0)
         );
 
         // Liquidar 1 botellón completo con $20 en efectivo (cambio $5)

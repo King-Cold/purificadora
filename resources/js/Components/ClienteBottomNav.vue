@@ -17,7 +17,8 @@ const isCurrent = (tab) => {
             return (
                 route().current('profile.edit') ||
                 route().current('cliente.profile.*') ||
-                route().current('cliente.addresses.*')
+                route().current('cliente.addresses.*') ||
+                route().current('cliente.debt.*')
             );
         }
     } catch (e) {
@@ -54,15 +55,15 @@ const isCurrent = (tab) => {
                 :href="route('cliente.orders.create')"
                 :aria-current="isCurrent('order') ? 'page' : undefined"
                 class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
-                :class="isCurrent('order') ? 'text-[#6D28D9] font-extrabold' : 'text-slate-600 hover:text-[#1E1545] font-semibold'"
+                :class="isCurrent('order') ? 'text-[#6D28D9] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
             >
                 <div
-                    class="h-7 w-12 rounded-full flex items-center justify-center shadow-sm transition-transform active:scale-95"
+                    class="h-7 w-11 rounded-full flex items-center justify-center transition-all active:scale-95"
                     :class="isCurrent('order')
-                        ? 'bg-[#6D28D9] text-white'
-                        : 'bg-[#1E1545] text-white'"
+                        ? 'bg-[#6D28D9] text-white shadow-sm'
+                        : ''"
                 >
-                    <Droplets class="w-4 h-4" aria-hidden="true" />
+                    <Droplets class="w-[18px] h-[18px]" aria-hidden="true" />
                 </div>
                 <span class="text-[11px] leading-none">Pedir</span>
             </Link>

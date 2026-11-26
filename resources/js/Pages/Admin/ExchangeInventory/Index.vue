@@ -1,10 +1,13 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { Head, useForm, usePage, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import PaginationBar from '@/Components/PaginationBar.vue';
 import {
     AlertTriangle,
     ArrowLeftRight,
+    Camera,
     CheckCircle2,
     Clock,
     Droplets,
@@ -27,22 +30,40 @@ const props = defineProps({
     resolvedIncidents: { type: Array, default: () => [] },
     pendingFixedIncidents: { type: Array, default: () => [] },
     resolvedFixedIncidents: { type: Array, default: () => [] },
-    movements: { type: Array, default: () => [] },
+    movements: { type: Object, required: true },
     filters: {
         type: Object,
         default: () => ({ movement_type: 'all', date_from: '', date_to: '' }),
     },
+    initialTab: { type: String, default: null },
 });
 
 const page = usePage();
+const movementRows = computed(() => props.movements?.data || []);
 
-// Pestaña activa (por defecto Resumen o Movimientos si hay filtro activo en URL)
+// Pestaña activa (Incidencias vía menú lateral, Movimientos por filtro/página, o Resumen)
 const hasActiveFilters = Boolean(
     (props.filters?.movement_type && props.filters.movement_type !== 'all') ||
     props.filters?.date_from ||
-    props.filters?.date_to
+    props.filters?.date_to ||
+    (props.movements?.current_page || 1) > 1
 );
-const activeTab = ref(hasActiveFilters ? 'movimientos' : 'resumen');
+const resolveInitialTab = () => {
+    if (props.initialTab === 'incidencias') return 'incidencias';
+    if (props.initialTab === 'movimientos' || hasActiveFilters) return 'movimientos';
+    return 'resumen';
+};
+const activeTab = ref(resolveInitialTab());
+
+watch(() => props.initialTab, (tab) => {
+    if (tab === 'incidencias') {
+        activeTab.value = 'incidencias';
+    } else if (tab === 'movimientos') {
+        activeTab.value = 'movimientos';
+    } else if (tab === null && !hasActiveFilters && !(page.url || '').includes('page=')) {
+        activeTab.value = 'resumen';
+    }
+});
 
 const pendingIssuesCount = computed(() => {
     return (
@@ -195,13 +216,33 @@ const submitRecount = () => {
 // 4. REPORTAR INCONVENIENTE
 // =========================================================================
 const showInconvenienceModal = ref(false);
+const inconveniencePhotoPreview = ref(null);
+const previewPhotoUrl = ref(null);
 const inconvenienceForm = useForm({
     quantity: 1,
     origin_stage: 'plant_empty',
     reason: 'rotura',
     location_status: 'separado',
     notes: '',
+    photo: null,
 });
+
+const clearInconveniencePhoto = () => {
+    inconvenienceForm.photo = null;
+    if (inconveniencePhotoPreview.value) {
+        URL.revokeObjectURL(inconveniencePhotoPreview.value);
+        inconveniencePhotoPreview.value = null;
+    }
+};
+
+const onInconveniencePhotoChange = (event) => {
+    const file = event.target?.files?.[0] || null;
+    clearInconveniencePhoto();
+    if (file) {
+        inconvenienceForm.photo = file;
+        inconveniencePhotoPreview.value = URL.createObjectURL(file);
+    }
+};
 
 const openInconvenienceModal = () => {
     inconvenienceForm.quantity = 1;
@@ -209,6 +250,7 @@ const openInconvenienceModal = () => {
     inconvenienceForm.reason = 'rotura';
     inconvenienceForm.location_status = 'separado';
     inconvenienceForm.notes = '';
+    clearInconveniencePhoto();
     inconvenienceForm.clearErrors();
     showInconvenienceModal.value = true;
 };
@@ -216,8 +258,10 @@ const openInconvenienceModal = () => {
 const submitInconvenience = () => {
     if (inconvenienceForm.processing) return;
     inconvenienceForm.post(route('admin.exchange-inventory.inconveniences.store'), {
+        forceFormData: true,
         preserveScroll: true,
         onSuccess: () => {
+            clearInconveniencePhoto();
             showInconvenienceModal.value = false;
         },
     });
@@ -425,59 +469,55 @@ const getMovementMeta = (type) => {
 </script>
 
 <template>
-    <Head title="Cambios - Puritronic" />
+    <Head :title="activeTab === 'incidencias' ? 'Incidencias - Puritronic' : 'Cambios - Puritronic'" />
 
     <AuthenticatedLayout :wide="true">
+        <template #header>
+            <AdminPageHeader
+                :title="activeTab === 'incidencias' ? 'Incidencias de Botellones' : 'Inventario de Cambios'"
+                :subtitle="activeTab === 'incidencias'
+                    ? 'Seguimiento y resolución de botellones dañados o sin localizar en circuito.'
+                    : 'Control de botellones de cambio de 20 L en planta y camión.'"
+                :icon-component="activeTab === 'incidencias' ? AlertTriangle : RefreshCw"
+                :accent="activeTab === 'incidencias' ? 'amber' : 'blue'"
+                :breadcrumbs="[
+                    { label: 'Administración', href: route('dashboard') },
+                    { label: activeTab === 'incidencias' ? 'Incidencias' : 'Cambios' },
+                ]"
+            >
+                <template #actions>
+                    <button
+                        type="button"
+                        @click="openInconvenienceModal"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FEF6E7] text-[#9A630C] border border-[#E7E4ED] hover:border-[#D99A27]/40 font-semibold text-xs sm:text-sm transition-colors cursor-pointer shadow-2xs"
+                    >
+                        <AlertTriangle class="w-4 h-4 text-[#D99A27]" />
+                        <span>Reportar</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="openRecountModal"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] font-semibold text-xs sm:text-sm transition-colors cursor-pointer shadow-2xs"
+                    >
+                        <Pencil class="w-4 h-4 text-[#0071BA]" />
+                        <span>Ajustar / Reiniciar</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="openNewBottlesModal"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-semibold text-xs sm:text-sm shadow-2xs transition-colors cursor-pointer"
+                    >
+                        <Plus class="w-4 h-4" />
+                        <span>Sumar nuevos</span>
+                    </button>
+                </template>
+            </AdminPageHeader>
+        </template>
+
         <div class="bg-[#F5F4F8] min-h-full py-5 sm:py-7">
             <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 space-y-5">
-
-                <!-- 1. ENCABEZADO MINIMALISTA -->
-                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-2.5">
-                            <div class="h-10 w-10 rounded-xl bg-[#1E1545] text-white flex items-center justify-center shadow-sm">
-                                <RefreshCw class="w-5 h-5" :stroke-width="2" />
-                            </div>
-                            <div>
-                                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1E1545]">
-                                    Cambios
-                                </h1>
-                                <p class="text-xs sm:text-sm text-[#747181]">
-                                    Control de botellones de cambio de 20 L en planta y camión
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            @click="openInconvenienceModal"
-                            class="h-10 px-3.5 rounded-xl bg-white hover:bg-[#FEF6E7] text-[#9A630C] border border-[#E9E7F0] hover:border-[#D99A27]/40 font-semibold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
-                        >
-                            <AlertTriangle class="w-4 h-4 text-[#D99A27]" />
-                            <span>Reportar</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            @click="openRecountModal"
-                            class="h-10 px-3.5 rounded-xl bg-white hover:bg-[#F4F3F8] text-[#1E1545] border border-[#E9E7F0] font-semibold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
-                        >
-                            <Pencil class="w-4 h-4 text-[#0071BA]" />
-                            <span>Ajustar / Reiniciar</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            @click="openNewBottlesModal"
-                            class="h-10 px-4 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
-                        >
-                            <Plus class="w-4 h-4" />
-                            <span>Sumar nuevos</span>
-                        </button>
-                    </div>
-                </header>
 
                 <!-- Alertas de error globales -->
                 <div
@@ -628,7 +668,7 @@ const getMovementMeta = (type) => {
                             class="px-1.5 py-0.5 rounded-md text-[10px] tabular-nums"
                             :class="activeTab === 'movimientos' ? 'bg-white/20 text-white' : 'bg-[#E9E7F0] text-[#1E1545]'"
                         >
-                            {{ movements.length }}
+                            {{ movements.total || 0 }}
                         </span>
                     </button>
                     <button
@@ -739,7 +779,7 @@ const getMovementMeta = (type) => {
                             <span>Todo conciliado · Sin incidencias ni unidades sin localizar.</span>
                         </div>
                         <button
-                            v-if="movements.length > 0"
+                            v-if="(movements.total || 0) > 0"
                             type="button"
                             @click="activeTab = 'movimientos'"
                             class="text-xs font-bold text-[#1E1545] hover:underline cursor-pointer shrink-0"
@@ -906,13 +946,13 @@ const getMovementMeta = (type) => {
                         </form>
                     </div>
 
-                    <div v-if="movements.length === 0" class="py-10 text-center text-xs text-[#747181]">
+                    <div v-if="movementRows.length === 0" class="py-10 text-center text-xs text-[#747181]">
                         No se encontraron movimientos con los filtros actuales.
                     </div>
 
                     <div v-else class="divide-y divide-[#F4F3F8]">
                         <div
-                            v-for="mov in movements"
+                            v-for="mov in movementRows"
                             :key="mov.id"
                             class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
                         >
@@ -946,6 +986,8 @@ const getMovementMeta = (type) => {
                             </div>
                         </div>
                     </div>
+
+                    <PaginationBar :paginator="movements" item-label="movimientos" />
                 </section>
 
                 <!-- PESTAÑA 3: INCIDENCIAS -->
@@ -1003,6 +1045,15 @@ const getMovementMeta = (type) => {
                                 </div>
                                 <p class="text-[#292638]">{{ inc.notes }}</p>
                                 <p class="text-[#747181]">{{ inc.reported_by_name }} · {{ inc.created_at }}</p>
+                                <button
+                                    v-if="inc.photo_url"
+                                    type="button"
+                                    @click="previewPhotoUrl = inc.photo_url"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E5F4FD] hover:bg-[#D1EBFC] text-[#0071BA] text-[11px] font-bold cursor-pointer mt-1"
+                                >
+                                    <Camera class="w-3.5 h-3.5" />
+                                    <span>Ver evidencia</span>
+                                </button>
                             </div>
 
                             <div class="flex items-center gap-2 shrink-0">
@@ -1039,6 +1090,15 @@ const getMovementMeta = (type) => {
                                 </div>
                                 <p class="text-[#292638]">{{ fInc.notes }}</p>
                                 <p class="text-[#747181]">{{ fInc.reported_by_name }} · {{ fInc.created_at }}</p>
+                                <button
+                                    v-if="fInc.photo_url"
+                                    type="button"
+                                    @click="previewPhotoUrl = fInc.photo_url"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E5F4FD] hover:bg-[#D1EBFC] text-[#0071BA] text-[11px] font-bold cursor-pointer mt-1"
+                                >
+                                    <Camera class="w-3.5 h-3.5" />
+                                    <span>Ver evidencia</span>
+                                </button>
                             </div>
 
                             <div class="flex items-center gap-2 shrink-0">
@@ -1074,6 +1134,15 @@ const getMovementMeta = (type) => {
                                         #{{ rInc.id }} · {{ rInc.quantity }} u. ({{ getDamageLabel(rInc.damage_type) }})
                                     </span>
                                     <p class="text-[#747181]">{{ rInc.resolution_notes }}</p>
+                                    <button
+                                        v-if="rInc.photo_url"
+                                        type="button"
+                                        @click="previewPhotoUrl = rInc.photo_url"
+                                        class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0071BA] hover:underline cursor-pointer mt-0.5"
+                                    >
+                                        <Camera class="w-3 h-3" />
+                                        <span>Ver foto</span>
+                                    </button>
                                 </div>
                                 <span class="text-[11px] text-[#747181] shrink-0">{{ rInc.resolved_by_name }} · {{ rInc.resolved_at }}</span>
                             </div>
@@ -1351,6 +1420,22 @@ const getMovementMeta = (type) => {
                         <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Descripción *</label>
                         <input v-model="inconvenienceForm.notes" type="text" required placeholder="Ej: Golpe en carga" class="w-full h-10 text-xs rounded-xl border-[#E9E7F0]" />
                     </div>
+                    <div v-if="inconvenienceForm.location_status === 'separado'">
+                        <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Evidencia fotográfica (opcional)</label>
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            @change="onInconveniencePhotoChange"
+                            class="block w-full text-xs text-[#747181] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#F4F3F8] file:text-[#1E1545] hover:file:bg-[#E9E7F0] cursor-pointer"
+                        />
+                        <p v-if="inconvenienceForm.errors.photo" class="text-xs text-[#E82147] mt-1">{{ inconvenienceForm.errors.photo }}</p>
+                        <div v-if="inconveniencePhotoPreview" class="mt-2 flex items-center gap-3">
+                            <img :src="inconveniencePhotoPreview" alt="Vista previa" class="h-14 w-14 object-cover rounded-xl border border-[#E9E7F0]" />
+                            <button type="button" @click="clearInconveniencePhoto" class="text-xs font-bold text-[#E82147] hover:underline cursor-pointer">
+                                Quitar foto
+                            </button>
+                        </div>
+                    </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showInconvenienceModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
                         <button type="submit" :disabled="inconvenienceForm.processing" class="h-10 px-5 rounded-xl bg-[#D99A27] hover:bg-[#B45309] text-white text-xs font-bold cursor-pointer">Guardar</button>
@@ -1452,6 +1537,23 @@ const getMovementMeta = (type) => {
                         <button type="submit" :disabled="resolveUnlocatedForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] text-white text-xs font-bold cursor-pointer">Guardar</button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <!-- LIGHTBOX: EVIDENCIA FOTOGRÁFICA -->
+        <div
+            v-if="previewPhotoUrl"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/70 backdrop-blur-xs"
+            @click.self="previewPhotoUrl = null"
+        >
+            <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-xl border border-[#E9E7F0] space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-[#1E1545]">Evidencia fotográfica de incidencia</h3>
+                    <button type="button" @click="previewPhotoUrl = null" class="text-[#747181] hover:text-[#1E1545] cursor-pointer">
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
+                <img :src="previewPhotoUrl" alt="Evidencia fotográfica" class="w-full max-h-[70vh] object-contain rounded-xl bg-[#F5F4F8]" />
             </div>
         </div>
     </AuthenticatedLayout>

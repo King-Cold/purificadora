@@ -1,10 +1,11 @@
 <script setup>
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import AppSidebar from '@/Components/AppSidebar.vue';
 import ClienteBottomNav from '@/Components/ClienteBottomNav.vue';
+import PlantaBottomNav from '@/Components/PlantaBottomNav.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 
 defineProps({
     wide: {
@@ -16,6 +17,41 @@ defineProps({
 const page = usePage();
 const mobileSidebarOpen = ref(false);
 const sidebarCollapsed = ref(localStorage.getItem('puritronic_sidebar_collapsed') === 'true');
+const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true);
+const justReconnected = ref(false);
+let reconnectTimer = null;
+
+const handleOffline = () => {
+    isOnline.value = false;
+    justReconnected.value = false;
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+    }
+};
+
+const handleOnline = () => {
+    isOnline.value = true;
+    justReconnected.value = true;
+    router.reload({
+        preserveScroll: true,
+        preserveState: true,
+    });
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+    }
+    reconnectTimer = setTimeout(() => {
+        justReconnected.value = false;
+    }, 3500);
+};
+
+onMounted(() => {
+    if (typeof window !== 'undefined') {
+        isOnline.value = navigator.onLine;
+        window.addEventListener('offline', handleOffline);
+        window.addEventListener('online', handleOnline);
+    }
+});
 
 const toggleSidebar = () => {
     sidebarCollapsed.value = !sidebarCollapsed.value;
@@ -53,6 +89,13 @@ onUnmounted(() => {
     if (typeof document !== 'undefined') {
         document.body.style.overflow = '';
     }
+    if (typeof window !== 'undefined') {
+        window.removeEventListener('offline', handleOffline);
+        window.removeEventListener('online', handleOnline);
+    }
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+    }
 });
 
 // Nombre de la sección actual para el encabezado
@@ -63,6 +106,7 @@ const currentSectionTitle = computed(() => {
         if (route().current('cliente.orders.index')) return 'Mis pedidos';
         if (route().current('cliente.orders.show')) return 'Detalle del pedido';
         if (route().current('cliente.addresses.*')) return 'Mi domicilio';
+        if (route().current('cliente.debt.*')) return 'Estado de cuenta';
         if (route().current('profile.edit')) return 'Mi perfil';
 
         // Rutas de administración y otros roles
@@ -71,7 +115,11 @@ const currentSectionTitle = computed(() => {
         if (route().current('admin.customers.*')) return 'Clientes';
         if (route().current('admin.orders.*')) return 'Pedidos';
         if (route().current('admin.reviews.*')) return 'Comentarios';
-        if (route().current('admin.exchange-inventory.*')) return 'Cambios';
+        if (route().current('admin.exchange-inventory.*')) {
+            const url = page.url || '';
+            return url.includes('tab=incidencias') ? 'Incidencias' : 'Cambios';
+        }
+        if (route().current('admin.debt.*')) return 'Adeudos';
         if (route().current('admin.settings.*')) return 'Configuración';
 
         // Rutas de Repartidor
@@ -152,6 +200,26 @@ const isClientOnly = computed(() => {
         !roles.includes('Operador Planta')
     );
 });
+
+// Rol exclusivo Repartidor: en móvil usa RepartidorBottomNav sin duplicar menú hamburguesa
+const isRepartidorOnly = computed(() => {
+    const roles = page.props.auth?.user?.roles || [];
+    return (
+        roles.includes('Repartidor') &&
+        !roles.includes('Administrador') &&
+        !roles.includes('Super Admin')
+    );
+});
+
+// Rol exclusivo Operador de Planta: en móvil usa PlantaBottomNav sin duplicar menú hamburguesa
+const isPlantaOnly = computed(() => {
+    const roles = page.props.auth?.user?.roles || [];
+    return (
+        roles.includes('Operador Planta') &&
+        !roles.includes('Administrador') &&
+        !roles.includes('Super Admin')
+    );
+});
 </script>
 
 <template>
@@ -184,7 +252,7 @@ const isClientOnly = computed(() => {
                         @click="handleMenuToggle"
                         type="button"
                         class="h-9 w-9 items-center justify-center rounded-xl bg-white hover:bg-[#E9F3F8] text-[#747181] hover:text-[#0071BA] border border-[#E9E7F0] transition-colors focus:outline-none focus:ring-2 focus:ring-[#0071BA]/25 cursor-pointer shrink-0"
-                        :class="isClientOnly ? 'hidden lg:inline-flex' : 'inline-flex'"
+                        :class="(isClientOnly || isRepartidorOnly || isPlantaOnly) ? 'hidden lg:inline-flex' : 'inline-flex'"
                         :title="sidebarCollapsed ? 'Expandir menú' : 'Contraer menú'"
                         aria-label="Alternar menú de navegación"
                     >
@@ -304,24 +372,50 @@ const isClientOnly = computed(() => {
                 </div>
             </header>
 
+            <!-- Aviso global de estado de red (sin conexión / reconexión) -->
+            <div
+                v-if="!isOnline"
+                role="status"
+                aria-live="polite"
+                class="bg-amber-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs"
+            >
+                <i class="fa-solid fa-wifi text-xs opacity-90"></i>
+                <span>Sin conexión a internet — verifica tu señal antes de registrar entregas o cobros.</span>
+            </div>
+            <div
+                v-else-if="justReconnected"
+                role="status"
+                aria-live="polite"
+                class="bg-emerald-600 text-white px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs"
+            >
+                <i class="fa-solid fa-rotate text-xs fa-spin"></i>
+                <span>Conexión restablecida — sincronizando datos actualizados.</span>
+            </div>
+
             <!-- Encabezado de Página ($slots.header) -->
             <div
                 v-if="$slots.header"
                 class="bg-white border-b border-[#E9E7F0]"
             >
-                <div :class="wide ? 'mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 py-6 sm:px-6 lg:px-8' : 'mx-auto max-w-7xl 2xl:max-w-screen-2xl px-4 py-6 sm:px-6 lg:px-8'">
+                <div
+                    :class="[
+                        wide ? 'mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8' : 'mx-auto max-w-7xl 2xl:max-w-screen-2xl px-4 sm:px-6 lg:px-8',
+                        (isRepartidorOnly || isPlantaOnly) ? 'py-3 sm:py-5' : 'py-6',
+                    ]"
+                >
                     <slot name="header" />
                 </div>
             </div>
 
             <!-- Contenido Principal -->
-            <main class="flex-1" :class="isClientOnly ? 'pb-24 lg:pb-0' : ''">
+            <main class="flex-1" :class="(isClientOnly || isPlantaOnly) ? 'pb-24 lg:pb-0' : ''">
                 <slot />
             </main>
         </div>
 
-        <!-- Navegación inferior PWA para Cliente en móvil -->
+        <!-- Navegación inferior PWA para Cliente y Planta en móvil -->
         <ClienteBottomNav v-if="isClientOnly" />
+        <PlantaBottomNav v-if="isPlantaOnly" />
 
     </div>
 </template>

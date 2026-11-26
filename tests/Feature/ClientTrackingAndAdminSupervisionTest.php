@@ -59,7 +59,7 @@ class ClientTrackingAndAdminSupervisionTest extends TestCase
             'name' => 'Jesús González',
             'phone' => '9991234567',
             'exchange_bottles_count' => 4,
-            'fixed_bottles_count' => 2,
+            'fixed_bottles_count' => 0,
         ]);
 
         $this->presentation = BottlePresentation::firstOrCreate(
@@ -410,9 +410,9 @@ class ClientTrackingAndAdminSupervisionTest extends TestCase
         $responsePending->assertRedirect(route('cliente.orders.show', $pendingOrder->id));
         $this->assertEquals(Order::STATUS_CANCELLED, $pendingOrder->fresh()->status);
 
-        // Crear pedido confirmado
-        $confirmedOrder = Order::create([
-            'folio' => 'PED-CONF-001',
+        // Crear pedido ya en atención/proceso en planta (bloqueado para cancelación de cliente)
+        $inProcessOrder = Order::create([
+            'folio' => 'PED-PROC-001',
             'customer_id' => $this->customer->id,
             'recipient_name' => $this->customer->nickname,
             'delivery_street' => 'Calle 18',
@@ -424,15 +424,15 @@ class ClientTrackingAndAdminSupervisionTest extends TestCase
                 'delivery_exterior_number' => '102',
                 'delivery_zone' => 'centro',
             ],
-            'status' => Order::STATUS_CONFIRMED,
+            'status' => Order::STATUS_IN_PROCESS,
         ]);
 
         // Intento de cancelación por parte del cliente debe ser rechazado (403 Política)
-        $responseConfirmed = $this->actingAs($this->clientUser)->post(
-            route('cliente.orders.cancel', $confirmedOrder->id),
+        $responseInProcess = $this->actingAs($this->clientUser)->post(
+            route('cliente.orders.cancel', $inProcessOrder->id),
             ['reason' => 'Ya no quiero el pedido']
         );
-        $responseConfirmed->assertStatus(403);
+        $responseInProcess->assertStatus(403);
     }
 
     /**

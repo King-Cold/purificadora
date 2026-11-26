@@ -56,12 +56,12 @@ class RepartidorRepartoRedesignTest extends TestCase
         $this->repartidorUser = User::factory()->create(['name' => 'Chofer Repartidor', 'email' => 'chofer@test.com', 'status' => 'active']);
         $this->repartidorUser->assignRole('Repartidor');
 
-        // Cliente 1
+        // Cliente 1 (sin cuenta, libre de inventario en ficha)
         $this->customer1 = Customer::create([
             'code' => 'CLI-0001',
             'nickname' => 'Doña Mari',
-            'fixed_bottles_count' => 2,
-            'exchange_bottles_count' => 2,
+            'fixed_bottles_count' => 0,
+            'exchange_bottles_count' => 0,
             'phone' => '9991112233',
         ]);
         CustomerAddress::create([
@@ -76,12 +76,12 @@ class RepartidorRepartoRedesignTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Cliente 2
+        // Cliente 2 (sin cuenta, libre de inventario en ficha)
         $this->customer2 = Customer::create([
             'code' => 'CLI-0002',
             'nickname' => 'Don Beto',
-            'fixed_bottles_count' => 3,
-            'exchange_bottles_count' => 3,
+            'fixed_bottles_count' => 0,
+            'exchange_bottles_count' => 0,
             'phone' => '9994445566',
         ]);
         CustomerAddress::create([
@@ -124,19 +124,19 @@ class RepartidorRepartoRedesignTest extends TestCase
             'exchange_quantity' => 2,
         ]);
 
-        // Repartidor consulta Reparto: ambos aparecen en pendientes
-        $res = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto'));
+        // Repartidor consulta Reparto -> Por entregar: ambos aparecen en por_entregar
+        $res = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto', ['tab' => 'por_entregar']));
         $res->assertOk();
         $res->assertInertia(fn (Assert $page) => $page
             ->component('Repartidor/Reparto/Index')
+            ->where('tabCounts.por_entregar', 2)
             ->where('tabCounts.pendientes', 2)
-            ->where('tabCounts.atendidos', 0)
         );
 
         // El repartidor elige atender DIRECTAMENTE el pedido 2 sin tocar el pedido 1
         $serveRes = $this->actingAs($this->repartidorUser)->post(route('repartidor.orders.serve', [
             'order' => $order2->id,
-            'tab' => 'pendientes',
+            'tab' => 'por_entregar',
             'zone' => 'all',
         ]));
 
@@ -145,7 +145,7 @@ class RepartidorRepartoRedesignTest extends TestCase
 
         $serveRes->assertRedirect(route('repartidor.stops.serve', [
             'stop' => $stop2->id,
-            'return_tab' => 'pendientes',
+            'return_tab' => 'por_entregar',
             'return_zone' => 'all',
         ]));
 
@@ -155,21 +155,20 @@ class RepartidorRepartoRedesignTest extends TestCase
             'exchange_empty_received' => 2,
             'units_paid_cash' => 2,
             'cash_tendered' => 30.00,
-            'return_tab' => 'pendientes',
+            'return_tab' => 'por_entregar',
             'return_zone' => 'all',
         ]);
 
         // Redirige preservando tab y zona
-        $processRes->assertRedirect(route('repartidor.reparto', ['tab' => 'pendientes', 'zone' => 'all']));
+        $processRes->assertRedirect(route('repartidor.reparto', ['tab' => 'por_entregar', 'zone' => 'all']));
 
         // Estado posterior en Reparto:
-        // El pedido 2 pasó a atendidos.
-        // El pedido 1 sigue en pendientes, elegible e intacto.
-        $resAfter = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto'));
+        // El pedido 2 fue entregado y salió de por_entregar.
+        // El pedido 1 sigue en por_entregar, elegible e intacto.
+        $resAfter = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto', ['tab' => 'por_entregar']));
         $resAfter->assertOk();
         $resAfter->assertInertia(fn (Assert $page) => $page
-            ->where('tabCounts.pendientes', 1)
-            ->where('tabCounts.atendidos', 1)
+            ->where('tabCounts.por_entregar', 1)
             ->where('items.0.id', $order1->id)
             ->where('items.0.customer_nickname', 'Doña Mari')
         );
@@ -214,13 +213,13 @@ class RepartidorRepartoRedesignTest extends TestCase
             'fixed_quantity' => 3,
         ]);
 
-        $res = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto'));
-        $res->assertOk();
+        $resEntregar = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto', ['tab' => 'por_entregar']));
+        $resEntregar->assertOk();
+        $itemA = collect($resEntregar->inertiaProps('items'))->firstWhere('id', $orderA->id);
 
-        // Encontrar tarjetas de Order A y Order B
-        $items = $res->inertiaProps('items');
-        $itemA = collect($items)->firstWhere('id', $orderA->id);
-        $itemB = collect($items)->firstWhere('id', $orderB->id);
+        $resRecoger = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto', ['tab' => 'por_recoger']));
+        $resRecoger->assertOk();
+        $itemB = collect($resRecoger->inertiaProps('items'))->firstWhere('id', $orderB->id);
 
         // Order A: Bloqueado por falta de existencias de cambio
         $this->assertEquals('blocked', $itemA['action_type']);
@@ -264,7 +263,7 @@ class RepartidorRepartoRedesignTest extends TestCase
             'notes' => 'Propuesta de carga de fijos',
         ]);
 
-        $res = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto'));
+        $res = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto', ['tab' => 'por_recoger_planta']));
         $res->assertOk();
 
         $items = $res->inertiaProps('items');
@@ -290,6 +289,7 @@ class RepartidorRepartoRedesignTest extends TestCase
         $fixedItem->update([
             'collected_quantity' => 2,
             'prepared_quantity' => 2,
+            'loaded_quantity' => 2,
         ]);
 
         // Movimiento aceptado de carga al camión
@@ -306,7 +306,7 @@ class RepartidorRepartoRedesignTest extends TestCase
             'notes' => 'Carga aceptada por chofer',
         ]);
 
-        $res = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto'));
+        $res = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto', ['tab' => 'por_entregar']));
         $res->assertOk();
 
         $items = $res->inertiaProps('items');
@@ -367,7 +367,7 @@ class RepartidorRepartoRedesignTest extends TestCase
 
         // Filtrar zona North
         $resNorth = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto', [
-            'tab' => 'pendientes',
+            'tab' => 'por_entregar',
             'zone' => 'north',
         ]));
         $resNorth->assertOk();
@@ -379,7 +379,7 @@ class RepartidorRepartoRedesignTest extends TestCase
 
         // Filtrar zona South
         $resSouth = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto', [
-            'tab' => 'pendientes',
+            'tab' => 'por_entregar',
             'zone' => 'south',
         ]));
         $resSouth->assertOk();
@@ -390,8 +390,8 @@ class RepartidorRepartoRedesignTest extends TestCase
         );
 
         // Los estados de los pedidos se mantienen intactos
-        $this->assertEquals(Order::STATUS_PENDING, $orderNorth->fresh()->status);
-        $this->assertEquals(Order::STATUS_PENDING, $orderSouth->fresh()->status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $orderNorth->fresh()->status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $orderSouth->fresh()->status);
         $this->assertNull($orderNorth->fresh()->delivery_route_id);
         $this->assertNull($orderSouth->fresh()->delivery_route_id);
     }

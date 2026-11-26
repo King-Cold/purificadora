@@ -9,6 +9,7 @@ use App\Models\OrderItem;
 use App\Models\User;
 use App\Services\PlantInventoryService;
 use App\Services\TruckInventoryService;
+use App\Support\BusinessDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -37,14 +38,18 @@ class PlantCambiosController extends Controller
         $supervision = $this->plantInventoryService->getExchangeSupervisionState();
         $inv = $this->plantInventoryService->getOrCreatePlantInventory();
 
-        // Único repartidor activo del circuito
-        $soleDriver = User::role('Repartidor')
+        // Repartidores activos del circuito (preselección automática si solo hay 1, o filtro por driver_id)
+        $activeDrivers = User::role('Repartidor')
             ->where('status', 'active')
             ->orderBy('id')
-            ->first()
-            ?? User::role('Repartidor')->orderBy('id')->first();
+            ->get(['id', 'name']);
 
-        $truckInv = $soleDriver ? $this->truckInventoryService->getOrCreateTruckInventory($soleDriver) : null;
+        $requestedDriverId = (int) $request->query('driver_id', 0);
+        $selectedDriver = $requestedDriverId > 0
+            ? ($activeDrivers->firstWhere('id', $requestedDriverId) ?? User::role('Repartidor')->find($requestedDriverId))
+            : ($activeDrivers->first() ?? User::role('Repartidor')->orderBy('id')->first());
+
+        $truckInv = $selectedDriver ? $this->truckInventoryService->getOrCreateTruckInventory($selectedDriver) : null;
 
         // Últimos movimientos de cambios ya confirmados
         $recentExchangeMovements = BottleCustodyMovement::with(['user', 'confirmedByUser'])
@@ -68,7 +73,7 @@ class PlantCambiosController extends Controller
                 'condition' => $m->bottle_condition,
                 'driver_name' => $m->confirmedByUser?->name ?? $m->user?->name ?? 'Repartidor',
                 'operator_name' => $m->user?->name ?? 'Operador',
-                'date' => $m->created_at ? date('d/m/Y H:i', strtotime($m->created_at)) : null,
+                'date' => BusinessDate::format($m->created_at),
                 'notes' => $m->notes,
             ]);
 
@@ -82,11 +87,12 @@ class PlantCambiosController extends Controller
                 'exchange_damaged_total' => (int) ($invState['balances']['exchange_damaged_total'] ?? 0),
             ],
             'truckSummary' => [
-                'driver_id' => $soleDriver?->id,
-                'driver_name' => $soleDriver?->name ?? 'Repartidor',
+                'driver_id' => $selectedDriver?->id,
+                'driver_name' => $selectedDriver?->name ?? 'Repartidor',
                 'exchange_full_available' => (int) ($truckInv?->exchange_full_available ?? 0),
                 'exchange_empty_collected' => (int) ($truckInv?->exchange_empty_collected ?? 0),
             ],
+            'activeDrivers' => $activeDrivers->map(fn ($d) => ['id' => $d->id, 'name' => $d->name])->values(),
             'supervisionSummary' => $supervision['summary'],
             'initialCountPending' => is_null($inv->initial_count_completed_at),
             'initialCountInfo' => $invState['initial_count_info'] ?? null,

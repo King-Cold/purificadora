@@ -103,32 +103,56 @@ class CustomerBottleExclusivityTest extends TestCase
     }
 
     /**
-     * Admin Customer Controller aplica exclusividad al crear cliente.
+     * Admin Customer Controller fuerza 0 envases para clientes sin cuenta al crear
+     * y aplica exclusividad de modalidad única al actualizar clientes con cuenta.
      */
     public function test_admin_customer_controller_enforces_single_type_on_create(): void
     {
-        $response = $this->actingAs($this->adminUser)
+        $this->actingAs($this->adminUser)
             ->post(route('admin.customers.store'), [
-                'nickname' => 'Nuevo Exclusivo',
+                'nickname' => 'Nuevo Sin Cuenta',
                 'bottle_type' => 'fixed',
                 'bottles_count' => 3,
-                'exchange_bottles_count' => 2, // Intentando forzar ambos en el payload
+                'exchange_bottles_count' => 2,
             ]);
 
-        // El controlador asigna exclusivamente el tipo seleccionado
-        $customer = Customer::where('nickname', 'Nuevo Exclusivo')->first();
-        $this->assertNotNull($customer);
-        $this->assertEquals(3, $customer->fixed_bottles_count);
-        $this->assertEquals(0, $customer->exchange_bottles_count);
-        $this->assertEquals(Customer::BOTTLE_TYPE_FIXED, $customer->bottle_type);
+        // Regla actual: clientes administrativos sin cuenta (user_id = null) quedan en 0 envases
+        $customerWithoutAccount = Customer::where('nickname', 'Nuevo Sin Cuenta')->first();
+        $this->assertNotNull($customerWithoutAccount);
+        $this->assertNull($customerWithoutAccount->user_id);
+        $this->assertEquals(0, $customerWithoutAccount->fixed_bottles_count);
+        $this->assertEquals(0, $customerWithoutAccount->exchange_bottles_count);
+
+        // Para cliente con cuenta, el controlador asigna exclusivamente el tipo seleccionado
+        $accountCustomer = Customer::create([
+            'user_id' => $this->clientUser->id,
+            'nickname' => 'Cliente Con Cuenta',
+            'fixed_bottles_count' => 0,
+            'exchange_bottles_count' => 0,
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->put(route('admin.customers.update', $accountCustomer->id), [
+                'nickname' => 'Cliente Con Cuenta',
+                'bottle_type' => 'fixed',
+                'bottles_count' => 3,
+                'exchange_bottles_count' => 2, // Se ignora la modalidad contraria
+            ])
+            ->assertSessionHasNoErrors();
+
+        $accountCustomer->refresh();
+        $this->assertEquals(3, $accountCustomer->fixed_bottles_count);
+        $this->assertEquals(0, $accountCustomer->exchange_bottles_count);
+        $this->assertEquals(Customer::BOTTLE_TYPE_FIXED, $accountCustomer->bottle_type);
     }
 
     /**
-     * Bloquea el cambio de modalidad de fijos a cambios si el cliente tiene botellones fijos en custodia.
+     * Bloquea el cambio de modalidad de fijos a cambios si el cliente con cuenta tiene botellones fijos en custodia.
      */
     public function test_blocks_switching_customer_type_when_fixed_bottles_are_in_custody(): void
     {
         $customer = Customer::create([
+            'user_id' => $this->clientUser->id,
             'code' => 'CLI-CUSTODY',
             'nickname' => 'Cliente Custodia',
             'fixed_bottles_count' => 3,
@@ -147,7 +171,7 @@ class CustomerBottleExclusivityTest extends TestCase
         $order = Order::create([
             'folio' => 'PED-CUSTODY',
             'customer_id' => $customer->id,
-            'created_by_user_id' => $this->adminUser->id,
+            'created_by_user_id' => $this->clientUser->id,
             'customer_address_id' => $address->id,
             'recipient_name' => 'Cliente Custodia',
             'delivery_street' => 'Calle 10',
@@ -185,6 +209,7 @@ class CustomerBottleExclusivityTest extends TestCase
     public function test_rejects_order_combining_fixed_and_exchange_bottles(): void
     {
         $customer = Customer::create([
+            'user_id' => $this->clientUser->id,
             'code' => 'CLI-ORD',
             'nickname' => 'Cliente Pedido',
             'fixed_bottles_count' => 3,
@@ -200,25 +225,21 @@ class CustomerBottleExclusivityTest extends TestCase
             'is_default' => true,
         ]);
 
-        // 1. Intento de pedido vía AdminOrderController con ambos tipos
-        $adminResponse = $this->actingAs($this->adminUser)
-            ->post(route('admin.orders.store'), [
-                'customer_id' => $customer->id,
-                'customer_address_id' => $address->id,
+        // 1. Intento de pedido vía ruta actual de cliente con ambos tipos
+        $clientResponse = $this->actingAs($this->clientUser)
+            ->post(route('cliente.orders.store'), [
                 'fixed_quantity' => 2,
                 'exchange_quantity' => 1,
             ]);
 
-        $adminResponse->assertSessionHasErrors('quantity');
+        $clientResponse->assertSessionHasErrors('quantity');
 
         // 2. Intento vía OrderService directamente
         $orderService = app(OrderService::class);
         $this->expectException(OrderBusinessRuleException::class);
         $this->expectExceptionMessage('No se permiten pedidos combinados');
 
-        $orderService->createOrder($this->adminUser, [
-            'customer_id' => $customer->id,
-            'customer_address_id' => $address->id,
+        $orderService->createOrder($this->clientUser, [
             'fixed_quantity' => 2,
             'exchange_quantity' => 1,
         ]);
@@ -230,13 +251,14 @@ class CustomerBottleExclusivityTest extends TestCase
     public function test_rejects_ordering_opposite_bottle_type_for_exclusive_customer(): void
     {
         $fixedCustomer = Customer::create([
+            'user_id' => $this->clientUser->id,
             'code' => 'CLI-FX',
             'nickname' => 'Exclusivo Fijos',
             'fixed_bottles_count' => 3,
             'exchange_bottles_count' => 0,
         ]);
 
-        $address = CustomerAddress::create([
+        CustomerAddress::create([
             'customer_id' => $fixedCustomer->id,
             'street' => 'Calle 3',
             'exterior_number' => '30',
@@ -245,11 +267,9 @@ class CustomerBottleExclusivityTest extends TestCase
             'is_default' => true,
         ]);
 
-        // Intento de pedir cambios para cliente de fijos vía Admin
-        $response = $this->actingAs($this->adminUser)
-            ->post(route('admin.orders.store'), [
-                'customer_id' => $fixedCustomer->id,
-                'customer_address_id' => $address->id,
+        // Intento de pedir cambios para cliente de fijos vía ruta actual de cliente
+        $response = $this->actingAs($this->clientUser)
+            ->post(route('cliente.orders.store'), [
                 'fixed_quantity' => 0,
                 'exchange_quantity' => 2,
             ]);

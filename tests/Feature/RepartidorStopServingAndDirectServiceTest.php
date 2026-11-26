@@ -57,11 +57,14 @@ class RepartidorStopServingAndDirectServiceTest extends TestCase
 
     protected function createCustomer(array $attributes = []): Customer
     {
-        return Customer::create(array_merge([
+        $hasFixed = isset($attributes['fixed_bottles_count']) && (int) $attributes['fixed_bottles_count'] > 0;
+        $defaults = [
             'nickname' => 'Cliente Test',
-            'exchange_bottles_count' => 5,
+            'exchange_bottles_count' => $hasFixed ? 0 : 5,
             'fixed_bottles_count' => 0,
-        ], $attributes));
+        ];
+
+        return Customer::create(array_merge($defaults, $attributes));
     }
 
     protected function tearDown(): void
@@ -321,8 +324,8 @@ class RepartidorStopServingAndDirectServiceTest extends TestCase
     {
         $customer = $this->createCustomer([
             'nickname' => 'Comedor La Bendición',
-            'exchange_bottles_count' => 2,
-            'fixed_bottles_count' => 1,
+            'exchange_bottles_count' => 0,
+            'fixed_bottles_count' => 0,
         ]);
 
         [$route, $stop, $order] = $this->createActiveRouteWithStop($customer, [

@@ -243,8 +243,8 @@ class AdminOrderManagementTest extends TestCase
             'exchange_quantity' => 0,
         ]);
 
-        // Confirmar order1
-        $this->orderService->confirmOrder($order1, $this->adminUser);
+        // Simular un registro histórico en estado pending para validar el filtro
+        $order2->update(['status' => Order::STATUS_PENDING]);
 
         // Filtrar pendientes (solo order2)
         $response = $this->actingAs($this->adminUser)->get(route('admin.orders.index', ['status' => Order::STATUS_PENDING]));
@@ -266,59 +266,54 @@ class AdminOrderManagementTest extends TestCase
     }
 
     // =========================================================================
-    // 2. BUSCADOR EN TIEMPO REAL DE CLIENTES SIN CUENTA
+    // 2. VERIFICACIÓN DE RUTAS ADMINISTRATIVAS SIMPLIFICADAS Y REGLAS EN SERVICIO
     // =========================================================================
 
     public function test_search_customers_returns_only_customers_without_account(): void
     {
-        $response = $this->actingAs($this->adminUser)->getJson(route('admin.orders.search-customers', ['search' => 'Manuel']));
+        // Las rutas de alta/búsqueda administrativa de pedidos fueron removidas del flujo actual
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.orders.search-customers'));
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.orders.create'));
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.orders.store'));
+
+        // La búsqueda de clientes sin cuenta permanece operativa en Admin -> Clientes
+        $response = $this->actingAs($this->adminUser)->get(route('admin.customers.index', [
+            'access' => 'without_account',
+            'search' => 'Manuel',
+        ]));
 
         $response->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonFragment([
-                'id' => $this->customerWithoutAccount->id,
-                'name' => 'Don Manuel Chan',
-                'nickname' => 'Don Manolo',
-                'code' => 'CLI-SINCTA-01',
-                'fixed_bottles_count' => 4,
-                'exchange_bottles_count' => 0,
-                'has_address' => true,
-            ]);
-
-        // Intentar buscar a María (cliente con cuenta) no debe devolverla
-        $responseWithAccount = $this->actingAs($this->adminUser)->getJson(route('admin.orders.search-customers', ['search' => 'María']));
-        $responseWithAccount->assertOk()
-            ->assertJsonCount(0);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Customers/Index')
+                ->has('customers.data', 1)
+                ->where('customers.data.0.code', 'CLI-SINCTA-01')
+                ->where('customers.data.0.has_account', false)
+            );
     }
 
     // =========================================================================
-    // 3. REGISTRO ADMINISTRATIVO
+    // 3. VALIDACIONES DE SERVICIO AL REGISTRAR PEDIDOS ADMINISTRATIVOS
     // =========================================================================
 
     public function test_admin_can_successfully_register_order_for_customer_without_account(): void
     {
         $this->travelToOpenSchedule();
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.store'), [
+        $order = $this->orderService->createOrder($this->adminUser, [
             'customer_id' => $this->customerWithoutAccount->id,
             'fixed_quantity' => 2,
             'exchange_quantity' => 0,
             'notes' => 'Entregar por la tarde',
         ]);
 
-        $order = Order::latest('id')->first();
         $this->assertNotNull($order);
-
-        $response->assertRedirect(route('admin.orders.show', $order->id));
-        $response->assertSessionHas('success');
-
         $this->assertEquals($this->customerWithoutAccount->id, $order->customer_id);
         $this->assertEquals($this->adminUser->id, $order->created_by_user_id);
         $this->assertEquals($this->adminUser->name, $order->creator->name);
         $this->assertEquals(2, $order->fixed_quantity);
         $this->assertEquals(0, $order->exchange_quantity);
         $this->assertEquals(2, $order->total_bottles);
-        $this->assertEquals(Order::STATUS_PENDING, $order->status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
         $this->assertEquals('Calle 15', $order->delivery_street);
         $this->assertEquals('40', $order->delivery_exterior_number);
 
@@ -332,13 +327,16 @@ class AdminOrderManagementTest extends TestCase
     {
         $this->travelToOpenSchedule();
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.store'), [
-            'customer_id' => $this->customerWithAccount->id,
-            'fixed_quantity' => 1,
-            'exchange_quantity' => 0,
-        ]);
-
-        $response->assertSessionHasErrors(['customer_id']);
+        try {
+            $this->orderService->createOrder($this->adminUser, [
+                'customer_id' => $this->customerWithAccount->id,
+                'fixed_quantity' => 1,
+                'exchange_quantity' => 0,
+            ]);
+            $this->fail('Debió rechazar pedido administrativo para cliente con cuenta.');
+        } catch (\App\Exceptions\OrderBusinessRuleException $e) {
+            $this->assertEquals('customer_id', $e->getErrorKey());
+        }
         $this->assertEquals(0, Order::count());
     }
 
@@ -346,13 +344,16 @@ class AdminOrderManagementTest extends TestCase
     {
         $this->travelToClosedSchedule();
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.store'), [
-            'customer_id' => $this->customerWithoutAccount->id,
-            'fixed_quantity' => 1,
-            'exchange_quantity' => 1,
-        ]);
-
-        $response->assertSessionHasErrors(['schedule']);
+        try {
+            $this->orderService->createOrder($this->adminUser, [
+                'customer_id' => $this->customerWithoutAccount->id,
+                'fixed_quantity' => 1,
+                'exchange_quantity' => 0,
+            ]);
+            $this->fail('Debió rechazar pedido fuera de horario.');
+        } catch (\App\Exceptions\OrderBusinessRuleException $e) {
+            $this->assertEquals('schedule', $e->getErrorKey());
+        }
         $this->assertEquals(0, Order::count());
     }
 
@@ -360,14 +361,17 @@ class AdminOrderManagementTest extends TestCase
     {
         $this->travelToOpenSchedule();
 
-        // fixed_bottles_count es 4, solicitamos 5
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.store'), [
-            'customer_id' => $this->customerWithoutAccount->id,
-            'fixed_quantity' => 5,
-            'exchange_quantity' => 0,
-        ]);
-
-        $response->assertSessionHasErrors(['fixed_quantity']);
+        // Regla actual: clientes sin cuenta (user_id = null) no están amarrados a tope en ficha;
+        // los clientes CON cuenta sí respetan el tope registrado.
+        try {
+            $this->orderService->createOrder($this->clientUser, [
+                'fixed_quantity' => 3, // El cliente con cuenta tiene 2 fijos registrados
+                'exchange_quantity' => 0,
+            ]);
+            $this->fail('Debió rechazar cantidad superior al registro del cliente con cuenta.');
+        } catch (\App\Exceptions\OrderBusinessRuleException $e) {
+            $this->assertEquals('fixed_quantity', $e->getErrorKey());
+        }
         $this->assertEquals(0, Order::count());
     }
 
@@ -375,13 +379,16 @@ class AdminOrderManagementTest extends TestCase
     {
         $this->travelToOpenSchedule();
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.store'), [
-            'customer_id' => $this->customerWithoutAccount->id,
-            'fixed_quantity' => 0,
-            'exchange_quantity' => 0,
-        ]);
-
-        $response->assertSessionHasErrors(['quantity']);
+        try {
+            $this->orderService->createOrder($this->adminUser, [
+                'customer_id' => $this->customerWithoutAccount->id,
+                'fixed_quantity' => 0,
+                'exchange_quantity' => 0,
+            ]);
+            $this->fail('Debió rechazar pedido sin botellones.');
+        } catch (\App\Exceptions\OrderBusinessRuleException $e) {
+            $this->assertEquals('quantity', $e->getErrorKey());
+        }
         $this->assertEquals(0, Order::count());
     }
 
@@ -390,20 +397,23 @@ class AdminOrderManagementTest extends TestCase
         $this->travelToOpenSchedule();
 
         // Creamos el primer pedido
-        $firstOrder = $this->orderService->createOrder($this->adminUser, [
+        $this->orderService->createOrder($this->adminUser, [
             'customer_id' => $this->customerWithoutAccount->id,
             'fixed_quantity' => 1,
             'exchange_quantity' => 0,
         ]);
 
         // Intentar registrar un segundo pedido mientras el primero sigue activo
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.store'), [
-            'customer_id' => $this->customerWithoutAccount->id,
-            'fixed_quantity' => 1,
-            'exchange_quantity' => 0,
-        ]);
-
-        $response->assertSessionHasErrors(['active_order']);
+        try {
+            $this->orderService->createOrder($this->adminUser, [
+                'customer_id' => $this->customerWithoutAccount->id,
+                'fixed_quantity' => 1,
+                'exchange_quantity' => 0,
+            ]);
+            $this->fail('Debió rechazar segundo pedido mientras exista uno activo.');
+        } catch (\App\Exceptions\OrderBusinessRuleException $e) {
+            $this->assertEquals('active_order', $e->getErrorKey());
+        }
         $this->assertEquals(1, Order::count());
     }
 
@@ -414,13 +424,16 @@ class AdminOrderManagementTest extends TestCase
         // Eliminamos el domicilio
         $this->customerAddress->delete();
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.store'), [
-            'customer_id' => $this->customerWithoutAccount->id,
-            'fixed_quantity' => 1,
-            'exchange_quantity' => 0,
-        ]);
-
-        $response->assertSessionHasErrors(['customer_id']);
+        try {
+            $this->orderService->createOrder($this->adminUser, [
+                'customer_id' => $this->customerWithoutAccount->id,
+                'fixed_quantity' => 1,
+                'exchange_quantity' => 0,
+            ]);
+            $this->fail('Debió rechazar pedido sin domicilio activo.');
+        } catch (\App\Exceptions\OrderBusinessRuleException $e) {
+            $this->assertEquals('address', $e->getErrorKey());
+        }
         $this->assertEquals(0, Order::count());
     }
 
@@ -449,7 +462,7 @@ class AdminOrderManagementTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Orders/Show')
                 ->where('order.folio', $order->folio)
-                ->where('order.status', Order::STATUS_PENDING)
+                ->where('order.status', Order::STATUS_CONFIRMED)
                 ->where('order.fixed_quantity', 2)
                 ->where('order.exchange_quantity', 0)
                 ->where('order.total_bottles', 2)
@@ -473,6 +486,9 @@ class AdminOrderManagementTest extends TestCase
             'fixed_quantity' => 1,
             'exchange_quantity' => 0,
         ]);
+
+        // Compatibilidad si existe un pedido heredado pendiente en BD
+        $order->update(['status' => Order::STATUS_PENDING]);
 
         $response = $this->actingAs($this->adminUser)->post(route('admin.orders.confirm', $order->id), [
             'comment' => 'Pedido confirmado por teléfono',
@@ -510,9 +526,7 @@ class AdminOrderManagementTest extends TestCase
             'exchange_quantity' => 0,
         ]);
 
-        $this->orderService->confirmOrder($order, $this->adminUser);
-
-        // Intentar confirmar de nuevo
+        // Ya viene confirmado automáticamente: intentar confirmar de nuevo está prohibido
         $response = $this->actingAs($this->adminUser)->post(route('admin.orders.confirm', $order->id));
         $response->assertForbidden(); // La policy prohíbe confirm si no canBeConfirmed()
     }
@@ -544,7 +558,7 @@ class AdminOrderManagementTest extends TestCase
         $this->assertDatabaseHas('order_status_histories', [
             'order_id' => $order->id,
             'user_id' => $this->adminUser->id,
-            'previous_status' => Order::STATUS_PENDING,
+            'previous_status' => Order::STATUS_CONFIRMED,
             'new_status' => Order::STATUS_CANCELLED,
             'reason' => 'El cliente llamó para cancelar',
         ]);
@@ -559,8 +573,6 @@ class AdminOrderManagementTest extends TestCase
             'fixed_quantity' => 1,
             'exchange_quantity' => 0,
         ]);
-
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $response = $this->actingAs($this->adminUser)->post(route('admin.orders.cancel', $order->id), [
             'reason' => 'Imprevisto en ruta, se reprograma con el cliente',
@@ -587,7 +599,7 @@ class AdminOrderManagementTest extends TestCase
 
         $response->assertSessionHasErrors(['reason']);
         $order->refresh();
-        $this->assertEquals(Order::STATUS_PENDING, $order->status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
     }
 
     public function test_cannot_cancel_already_cancelled_order(): void
@@ -630,12 +642,6 @@ class AdminOrderManagementTest extends TestCase
         $responseShow = $this->actingAs($this->adminUser)->get(route('admin.orders.show', $order->id));
         $responseShow->assertOk();
 
-        // Confirmar funciona fuera de horario
-        $responseConfirm = $this->actingAs($this->adminUser)->post(route('admin.orders.confirm', $order->id), [
-            'comment' => 'Confirmación nocturna',
-        ]);
-        $responseConfirm->assertRedirect(route('admin.orders.show', $order->id));
-        $order->refresh();
         $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
 
         // Cancelar funciona fuera de horario
@@ -654,19 +660,16 @@ class AdminOrderManagementTest extends TestCase
     public function test_client_cannot_access_admin_orders(): void
     {
         $this->actingAs($this->clientUser)->get(route('admin.orders.index'))->assertForbidden();
-        $this->actingAs($this->clientUser)->get(route('admin.orders.create'))->assertForbidden();
     }
 
     public function test_driver_cannot_access_admin_orders(): void
     {
         $this->actingAs($this->driverUser)->get(route('admin.orders.index'))->assertForbidden();
-        $this->actingAs($this->driverUser)->get(route('admin.orders.create'))->assertForbidden();
     }
 
     public function test_plant_operator_cannot_access_admin_orders(): void
     {
         $this->actingAs($this->plantUser)->get(route('admin.orders.index'))->assertForbidden();
-        $this->actingAs($this->plantUser)->get(route('admin.orders.create'))->assertForbidden();
     }
 
     public function test_super_admin_has_full_access_to_admin_orders(): void
@@ -675,9 +678,6 @@ class AdminOrderManagementTest extends TestCase
 
         $responseIndex = $this->actingAs($this->superAdminUser)->get(route('admin.orders.index'));
         $responseIndex->assertOk();
-
-        $responseCreate = $this->actingAs($this->superAdminUser)->get(route('admin.orders.create'));
-        $responseCreate->assertOk();
     }
 
     // =========================================================================
@@ -694,18 +694,7 @@ class AdminOrderManagementTest extends TestCase
             'exchange_quantity' => 0,
         ]);
 
-        // Cliente ve su pedido como Pendiente
-        $clientResponse1 = $this->actingAs($this->clientUser)->get(route('cliente.orders.show', $order->id));
-        $clientResponse1->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Cliente/Orders/Show')
-                ->where('order.status', Order::STATUS_PENDING)
-            );
-
-        // Admin confirma el pedido
-        $this->actingAs($this->adminUser)->post(route('admin.orders.confirm', $order->id));
-
-        // Cliente ahora ve su pedido como Confirmado
+        // Cliente ve su pedido inmediatamente como Confirmado sin intervención de Admin
         $clientResponse2 = $this->actingAs($this->clientUser)->get(route('cliente.orders.show', $order->id));
         $clientResponse2->assertOk()
             ->assertInertia(fn (Assert $page) => $page

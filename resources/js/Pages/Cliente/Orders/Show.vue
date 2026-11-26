@@ -1,8 +1,10 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
+    ArrowLeft,
     RefreshCw,
     Droplets,
     Package,
@@ -70,6 +72,10 @@ const refreshOrder = () => {
         },
     });
 };
+
+useAutoRefreshOnFocus(['order', 'last_updated_at'], {
+    shouldSkip: () => isRefreshing.value || showCancelModal.value || reviewForm.processing,
+});
 
 const openCancelModal = () => {
     cancelForm.reset();
@@ -240,15 +246,41 @@ const hasBilling = computed(() => {
     <Head :title="`Pedido ${order.folio}`" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F5F4F8] py-4 sm:py-7">
+        <div class="bg-[#F5F4F8] py-4 sm:py-7 pb-24 lg:pb-8">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
                 <!-- ========================================== -->
                 <!-- 1. HERO COMPACTO DEL PEDIDO                -->
                 <!-- ========================================== -->
                 <header
-                    class="rounded-3xl bg-[#1E1545] text-white shadow-md p-5 sm:p-6 border border-[#2E2363]"
+                    class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E1545] via-[#2A1E5E] to-[#3B297D] text-white shadow-md p-5 sm:p-6 border border-[#34266E]"
                 >
-                    <div class="flex items-start justify-between gap-3">
+                    <div
+                        aria-hidden="true"
+                        class="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-violet-400/15 blur-2xl"
+                    ></div>
+
+                    <div class="relative z-10 space-y-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <Link
+                                :href="route('cliente.orders.index')"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold bg-white/12 hover:bg-white/20 text-white border border-white/15 transition"
+                            >
+                                <ArrowLeft class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span>Mis pedidos</span>
+                            </Link>
+
+                            <button
+                                type="button"
+                                @click="refreshOrder"
+                                :disabled="isRefreshing"
+                                aria-label="Actualizar estado del pedido"
+                                title="Actualizar estado"
+                                class="inline-flex items-center justify-center h-10 w-10 rounded-xl text-white bg-white/15 hover:bg-white/25 border border-white/20 transition cursor-pointer disabled:opacity-60 shrink-0"
+                            >
+                                <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': isRefreshing }" aria-hidden="true" />
+                            </button>
+                        </div>
+
                         <div class="space-y-2 min-w-0">
                             <div class="flex flex-wrap items-center gap-2.5">
                                 <span class="px-2.5 py-0.5 rounded-md text-xs font-extrabold" :class="statusStyle.pill">
@@ -273,17 +305,6 @@ const hasBilling = computed(() => {
                                 </span>
                             </div>
                         </div>
-
-                        <button
-                            type="button"
-                            @click="refreshOrder"
-                            :disabled="isRefreshing"
-                            aria-label="Actualizar estado del pedido"
-                            title="Actualizar estado"
-                            class="inline-flex items-center justify-center h-11 w-11 rounded-2xl text-white bg-white/15 hover:bg-white/25 border border-white/25 transition cursor-pointer disabled:opacity-60 shrink-0"
-                        >
-                            <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': isRefreshing }" aria-hidden="true" />
-                        </button>
                     </div>
                 </header>
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CustomerAddressController as AdminCustomerAddressController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DebtController as AdminDebtController;
 use App\Http\Controllers\Admin\ExchangeInventoryController;
 use App\Http\Controllers\Admin\GeneralSettingController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Cliente\AddressController as ClientAddressController;
 use App\Http\Controllers\Cliente\BottleController as ClientBottleController;
 use App\Http\Controllers\Cliente\DashboardController as ClientDashboardController;
+use App\Http\Controllers\Cliente\DebtController as ClientDebtController;
 use App\Http\Controllers\Cliente\OrderController as ClientOrderController;
 use App\Http\Controllers\Cliente\OrderReviewController as ClientOrderReviewController;
 use App\Http\Controllers\DashboardRedirectController;
@@ -145,6 +147,15 @@ Route::middleware(['auth', 'role:Super Admin|Administrador'])
                 Route::post('/sin-localizar/resolver', 'resolveUnlocated')->name('unlocated.resolve');
                 Route::post('/inconvenientes', 'reportInconvenience')->name('inconveniences.store');
             });
+
+        // Supervisión: cartera de adeudos y cobros en oficina/planta
+        Route::controller(AdminDebtController::class)
+            ->prefix('adeudos')
+            ->name('debt.')
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/{customer}/liquidar', 'settle')->name('settle');
+            });
     });
 
 /*
@@ -175,8 +186,9 @@ Route::middleware(['auth', 'role:Cliente'])
         Route::post('/pedidos/{order}/calificar', [ClientOrderReviewController::class, 'store'])
             ->name('cliente.orders.review.store');
 
-        // Perfil y botellones
+        // Perfil, estado de cuenta y botellones
         Route::get('/perfil', [ProfileController::class, 'edit'])->name('cliente.profile.index');
+        Route::get('/estado-de-cuenta', [ClientDebtController::class, 'index'])->name('cliente.debt.index');
         Route::put('/botellones', [ClientBottleController::class, 'update'])->name('cliente.bottles.update');
 
         // Domicilio único del cliente (y alias en plural por compatibilidad)
@@ -240,7 +252,8 @@ Route::middleware(['auth', 'role:Repartidor|Administrador|Super Admin'])
             Route::get('/dashboard', 'dashboard')->name('dashboard');
             Route::get('/reparto', 'reparto')->name('reparto');
 
-            // Fijos: por recoger, listos para cargar y por entregar
+            // Rutas legadas de compatibilidad (el flujo UI principal es /reparto; mantenidas para pruebas e integraciones existentes)
+            // @deprecated Usar reparto (repartidor.reparto) como tablero operativo unificado.
             Route::get('/por-recoger', 'porRecoger')->name('collections.index');
             Route::post('/orders/{order}/collect-fixed', 'collectFixed')->name('orders.collect-fixed');
             Route::post('/orders/{order}/cancel', 'cancelOrder')->name('orders.cancel');
@@ -345,6 +358,8 @@ Route::middleware(['auth', 'role:Operador Planta|Administrador|Super Admin'])
                 Route::post('/inconveniente', 'reportInconvenience')->name('report-inconvenience');
             });
 
+        // Rutas legadas de compatibilidad para Planta (los flujos UI principales son /planta/fijos y /planta/cambios)
+        // @deprecated Usar planta.fijos.* y planta.cambios.* en la interfaz principal.
         // Recepción desde camión
         Route::controller(PlantReceptionController::class)
             ->prefix('recepcion')

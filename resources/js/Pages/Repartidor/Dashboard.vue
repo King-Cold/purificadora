@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import { Head, Link } from '@inertiajs/vue3';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     ArrowDownToLine,
     ArrowRight,
@@ -61,6 +62,15 @@ const formatCurrency = (val) =>
     }).format(Number(val || 0));
 
 const formatNumber = (val) => new Intl.NumberFormat('es-MX').format(Number(val || 0));
+
+useAutoRefreshOnFocus([
+    'activeRoute',
+    'availableRoutes',
+    'counters',
+    'todaySummary',
+    'truckInventory',
+    'meta',
+]);
 
 const timeGreeting = computed(() => {
     const hour = new Date().getHours();

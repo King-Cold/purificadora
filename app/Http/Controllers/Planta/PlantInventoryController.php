@@ -84,17 +84,18 @@ class PlantInventoryController extends Controller
             $query->whereIn('movement_type', $typeMap[$typeFilter]);
         }
 
-        if ($dateFrom !== '') {
-            $query->whereDate('created_at', '>=', $dateFrom);
+        [$fromUtc, $toUtc] = \App\Support\BusinessDate::dateRangeBoundsUtc($dateFrom, $dateTo);
+        if ($fromUtc) {
+            $query->where('created_at', '>=', $fromUtc);
         }
-        if ($dateTo !== '') {
-            $query->whereDate('created_at', '<=', $dateTo);
+        if ($toUtc) {
+            $query->where('created_at', '<=', $toUtc);
         }
 
         $movements = $query
             ->orderBy('id', 'desc')
-            ->limit(80)
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         return Inertia::render('Planta/History/Index', [
             'movements' => $movements,
@@ -223,6 +224,7 @@ class PlantInventoryController extends Controller
             'location_status' => ['nullable', 'string', 'in:separado,sin_localizar'],
             'damage_type' => ['required', 'string', 'in:rotura,fisura,contaminacion,deformacion,otro'],
             'notes' => ['required', 'string', 'min:3', 'max:1000'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ], [
             'bottle_type.required' => 'El tipo de botellón es obligatorio.',
             'bottle_type.in' => 'El tipo de botellón debe ser fijo o de cambio.',
@@ -234,9 +236,15 @@ class PlantInventoryController extends Controller
             'damage_type.required' => 'Debe clasificar el tipo de daño detectado.',
             'notes.required' => 'Debe describir brevemente qué ocurrió.',
             'notes.min' => 'La descripción debe tener al menos 3 caracteres.',
+            'photo.image' => 'La evidencia debe ser una imagen válida (JPG, PNG o WebP).',
+            'photo.max' => 'La fotografía no debe superar los 4 MB.',
         ]);
 
         try {
+            if ($request->hasFile('photo')) {
+                $validated['photo_path'] = $request->file('photo')->store('incidents', 'public');
+            }
+
             if (($validated['bottle_type'] ?? '') === 'cambio' && ($validated['location_status'] ?? 'separado') === 'sin_localizar') {
                 $cond = $validated['bottle_condition'] ?? 'empty';
                 $originStage = in_array($validated['stage'], ['en_camion', 'ruta'], true)

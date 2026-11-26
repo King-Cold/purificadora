@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\BottleCustodyMovement;
 use App\Models\BottleIncident;
 use App\Models\Customer;
 use App\Models\Order;
@@ -11,6 +12,8 @@ use App\Models\TruckInventory;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class UnifiedIncidentsFlowTest extends TestCase
@@ -206,5 +209,116 @@ class UnifiedIncidentsFlowTest extends TestCase
         $this->assertSame(0, (int) $inv->exchange_unlocated);
         $this->assertSame(BottleIncident::STATUS_RESOLVED, $exchangeIncident->status);
         $this->assertSame(BottleIncident::STATUS_RESOLVED, $fixedIncident->status);
+    }
+
+    public function test_inventory_history_and_admin_exchange_movements_are_paginated(): void
+    {
+        for ($i = 1; $i <= 25; $i++) {
+            BottleCustodyMovement::create([
+                'user_id' => $this->plantaUser->id,
+                'movement_type' => BottleCustodyMovement::TYPE_EXCHANGE_NEW_ENTRY,
+                'bottle_type' => OrderItem::TYPE_EXCHANGE,
+                'bottle_condition' => BottleCustodyMovement::CONDITION_EMPTY,
+                'quantity' => 1,
+                'proposed_quantity' => 1,
+                'origin' => 'external_purchase',
+                'destination' => 'plant',
+                'status' => BottleCustodyMovement::STATUS_ACCEPTED,
+                'notes' => "Movimiento inventario #{$i}",
+                'created_at' => now()->subMinutes(30 - $i),
+            ]);
+        }
+
+        // 1. Planta -> Historial: 20 por página, 5 en página 2, conserva filtro en links
+        $this->actingAs($this->plantaUser)
+            ->get(route('planta.history.index', ['type' => 'ajustes']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Planta/History/Index')
+                ->where('movements.total', 25)
+                ->where('movements.current_page', 1)
+                ->where('movements.last_page', 2)
+                ->has('movements.data', 20)
+            );
+
+        $this->actingAs($this->plantaUser)
+            ->get(route('planta.history.index', ['type' => 'ajustes', 'page' => 2]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Planta/History/Index')
+                ->where('movements.total', 25)
+                ->where('movements.current_page', 2)
+                ->has('movements.data', 5)
+                ->where('filters.type', 'ajustes')
+            );
+
+        // 2. Admin -> Cambios -> Movimientos: 20 por página, 5 en página 2, conserva filtro
+        $this->actingAs($this->adminUser)
+            ->get(route('admin.exchange-inventory.index', ['movement_type' => 'alta']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/ExchangeInventory/Index')
+                ->where('movements.total', 25)
+                ->where('movements.current_page', 1)
+                ->where('movements.last_page', 2)
+                ->has('movements.data', 20)
+            );
+
+        $this->actingAs($this->adminUser)
+            ->get(route('admin.exchange-inventory.index', ['movement_type' => 'alta', 'page' => 2]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/ExchangeInventory/Index')
+                ->where('movements.total', 25)
+                ->where('movements.current_page', 2)
+                ->has('movements.data', 5)
+                ->where('filters.movement_type', 'alta')
+            );
+    }
+
+    public function test_incident_supports_photo_evidence_and_admin_tab_deeplink(): void
+    {
+        Storage::fake('public');
+
+        PlantInventory::create([
+            'id' => 1,
+            'exchange_empty_available' => 10,
+            'exchange_washing_filling' => 0,
+            'exchange_full_available' => 5,
+            'exchange_full_reserved' => 0,
+            'initial_count_completed_at' => now(),
+            'initial_count_user_id' => $this->plantaUser->id,
+            'initial_empty_count' => 10,
+            'initial_full_count' => 5,
+        ]);
+
+        $photo = UploadedFile::fake()->image('evidencia.jpg', 600, 600);
+
+        $this->actingAs($this->plantaUser)
+            ->post(route('planta.inventory.incidents.store'), [
+                'bottle_type' => 'cambio',
+                'quantity' => 1,
+                'stage' => 'almacen_vacio',
+                'bottle_condition' => 'empty',
+                'location_status' => 'separado',
+                'damage_type' => 'fisura',
+                'notes' => 'Garrafón fisurado con evidencia fotográfica',
+                'photo' => $photo,
+            ])
+            ->assertRedirect(route('planta.incidents.index'));
+
+        $incident = BottleIncident::latest('id')->firstOrFail();
+        $this->assertNotNull($incident->photo_path);
+        $this->assertStringStartsWith('/storage/incidents/', $incident->photo_url);
+        Storage::disk('public')->assertExists($incident->photo_path);
+
+        $this->actingAs($this->adminUser)
+            ->get(route('admin.exchange-inventory.index', ['tab' => 'incidencias']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/ExchangeInventory/Index')
+                ->where('initialTab', 'incidencias')
+                ->where('pendingIncidents.0.photo_url', $incident->photo_url)
+            );
     }
 }

@@ -56,6 +56,13 @@ class HandleInertiaRequests extends Middleware
                         ->count()
                     : 0,
             ],
+            'repartidor' => [
+                'pending_transfers_count' => fn () => $user && ($user->hasRole(['Repartidor', 'Administrador', 'Super Admin']))
+                    ? \App\Models\BottleCustodyMovement::where('destination', 'truck')
+                        ->where('status', \App\Models\BottleCustodyMovement::STATUS_PROPOSED)
+                        ->count()
+                    : 0,
+            ],
             'deliveryZones' => fn () => $user
                 ? app(\App\Services\SettingService::class)->getDeliveryZones(true)
                 : [],

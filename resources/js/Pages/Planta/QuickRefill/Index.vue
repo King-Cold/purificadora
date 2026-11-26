@@ -2,6 +2,8 @@
 import { ref, computed } from 'vue';
 import { Head, useForm, usePage, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 
 const props = defineProps({
     unitPrice: {
@@ -35,6 +37,10 @@ const props = defineProps({
 });
 
 const page = usePage();
+
+useAutoRefreshOnFocus(['unitPrice', 'todaySummary', 'recentRefills'], {
+    shouldSkip: () => form.processing || isSubmitting.value,
+});
 
 // Formulario de un solo campo editable: cantidad
 const form = useForm({
@@ -92,6 +98,7 @@ const submitRefill = () => {
 // Control para eliminar registro por equivocación
 const refillToDelete = ref(null);
 const isDeleting = ref(false);
+const mobileTab = ref('cobrar'); // 'cobrar' | 'historial'
 
 const confirmDeleteRefill = (item) => {
     refillToDelete.value = item;
@@ -120,12 +127,69 @@ const deleteRefill = () => {
     <Head title="Llenado rápido" />
 
     <AuthenticatedLayout>
-        <div class="py-6 sm:py-7 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5">
+        <template #header>
+            <AdminPageHeader
+                title="Mostrador"
+                icon="fa-solid fa-bottle-water"
+                accent="green"
+                compact-mobile
+                :breadcrumbs="[
+                    { label: 'Planta', href: route('planta.dashboard') },
+                    { label: 'Llenado rápido' },
+                ]"
+            />
+        </template>
+
+        <div class="py-4 sm:py-7 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-4 sm:gap-5">
+
+            <!-- Pestañas enfocadas en móvil: Cobrar | Turno hoy -->
+            <div class="lg:hidden bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-2xs grid grid-cols-2 gap-1.5">
+                <button
+                    type="button"
+                    @click="mobileTab = 'cobrar'"
+                    class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer"
+                    :class="mobileTab === 'cobrar' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                >
+                    Cobrar llenado
+                </button>
+                <button
+                    type="button"
+                    @click="mobileTab = 'historial'"
+                    class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    :class="mobileTab === 'historial' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                >
+                    <span>Turno hoy</span>
+                    <span
+                        class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                        :class="mobileTab === 'historial' ? 'bg-white/20 text-white' : 'bg-[#F4F3F8] text-[#1E1545]'"
+                    >
+                        {{ recentRefills.length }}
+                    </span>
+                </button>
+            </div>
 
             <!-- ===================================================================== -->
-            <!-- 1. FILA DE ESTADÍSTICAS COMPACTAS (ARRIBA EN DESKTOP, DEBAJO EN MÓVIL)-->
+            <!-- 1. RESUMEN COMPACTO EN MÓVIL (SOLO EN TURNO HOY) + 3 CARDS EN DESKTOP -->
             <!-- ===================================================================== -->
-            <div class="order-2 lg:order-1 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div
+                class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-2xs"
+                :class="mobileTab === 'historial' ? 'grid' : 'hidden'"
+            >
+                <div class="px-1">
+                    <span class="text-[11px] font-semibold text-[#747181] block">Mostrador hoy</span>
+                    <span class="text-base font-black text-[#26845B] tabular-nums">${{ Number(todaySummary.total_amount).toFixed(0) }}</span>
+                </div>
+                <div class="px-1">
+                    <span class="text-[11px] font-semibold text-[#747181] block">Llenados</span>
+                    <span class="text-base font-black text-[#0071BA] tabular-nums">{{ todaySummary.bottles_refilled }}</span>
+                </div>
+                <div class="px-1">
+                    <span class="text-[11px] font-semibold text-[#747181] block">Servicios</span>
+                    <span class="text-base font-black text-[#1E1545] tabular-nums">{{ todaySummary.services_count }}</span>
+                </div>
+            </div>
+
+            <div class="hidden sm:grid order-2 lg:order-1 grid-cols-1 sm:grid-cols-3 gap-4">
                 <!-- Tarjeta 1: Total mostrador hoy (Verde salvia con texto verde oscuro) -->
                 <div class="bg-white rounded-2xl border border-[#E9E7F0] px-5 py-4 shadow-[0_2px_12px_-6px_rgba(30,21,69,0.06)] flex items-center justify-between gap-4">
                     <div class="min-w-0">
@@ -190,9 +254,12 @@ const deleteRefill = () => {
             <div class="order-1 lg:order-2 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
                 <!-- COLUMNA IZQUIERDA: FORMULARIO DE LLENADO DE MOSTRADOR -->
-                <div class="lg:col-span-5 bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_4px_20px_-8px_rgba(30,21,69,0.07)] overflow-hidden">
+                <div
+                    class="lg:col-span-5 bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_4px_20px_-8px_rgba(30,21,69,0.07)] overflow-hidden"
+                    :class="mobileTab === 'cobrar' ? 'block' : 'hidden lg:block'"
+                >
                     <!-- Encabezado limpio del formulario -->
-                    <div class="px-6 py-5 border-b border-[#E9E7F0] flex items-start justify-between gap-3">
+                    <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-[#E9E7F0] flex items-start justify-between gap-3">
                         <div class="flex items-center gap-3.5 min-w-0">
                             <div class="h-10 w-10 rounded-xl bg-[#DAD6E8]/75 text-[#1E1545] flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-bolt text-base"></i>
@@ -202,13 +269,13 @@ const deleteRefill = () => {
                                     Llenado de mostrador
                                 </h1>
                                 <p class="text-xs text-[#747181] mt-0.5 truncate">
-                                    Clientes particulares · Garrafones de {{ capacity }}L
+                                    Garrafones de {{ capacity }}L · ${{ Number(unitPrice).toFixed(2) }} c/u
                                 </p>
                             </div>
                         </div>
 
                         <!-- Etiqueta elegante de precio vigente -->
-                        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E9F3F8] border border-[#DCECF7] shrink-0">
+                        <div class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E9F3F8] border border-[#DCECF7] shrink-0">
                             <span class="text-[11px] font-medium text-[#747181]">Precio:</span>
                             <span class="text-xs font-bold text-[#0071BA] tabular-nums">
                                 ${{ Number(unitPrice).toFixed(2) }}
@@ -279,7 +346,7 @@ const deleteRefill = () => {
                                         :class="[
                                             'min-h-[40px] rounded-xl text-xs font-semibold transition-all duration-150 cursor-pointer tabular-nums border focus:outline-none focus:ring-2 focus:ring-[#0071BA]/25',
                                             form.quantity === n
-                                                ? 'bg-[#E82147] text-white border-[#E82147] shadow-xs'
+                                                ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-xs'
                                                 : 'bg-white text-[#747181] border-[#E9E7F0] hover:border-[#0071BA]/45 hover:text-[#0071BA] hover:bg-[#E9F3F8]/60'
                                         ]"
                                     >
@@ -324,7 +391,10 @@ const deleteRefill = () => {
                 </div>
 
                 <!-- COLUMNA DERECHA: HISTORIAL DE ATENCIONES REGISTRADAS HOY -->
-                <div class="lg:col-span-7 bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_4px_20px_-8px_rgba(30,21,69,0.07)] overflow-hidden">
+                <div
+                    class="lg:col-span-7 bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_4px_20px_-8px_rgba(30,21,69,0.07)] overflow-hidden"
+                    :class="mobileTab === 'historial' ? 'block' : 'hidden lg:block'"
+                >
                     <!-- Encabezado de la tabla -->
                     <div class="px-6 py-5 border-b border-[#E9E7F0] flex flex-wrap items-center justify-between gap-3">
                         <div>

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 
@@ -142,6 +143,31 @@ const submitCancelOrder = () => {
     <Head title="Por recoger" />
 
     <AuthenticatedLayout wide>
+        <template #header>
+            <AdminPageHeader
+                title="Por Recoger"
+                subtitle="Botellones fijos vacíos en domicilio de clientes listos para recolección física y traslado a Planta."
+                icon="fa-solid fa-hand-holding-hand"
+                accent="blue"
+                :badge-text="`${filteredOrders.length} pedido(s)`"
+                :breadcrumbs="[
+                    { label: 'Reparto', href: route('repartidor.reparto') },
+                    { label: 'Fijos 20 L' },
+                    { label: 'Por recoger' },
+                ]"
+            >
+                <template #actions>
+                    <Link
+                        :href="route('repartidor.ready-to-load.index')"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-[#F5F4F8] text-[#211B35] border border-[#E7E4ED] transition shadow-2xs"
+                    >
+                        <i class="fa-solid fa-dolly text-xs text-[#0071BA]"></i>
+                        <span>Listos para cargar →</span>
+                    </Link>
+                </template>
+            </AdminPageHeader>
+        </template>
+
         <div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 pb-28 md:pb-16">
 
             <div
@@ -152,40 +178,9 @@ const submitCancelOrder = () => {
                 <div class="flex-1 font-semibold leading-relaxed">{{ formError }}</div>
             </div>
 
-            <!-- ========================================================================= -->
-            <!-- 1. ENCABEZADO Y FILTROS DE ZONA                                            -->
-            <!-- ========================================================================= -->
+            <!-- Filtro por Zona -->
             <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                    <div>
-                        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                            <Link :href="route('repartidor.reparto')" class="text-blue-900 hover:underline">Reparto</Link>
-                            <span>/</span>
-                            <span>Fijos 20 L</span>
-                        </div>
-                        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-                            <i class="fa-solid fa-hand-holding-hand text-blue-900"></i> Por recoger
-                        </h1>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                            Botellones fijos vacíos en domicilio de clientes listos para recolección física y traslado a Planta.
-                        </p>
-                    </div>
-
-                    <div class="flex items-center gap-2 self-start md:self-center">
-                        <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-900 border border-blue-200 text-xs font-black">
-                            {{ filteredOrders.length }} pedido(s)
-                        </span>
-                        <Link
-                            :href="route('repartidor.ready-to-load.index')"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition min-h-[44px]"
-                        >
-                            <i class="fa-solid fa-dolly text-slate-500"></i> Listos para cargar →
-                        </Link>
-                    </div>
-                </div>
-
-                <!-- Filtro por Zona -->
-                <div class="pt-3.5 flex items-center gap-2 overflow-x-auto">
+                <div class="flex items-center gap-2 overflow-x-auto">
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 hidden sm:inline">Zona:</span>
                     <button
                         v-for="tab in zoneTabs"

@@ -1,11 +1,16 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import CashTenderControl from '@/Components/CashTenderControl.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { alertWarning } from '@/utils/swal';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
+import { buildWhatsappUrl } from '@/utils/whatsapp';
 import {
     ArrowLeft,
     MapPin,
+    MessageCircle,
     Phone,
     Gift,
     AlertTriangle,
@@ -140,6 +145,7 @@ const exchangeDelivered = ref(initialExchange);
 const exchangeEmptyReceived = ref(initialExchange);
 const cancellationReason = ref('Falta de envase vacío');
 const showAdvancedOptions = ref(false);
+const showCashCalculator = ref(false);
 const emptiesCustomized = ref(false);
 
 const decrementExchange = () => {
@@ -319,36 +325,43 @@ const primaryCtaLabel = computed(() => {
     }
     return totalDeliveredBottles.value > 0 ? 'Confirmar entrega' : 'Confirmar atención';
 });
+
+useAutoRefreshOnFocus(['order', 'truck', 'pending_debt'], {
+    shouldSkip: () => serveForm.processing || debtForm.processing,
+});
 </script>
 
 <template>
     <Head :title="`Entrega ${order.folio}`" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F4F3F8] py-4 sm:py-6 pb-24">
-            <div class="max-w-2xl mx-auto px-3.5 sm:px-6 space-y-4">
-
-                <!-- ========================================================================= -->
-                <!-- 1. ENCABEZADO Y NAVEGACIÓN UNIFICADA CON AL PASO                          -->
-                <!-- ========================================================================= -->
-                <div class="flex items-center justify-between gap-3">
+        <template #header>
+            <AdminPageHeader
+                :title="`Entrega ${order.folio}`"
+                :subtitle="`Pedido App · ${order.delivery_zone}`"
+                icon="fa-solid fa-truck-fast"
+                accent="blue"
+                mono-title
+                compact-mobile
+                :breadcrumbs="[
+                    { label: 'Reparto', href: backToRepartoUrl },
+                    { label: order.folio },
+                ]"
+            >
+                <template #actions>
                     <Link
                         :href="backToRepartoUrl"
-                        class="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold bg-white text-[#1E1545] border border-[#E9E7F0] shadow-sm hover:bg-[#F4F3F8] active:scale-95 transition"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#4B475C] hover:text-[#1E1545] bg-[#F8F7FC] hover:bg-[#F4F3F8] border border-[#E7E4ED] transition"
                     >
-                        <ArrowLeft class="w-4 h-4 text-[#747181]" aria-hidden="true" />
-                        <span>Volver a Reparto</span>
+                        <ArrowLeft class="w-4 h-4" aria-hidden="true" />
+                        <span>Reparto</span>
                     </Link>
+                </template>
+            </AdminPageHeader>
+        </template>
 
-                    <div class="text-right">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#747181] block">
-                            {{ order.folio }} · Pedido App
-                        </span>
-                        <span class="text-xs sm:text-sm font-extrabold text-[#1E1545]">
-                            {{ order.delivery_zone }}
-                        </span>
-                    </div>
-                </div>
+        <div class="bg-[#F4F3F8] py-4 sm:py-6 pb-24">
+            <div class="max-w-2xl mx-auto px-3.5 sm:px-6 space-y-4">
 
                 <!-- Error banner -->
                 <div
@@ -361,15 +374,12 @@ const primaryCtaLabel = computed(() => {
                 </div>
 
                 <!-- ========================================================================= -->
-                <!-- 2. TARJETA CLIENTE (COMPACTA E IDÉNTICA A AL PASO)                        -->
+                <!-- 1. BLOQUE CLIENTE Y DOMICILIO                                             -->
                 <!-- ========================================================================= -->
-                <section class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E9E7F0] shadow-sm space-y-3">
+                <section class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E9E7F0] shadow-sm space-y-2.5">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#747181] block">
-                                Cliente
-                            </span>
-                            <h1 class="text-lg sm:text-xl font-extrabold text-[#1E1545] leading-tight break-words">
+                            <h1 class="text-base sm:text-xl font-extrabold text-[#1E1545] leading-tight break-words">
                                 {{ customer.nickname }}
                             </h1>
                             <p v-if="customer.name && customer.name !== customer.nickname" class="text-xs text-[#747181] font-medium mt-0.5 truncate">
@@ -377,51 +387,40 @@ const primaryCtaLabel = computed(() => {
                             </p>
                         </div>
 
-                        <a
-                            v-if="customer.has_phone"
-                            :href="`tel:${customer.phone}`"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-[#E8F2EC] text-[#26845B] border border-[#C5E4D3] text-xs font-bold hover:bg-[#D8ECDF] transition shrink-0"
-                        >
-                            <Phone class="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Llamar</span>
-                        </a>
+                        <div v-if="customer.has_phone" class="flex items-center gap-1.5 shrink-0">
+                            <a
+                                :href="`tel:${customer.phone}`"
+                                aria-label="Llamar al cliente"
+                                title="Llamar"
+                                class="h-10 w-10 rounded-xl bg-[#F4F3F8] hover:bg-[#E9F3F8] text-[#0071BA] border border-[#E9E7F0] flex items-center justify-center transition"
+                            >
+                                <Phone class="w-4 h-4" aria-hidden="true" />
+                            </a>
+                            <a
+                                v-if="buildWhatsappUrl(customer.phone)"
+                                :href="buildWhatsappUrl(customer.phone)"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Enviar WhatsApp al cliente"
+                                title="WhatsApp"
+                                class="h-10 w-10 rounded-xl bg-[#E8F2EC] hover:bg-[#D8ECDF] text-[#26845B] border border-[#C5E4D3] flex items-center justify-center transition"
+                            >
+                                <MessageCircle class="w-4 h-4" aria-hidden="true" />
+                            </a>
+                        </div>
                     </div>
 
-                    <!-- Dirección + Badges en una sola banda limpia -->
-                    <div class="p-3 rounded-xl bg-[#F4F3F8]/75 border border-[#E9E7F0] text-xs space-y-2">
-                        <div class="flex items-start gap-2">
-                            <MapPin class="w-4 h-4 text-[#0071BA] shrink-0 mt-0.5" aria-hidden="true" />
-                            <div class="min-w-0 space-y-1">
-                                <p class="font-semibold text-[#1E1545] break-words">{{ order.address_summary }}</p>
-                                <p v-if="order.reference" class="text-[11px] text-[#9A670E] bg-[#FEF5E6] px-2 py-0.5 rounded-md inline-block font-medium">
-                                    Ref.: {{ order.reference }}
-                                </p>
-                            </div>
-                        </div>
+                    <p class="text-xs sm:text-[13px] text-[#4B475C] leading-snug break-words">
+                        <span class="font-medium text-[#1E1545]">{{ order.address_summary }}</span>
+                        <span v-if="order.delivery_zone" class="text-[#747181]"> · {{ order.delivery_zone }}</span>
+                        <span v-if="order.reference" class="text-[#292638] font-medium"> · Ref: {{ order.reference }}</span>
+                    </p>
 
-                        <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0071BA] bg-[#E9F3F8] px-2.5 py-0.5 rounded-full">
-                                <MapPin class="w-3 h-3" aria-hidden="true" />
-                                {{ order.delivery_zone }}
-                            </span>
-
-                            <span
-                                v-if="order.exchange_requested > 0"
-                                class="inline-flex items-center gap-1 text-[11px] font-bold text-[#26845B] bg-[#E8F2EC] px-2.5 py-0.5 rounded-full"
-                            >
-                                <RefreshCw class="w-3 h-3" aria-hidden="true" />
-                                Cambios ({{ order.exchange_requested }})
-                            </span>
-
-                            <span
-                                class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full"
-                                :class="promoApplied ? 'bg-[#E8F2EC] text-[#26845B]' : 'bg-white border border-[#E9E7F0] text-[#747181]'"
-                            >
-                                <Gift class="w-3 h-3 text-[#0071BA]" aria-hidden="true" />
-                                <template v-if="promoApplied">10.º gratis 9+1</template>
-                                <template v-else>Promo 9+1: {{ weekly_promo.paid_count }}/{{ weekly_promo.required }}</template>
-                            </span>
-                        </div>
+                    <div v-if="promoApplied" class="pt-0.5">
+                        <span class="inline-flex items-center gap-1 text-xs font-bold text-[#26845B] bg-[#E8F2EC] px-2.5 py-0.5 rounded-full">
+                            <Gift class="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>10.º gratis (Promo 9+1)</span>
+                        </span>
                     </div>
 
                     <!-- Banner de deuda anterior solo si el cliente debe algo -->
@@ -736,54 +735,30 @@ const primaryCtaLabel = computed(() => {
                                         <template v-else>Solo puedes fiar hasta {{ availableCreditMargin }} botellones.</template>
                                     </div>
 
-                                    <!-- Efectivo recibido y cambio -->
-                                    <div v-if="unitsPaidCash > 0" class="space-y-2 pt-2 border-t border-[#E9E7F0]">
-                                        <label class="block font-bold text-[#292638]">Efectivo recibido ($):</label>
-                                        <input
-                                            v-model.number="cashTendered"
-                                            type="number"
-                                            step="0.5"
-                                            class="w-full text-base font-black py-2 px-3 rounded-xl border border-[#E9E7F0] bg-white text-[#1E1545] tabular-nums"
+                                    <!-- Efectivo recibido y cambio unificado -->
+                                    <div v-if="unitsPaidCash > 0" class="pt-2 border-t border-[#E9E7F0]">
+                                        <CashTenderControl
+                                            v-model="cashTendered"
+                                            :amount-due="cashAmountToPay"
+                                            compact
                                         />
-                                        <div class="flex gap-1.5 flex-wrap">
-                                            <button
-                                                @click="setQuickCash('exact')"
-                                                type="button"
-                                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-[#E9E7F0] text-[#1E1545] cursor-pointer"
-                                            >
-                                                Exacto ({{ formatCurrency(cashAmountToPay) }})
-                                            </button>
-                                            <button
-                                                v-for="amt in [50, 100, 200, 500]"
-                                                :key="amt"
-                                                v-show="amt >= cashAmountToPay"
-                                                @click="setQuickCash(amt)"
-                                                type="button"
-                                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-[#E9E7F0] text-[#1E1545] cursor-pointer"
-                                            >
-                                                ${{ amt }}
-                                            </button>
-                                        </div>
-                                        <div v-if="changeReturned > 0" class="p-2.5 rounded-xl bg-[#E8F2EC] text-[#26845B] font-bold flex items-center justify-between">
-                                            <span>Cambio a devolver:</span>
-                                            <span class="tabular-nums">{{ formatCurrency(changeReturned) }}</span>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Botón de confirmación unificado (esmeralda Puritronic idéntico a Al paso) -->
-                        <button
-                            v-if="isPureExchange"
-                            @click="submitServe"
-                            :disabled="serveForm.processing || isCreditExceeded || (unitsPaidCash > 0 && cashTendered < cashAmountToPay)"
-                            type="button"
-                            class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#26845B] hover:bg-[#1F6D4B] text-white active:scale-[0.99] transition shadow-sm flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
-                        >
-                            <Check class="w-5 h-5" aria-hidden="true" />
-                            <span>{{ primaryCtaLabel }}</span>
-                        </button>
+                        <!-- Botón de confirmación sticky al alcance del pulgar -->
+                        <div v-if="isPureExchange" class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
+                            <button
+                                @click="submitServe"
+                                :disabled="serveForm.processing || isCreditExceeded || (unitsPaidCash > 0 && cashTendered < cashAmountToPay)"
+                                type="button"
+                                class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#26845B] hover:bg-[#1F6D4B] text-white active:scale-[0.99] transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
+                            >
+                                <Check class="w-5 h-5" aria-hidden="true" />
+                                <span>{{ primaryCtaLabel }}</span>
+                            </button>
+                        </div>
                     </div>
                 </section>
 
@@ -877,32 +852,78 @@ const primaryCtaLabel = computed(() => {
                     </section>
 
                     <section v-if="totalDeliveredBottles > 0" class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E9E7F0] shadow-sm space-y-3 text-xs">
-                        <div class="flex items-center justify-between border-b border-[#E9E7F0] pb-2">
-                            <span class="font-extrabold text-[#1E1545] text-sm">Cobro ({{ unitsToCharge }} u.)</span>
-                            <span class="font-black text-[#0071BA] text-base tabular-nums">{{ formatCurrency(cashAmountToPay) }} MXN</span>
-                        </div>
                         <div class="flex items-center justify-between">
-                            <span class="font-bold text-[#292638]">Unidades pagadas de contado:</span>
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-[#747181] block">Cobro ({{ unitsToCharge }} u.)</span>
+                                <span class="font-black text-[#1E1545] text-xl tabular-nums">{{ formatCurrency(cashAmountToPay) }} MXN</span>
+                            </div>
+
+                            <!-- Selector rápido Contado / Fiado en 1 toque -->
+                            <div class="inline-flex p-1 rounded-xl bg-[#F4F3F8] border border-[#E9E7F0] gap-1">
+                                <button
+                                    type="button"
+                                    @click="unitsPaidCash = unitsToCharge"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer"
+                                    :class="unitsPaidCash === unitsToCharge ? 'bg-[#1E1545] text-white shadow-2xs' : 'text-[#747181] hover:text-[#1E1545]'"
+                                >
+                                    Contado
+                                </button>
+                                <button
+                                    v-if="creditLimit > 0"
+                                    type="button"
+                                    @click="unitsPaidCash = 0"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer"
+                                    :class="unitsPaidCash === 0 ? 'bg-[#1E1545] text-white shadow-2xs' : 'text-[#747181] hover:text-[#1E1545]'"
+                                >
+                                    Fiado
+                                </button>
+                            </div>
+                        </div>
+
+                        <div v-if="unitsToCharge > 1 && creditLimit > 0" class="flex items-center justify-between pt-2 border-t border-[#F4F3F8]">
+                            <span class="font-semibold text-[#4B475C]">Pago parcial ({{ unitsPaidCash }} contado · {{ unitsToCredit }} fiado)</span>
                             <div class="flex items-center gap-2">
-                                <button @click="unitsPaidCash = Math.max(0, unitsPaidCash - 1)" type="button" class="w-8 h-8 rounded-lg bg-[#F4F3F8] font-bold cursor-pointer">-</button>
-                                <span class="font-black tabular-nums">{{ unitsPaidCash }} / {{ unitsToCharge }}</span>
+                                <button @click="unitsPaidCash = Math.max(0, unitsPaidCash - 1)" type="button" class="w-8 h-8 rounded-lg bg-[#F4F3F8] border border-[#E9E7F0] font-bold cursor-pointer">-</button>
+                                <span class="font-black tabular-nums text-xs">{{ unitsPaidCash }}/{{ unitsToCharge }}</span>
                                 <button @click="unitsPaidCash = Math.min(unitsToCharge, unitsPaidCash + 1)" type="button" class="w-8 h-8 rounded-lg bg-[#1E1545] text-white font-bold cursor-pointer">+</button>
                             </div>
                         </div>
+
                         <div v-if="isCreditExceeded" class="p-2.5 rounded-xl bg-[#FCECEF] text-[#E82147] font-bold">
                             Límite de fiado excedido (Margen: {{ availableCreditMargin }} u.).
                         </div>
+
+                        <div v-if="unitsPaidCash > 0" class="pt-1">
+                            <button
+                                type="button"
+                                @click="showCashCalculator = !showCashCalculator"
+                                class="text-xs font-bold text-[#0071BA] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                            >
+                                <span>{{ showCashCalculator ? 'Ocultar calculadora de cambio' : 'Calcular cambio / billete' }}</span>
+                                <ChevronDown class="w-3.5 h-3.5 transition-transform" :class="{ 'rotate-180': showCashCalculator }" />
+                            </button>
+
+                            <div v-if="showCashCalculator" class="mt-2.5">
+                                <CashTenderControl
+                                    v-model="cashTendered"
+                                    :amount-due="cashAmountToPay"
+                                    compact
+                                />
+                            </div>
+                        </div>
                     </section>
 
-                    <button
-                        @click="submitServe"
-                        :disabled="serveForm.processing || isCreditExceeded || (unitsPaidCash > 0 && cashTendered < cashAmountToPay)"
-                        type="button"
-                        class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#26845B] hover:bg-[#1F6D4B] text-white active:scale-[0.99] transition shadow-sm flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
-                    >
-                        <Check class="w-5 h-5" aria-hidden="true" />
-                        <span>{{ primaryCtaLabel }}</span>
-                    </button>
+                    <div class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
+                        <button
+                            @click="submitServe"
+                            :disabled="serveForm.processing || isCreditExceeded || (unitsPaidCash > 0 && cashTendered < cashAmountToPay)"
+                            type="button"
+                            class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#26845B] hover:bg-[#1F6D4B] text-white active:scale-[0.99] transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
+                        >
+                            <Check class="w-5 h-5" aria-hidden="true" />
+                            <span>{{ primaryCtaLabel }}</span>
+                        </button>
+                    </div>
                 </template>
 
             </div>

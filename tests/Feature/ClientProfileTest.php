@@ -41,7 +41,7 @@ class ClientProfileTest extends TestCase
             'customer_type' => 'particular',
             'price_tier' => 'general',
             'fixed_bottles_count' => 3,
-            'exchange_bottles_count' => 2,
+            'exchange_bottles_count' => 0,
             'status' => 'active',
         ]);
 
@@ -70,8 +70,8 @@ class ClientProfileTest extends TestCase
                 ->where('clientData.customer.name', 'José Antonio Pérez López')
                 ->where('clientData.customer.phone', '9991234567')
                 ->where('clientData.customer.fixed_bottles_count', 3)
-                ->where('clientData.customer.exchange_bottles_count', 2)
-                ->where('clientData.customer.total_bottles', 5)
+                ->where('clientData.customer.exchange_bottles_count', 0)
+                ->where('clientData.customer.total_bottles', 3)
         );
     }
 
@@ -237,7 +237,7 @@ class ClientProfileTest extends TestCase
         $this->customer->refresh();
         $this->assertEquals($originalCode, $this->customer->code);
         $this->assertEquals(3, $this->customer->fixed_bottles_count);
-        $this->assertEquals(2, $this->customer->exchange_bottles_count);
+        $this->assertEquals(0, $this->customer->exchange_bottles_count);
         $this->assertEquals('active', $this->clientUser->fresh()->status);
         $this->assertTrue($this->clientUser->fresh()->hasRole('Cliente'));
         $this->assertFalse($this->clientUser->fresh()->hasRole('Administrador'));
@@ -412,23 +412,32 @@ class ClientProfileTest extends TestCase
     }
 
     /**
-     * 16. El cliente autenticado puede actualizar la cantidad de botellones que tiene.
+     * 16. El cliente autenticado puede actualizar la cantidad y modalidad exclusiva de botellones.
      */
     public function test_client_can_update_their_own_bottle_counts(): void
     {
-        $response = $this->actingAs($this->clientUser)
+        // Rechaza actualizar ambos tipos simultáneamente
+        $invalidResponse = $this->actingAs($this->clientUser)
             ->put(route('cliente.bottles.update'), [
                 'fixed_bottles_count' => 6,
                 'exchange_bottles_count' => 4,
+            ]);
+        $invalidResponse->assertSessionHasErrors('bottle_type');
+
+        // Actualiza con modalidad exclusiva válida
+        $response = $this->actingAs($this->clientUser)
+            ->put(route('cliente.bottles.update'), [
+                'bottle_type' => 'exchange',
+                'bottles_count' => 4,
             ]);
 
         $response->assertRedirect();
         $response->assertSessionHas('success');
 
         $this->customer->refresh();
-        $this->assertEquals(6, $this->customer->fixed_bottles_count);
+        $this->assertEquals(0, $this->customer->fixed_bottles_count);
         $this->assertEquals(4, $this->customer->exchange_bottles_count);
-        $this->assertEquals(10, $this->customer->total_bottles);
+        $this->assertEquals(4, $this->customer->total_bottles);
     }
 
     /**

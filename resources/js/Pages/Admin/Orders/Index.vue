@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { Head, Link, router } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -19,6 +20,8 @@ const search = ref(props.filters.search || '');
 const status = ref(props.filters.status || 'all');
 const dateFrom = ref(props.filters.date_from || '');
 const dateTo = ref(props.filters.date_to || '');
+
+useAutoRefreshOnFocus(['orders']);
 
 let searchDebounceTimer = null;
 

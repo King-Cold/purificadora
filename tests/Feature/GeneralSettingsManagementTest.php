@@ -424,7 +424,7 @@ class GeneralSettingsManagementTest extends TestCase
             'code' => 'CLI-0999',
             'name' => 'Juan Dzib',
             'fixed_bottles_count' => 3,
-            'exchange_bottles_count' => 2,
+            'exchange_bottles_count' => 0,
         ]);
 
         $initialSchedule = BranchSchedule::current()->toArray();
@@ -458,7 +458,7 @@ class GeneralSettingsManagementTest extends TestCase
         // Verificar que los conteos de botellones del cliente siguen inalterados
         $freshCustomer = $customer->fresh();
         $this->assertEquals(3, $freshCustomer->fixed_bottles_count);
-        $this->assertEquals(2, $freshCustomer->exchange_bottles_count);
+        $this->assertEquals(0, $freshCustomer->exchange_bottles_count);
     }
 
     /**

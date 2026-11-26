@@ -78,7 +78,7 @@ class DebtCreditAndPromotionsTest extends TestCase
             'code' => 'CLI-0001',
             'name' => 'María Pech',
             'phone' => '9991234567',
-            'fixed_bottles_count' => 5,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 10,
         ]);
 
@@ -126,7 +126,6 @@ class DebtCreditAndPromotionsTest extends TestCase
 
         // Crear pedido y entregar 3 unidades fiadas
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 3]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $stop = $route->stops->first();
 
@@ -145,7 +144,6 @@ class DebtCreditAndPromotionsTest extends TestCase
 
         // Segundo pedido para alcanzar el límite de 5
         $order2 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order2, $this->adminUser);
         $route2 = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order2->id]);
         $stop2 = $route2->stops->first();
 
@@ -169,7 +167,6 @@ class DebtCreditAndPromotionsTest extends TestCase
     {
         // Generar 5 unidades fiadas
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 5]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $this->routeService->recordStopCompleted($route->stops->first(), [
             'exchange_delivered' => 5,
@@ -181,7 +178,6 @@ class DebtCreditAndPromotionsTest extends TestCase
 
         // Intento de entregar 1 unidad fiada adicional debe ser rechazado
         $order2 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order2, $this->adminUser);
         $route2 = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order2->id]);
 
         $this->expectException(OrderBusinessRuleException::class);
@@ -199,7 +195,6 @@ class DebtCreditAndPromotionsTest extends TestCase
     {
         // 5 unidades fiadas
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 5]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $this->routeService->recordStopCompleted($route->stops->first(), [
             'exchange_delivered' => 5,
@@ -209,7 +204,6 @@ class DebtCreditAndPromotionsTest extends TestCase
 
         // Nuevo pedido pagando en efectivo
         $order2 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order2, $this->adminUser);
         $route2 = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order2->id]);
 
         // Entrega 2 y paga 2 en efectivo
@@ -238,7 +232,6 @@ class DebtCreditAndPromotionsTest extends TestCase
 
         // Siguiente pedido de 1 garrafón: se aplica gratis
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
 
         $this->routeService->recordStopCompleted($route->stops->first(), [
@@ -266,7 +259,6 @@ class DebtCreditAndPromotionsTest extends TestCase
 
         // Recibe 2 botellones: paga 1 al repartidor
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
 
         $this->routeService->recordStopCompleted($route->stops->first(), [
@@ -305,7 +297,6 @@ class DebtCreditAndPromotionsTest extends TestCase
     {
         // Cliente tiene 2 botellones fiados a $15.00 ($30.00 en total)
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $this->routeService->recordStopCompleted($route->stops->first(), [
             'exchange_delivered' => 2,
@@ -349,7 +340,6 @@ class DebtCreditAndPromotionsTest extends TestCase
     {
         // Cliente tiene 2 botellones fiados a $15.00 ($30.00 en total)
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $this->routeService->recordStopCompleted($route->stops->first(), [
             'exchange_delivered' => 2,
@@ -385,7 +375,6 @@ class DebtCreditAndPromotionsTest extends TestCase
     {
         // Pedido 1 a $15.00
         $order1 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order1, $this->adminUser);
         $route1 = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order1->id]);
         $this->routeService->recordStopCompleted($route1->stops->first(), [
             'exchange_delivered' => 1,
@@ -398,7 +387,6 @@ class DebtCreditAndPromotionsTest extends TestCase
 
         // Pedido 2 con la nueva tarifa de $18.00
         $order2 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order2, $this->adminUser);
         $route2 = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order2->id]);
         $this->routeService->recordStopCompleted($route2->stops->first(), [
             'exchange_delivered' => 1,

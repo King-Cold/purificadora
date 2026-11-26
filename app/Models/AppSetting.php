@@ -14,6 +14,19 @@ class AppSetting extends Model
         'description',
     ];
 
+    protected static int $mutationEpoch = 0;
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => self::$mutationEpoch++);
+        static::deleted(fn () => self::$mutationEpoch++);
+    }
+
+    public static function mutationEpoch(): int
+    {
+        return self::$mutationEpoch;
+    }
+
     public static function get(string $key, mixed $default = null): mixed
     {
         $setting = static::where('key', $key)->first();

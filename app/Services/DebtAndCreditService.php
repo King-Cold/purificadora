@@ -19,24 +19,64 @@ class DebtAndCreditService
     ) {}
 
     /**
+     * Obtiene los cargos pendientes/parcialmente pagados reutilizando la relación si ya fue precargada.
+     */
+    protected function resolvePendingCharges(Customer $customer)
+    {
+        if ($customer->relationLoaded('charges')) {
+            return $customer->charges
+                ->filter(fn (OrderCharge $c) => in_array($c->status, [
+                    OrderCharge::STATUS_PENDING,
+                    OrderCharge::STATUS_PARTIALLY_PAID,
+                ], true))
+                ->values();
+        }
+
+        return OrderCharge::where('customer_id', $customer->id)
+            ->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
+            ->get();
+    }
+
+    /**
+     * Calcula en un solo pase los botellones pendientes, saldo monetario y semáforo del cliente.
+     */
+    public function summarizeCustomerDebt(Customer $customer): array
+    {
+        $charges = $this->resolvePendingCharges($customer);
+
+        $pendingBottles = 0;
+        $pendingAmount = 0.0;
+
+        foreach ($charges as $charge) {
+            $unitPrice = (float) $charge->unit_price;
+            if ($unitPrice > 0) {
+                $coveredUnits = (int) floor((float) $charge->paid_amount / $unitPrice);
+                $pendingBottles += max(0, (int) $charge->quantity_delivered - $coveredUnits);
+            }
+            $pendingAmount += (float) $charge->remainingAmount();
+        }
+
+        return [
+            'pending_bottles' => $pendingBottles,
+            'pending_amount' => round($pendingAmount, 2),
+            'traffic_light' => $this->buildTrafficLight($pendingBottles),
+        ];
+    }
+
+    /**
      * Obtiene el número total de botellones pendientes de pago acumulados del cliente.
      * No redondea importes parciales: solo unidades enteras cubiertas reducen la cuenta.
      */
     public function getPendingDebtBottles(Customer $customer): int
     {
-        $charges = OrderCharge::where('customer_id', $customer->id)
-            ->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
-            ->get();
-
         $pendingBottles = 0;
-        foreach ($charges as $charge) {
+        foreach ($this->resolvePendingCharges($customer) as $charge) {
             $unitPrice = (float) $charge->unit_price;
             if ($unitPrice <= 0) {
                 continue;
             }
             $coveredUnits = (int) floor((float) $charge->paid_amount / $unitPrice);
-            $unpaidUnits = max(0, (int) $charge->quantity_delivered - $coveredUnits);
-            $pendingBottles += $unpaidUnits;
+            $pendingBottles += max(0, (int) $charge->quantity_delivered - $coveredUnits);
         }
 
         return $pendingBottles;
@@ -47,11 +87,7 @@ class DebtAndCreditService
      */
     public function getPendingDebtAmount(Customer $customer): float
     {
-        $charges = OrderCharge::where('customer_id', $customer->id)
-            ->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
-            ->get();
-
-        return (float) $charges->sum(fn ($c) => $c->remainingAmount());
+        return (float) $this->resolvePendingCharges($customer)->sum(fn ($c) => $c->remainingAmount());
     }
 
     /**
@@ -59,8 +95,15 @@ class DebtAndCreditService
      */
     public function getTrafficLight(Customer $customer): array
     {
+        return $this->buildTrafficLight($this->getPendingDebtBottles($customer));
+    }
+
+    /**
+     * Construye el payload del semáforo a partir de un conteo ya calculado de botellones pendientes.
+     */
+    protected function buildTrafficLight(int $pending): array
+    {
         $limit = $this->settingService->getMaxPendingPaymentBottles();
-        $pending = $this->getPendingDebtBottles($customer);
 
         if ($limit === 0) {
             return [
@@ -246,7 +289,7 @@ class DebtAndCreditService
 
             // CASO A: No hay cargos pendientes en BD (pago directo sin deuda previa)
             if ($pendingCharges->isEmpty()) {
-                $defaultUnitPrice = 15.00;
+                $defaultUnitPrice = $this->settingService->getCurrentRefillPrice();
                 if ($bottlesToSettle !== null) {
                     $exactAmount = round($bottlesToSettle * $defaultUnitPrice, 2);
                     if ($cashTendered < $exactAmount) {
@@ -377,5 +420,115 @@ class DebtAndCreditService
 
             return $payment;
         });
+    }
+
+    /**
+     * Formatea la ficha operativa de adeudo de un cliente para listados de cobranza
+     * (Repartidor, Administración y detalle de cliente).
+     */
+    public function formatCustomerDebtRecord(
+        Customer $customer,
+        ?WeeklyPromotionService $promotionService = null
+    ): array {
+        $customer->loadMissing([
+            'charges' => fn ($q) => $q
+                ->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
+                ->with('order:id,folio')
+                ->orderBy('created_at', 'asc'),
+        ]);
+
+        $summary = $this->summarizeCustomerDebt($customer);
+        $pendingBottles = $summary['pending_bottles'];
+        $pendingAmount = $summary['pending_amount'];
+        $trafficLight = $summary['traffic_light'];
+        $promo = $promotionService ? $promotionService->getWeeklyProgress($customer) : null;
+
+        $chargesDetail = $customer->charges
+            ->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
+            ->map(function (OrderCharge $charge) {
+                $unitPrice = (float) $charge->unit_price;
+                $alreadyPaidUnits = $unitPrice > 0 ? (int) floor((float) $charge->paid_amount / $unitPrice) : 0;
+                $unpaidUnits = max(0, (int) $charge->quantity_delivered - $alreadyPaidUnits);
+
+                return [
+                    'id' => $charge->id,
+                    'order_id' => $charge->order_id,
+                    'order_folio' => $charge->order?->folio ?? "PED-{$charge->order_id}",
+                    'unit_price' => $unitPrice,
+                    'quantity_delivered' => (int) $charge->quantity_delivered,
+                    'paid_amount' => round((float) $charge->paid_amount, 2),
+                    'unpaid_units' => $unpaidUnits,
+                    'remaining_amount' => round((float) $charge->remainingAmount(), 2),
+                    'date' => $charge->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y H:i'),
+                ];
+            })
+            ->filter(fn (array $row) => $row['unpaid_units'] > 0 || $row['remaining_amount'] > 0)
+            ->values();
+
+        return [
+            'id' => $customer->id,
+            'code' => $customer->code ?? "CLI-{$customer->id}",
+            'name' => $customer->name,
+            'nickname' => $customer->nickname,
+            'phone' => $customer->phone,
+            'has_account' => !is_null($customer->user_id),
+            'pending_bottles' => $pendingBottles,
+            'pending_amount' => round($pendingAmount, 2),
+            'traffic_light' => $trafficLight,
+            'weekly_promo' => $promo,
+            'charges' => $chargesDetail,
+        ];
+    }
+
+    /**
+     * Obtiene el estado de cuenta resumido de un cliente (cargos pendientes + historial reciente de pagos).
+     */
+    public function getCustomerStatement(Customer $customer, int $paymentsLimit = 10): array
+    {
+        $debtRecord = $this->formatCustomerDebtRecord($customer);
+
+        $recentPayments = OrderPayment::where('customer_id', $customer->id)
+            ->with(['order:id,folio', 'receivedBy:id,name', 'allocations.charge.order:id,folio'])
+            ->orderBy('id', 'desc')
+            ->limit($paymentsLimit)
+            ->get()
+            ->map(fn (OrderPayment $p) => $this->formatPaymentRow($p))
+            ->values();
+
+        return array_merge($debtRecord, [
+            'recent_payments' => $recentPayments,
+        ]);
+    }
+
+    /**
+     * Formatea una fila de pago/abono con los folios que cubrió.
+     */
+    public function formatPaymentRow(OrderPayment $payment): array
+    {
+        $payment->loadMissing(['order:id,folio', 'receivedBy:id,name', 'allocations.charge.order:id,folio']);
+
+        $folios = $payment->allocations
+            ->map(fn (PaymentChargeAllocation $alloc) => $alloc->charge?->order?->folio)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($folios) && $payment->order?->folio) {
+            $folios = [$payment->order->folio];
+        }
+
+        return [
+            'id' => $payment->id,
+            'amount' => round((float) $payment->amount, 2),
+            'cash_tendered' => round((float) $payment->cash_tendered, 2),
+            'change_returned' => round((float) $payment->change_returned, 2),
+            'bottles_count' => (int) $payment->bottles_covered_count,
+            'order_folio' => $payment->order?->folio,
+            'covered_folios' => $folios,
+            'received_by' => $payment->receivedBy?->name ?? 'Sistema',
+            'notes' => $payment->notes,
+            'date' => $payment->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y H:i'),
+        ];
     }
 }

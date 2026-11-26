@@ -13,6 +13,10 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    debtSummary: {
+        type: Object,
+        default: null,
+    },
 });
 
 const deleteAddress = async (address) => {
@@ -527,6 +531,77 @@ const getInitials = (name) => {
                         </div>
                     </div>
                 </template>
+
+                <!-- ============================================================== -->
+                <!-- ESTADO DE CUENTA Y ADEUDOS DEL CLIENTE (GENERAL)               -->
+                <!-- ============================================================== -->
+                <div v-if="debtSummary" class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-sm shrink-0 border border-amber-200">
+                                <i class="fa-solid fa-hand-holding-dollar"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">
+                                    Estado de Cuenta y Adeudos
+                                </h3>
+                                <p class="text-xs text-slate-500">
+                                    {{ debtSummary.traffic_light?.label || 'Sin adeudos pendientes' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 self-start sm:self-auto">
+                            <span
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border"
+                                :class="debtSummary.pending_bottles > 0
+                                    ? (debtSummary.traffic_light?.color === 'red' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200')
+                                    : 'bg-emerald-50 text-emerald-800 border-emerald-200'"
+                            >
+                                {{ debtSummary.pending_bottles }} botellón(es) · ${{ Number(debtSummary.pending_amount || 0).toFixed(2) }}
+                            </span>
+
+                            <Link
+                                v-if="debtSummary.pending_bottles > 0"
+                                :href="route('admin.debt.index', { customer_id: customer.id, q: customer.nickname || customer.name || customer.code })"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition"
+                            >
+                                <i class="fa-solid fa-coins"></i>
+                                <span>Cobrar adeudo</span>
+                            </Link>
+                        </div>
+                    </div>
+
+                    <div v-if="debtSummary.charges && debtSummary.charges.length > 0" class="space-y-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Cargos pendientes de pago</h4>
+                        <div class="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                            <div v-for="ch in debtSummary.charges" :key="ch.id" class="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="font-bold font-mono text-slate-900">{{ ch.order_folio }}</span>
+                                    <span class="text-slate-500 ml-2">{{ ch.date }}</span>
+                                </div>
+                                <span class="font-bold text-rose-700 tabular-nums">
+                                    {{ ch.unpaid_units }} u. × ${{ Number(ch.unit_price || 0).toFixed(2) }} = ${{ Number(ch.remaining_amount || 0).toFixed(2) }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="debtSummary.recent_payments && debtSummary.recent_payments.length > 0" class="space-y-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Últimos abonos registrados</h4>
+                        <div class="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+                            <div v-for="pay in debtSummary.recent_payments" :key="pay.id" class="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="font-bold text-slate-900">${{ Number(pay.amount || 0).toFixed(2) }}</span>
+                                    <span class="text-emerald-700 font-semibold ml-1.5">({{ pay.bottles_count }} u.)</span>
+                                    <span v-if="pay.covered_folios?.length" class="font-mono text-blue-800 ml-1.5">{{ pay.covered_folios.join(', ') }}</span>
+                                    <span class="text-slate-400 block text-[11px]">{{ pay.date }} · {{ pay.received_by }}</span>
+                                </div>
+                                <span v-if="pay.notes" class="text-[11px] text-slate-500 italic truncate max-w-[200px]">{{ pay.notes }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
             </div>
         </div>

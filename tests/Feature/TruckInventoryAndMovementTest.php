@@ -77,7 +77,7 @@ class TruckInventoryAndMovementTest extends TestCase
             'code' => 'CLI-0001',
             'name' => 'María Pech',
             'nickname' => 'Doña Mari',
-            'fixed_bottles_count' => 3,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 5,
         ]);
         CustomerAddress::create([
@@ -94,7 +94,7 @@ class TruckInventoryAndMovementTest extends TestCase
             'name' => 'Fernando Canché',
             'nickname' => 'Nando',
             'fixed_bottles_count' => 2,
-            'exchange_bottles_count' => 2,
+            'exchange_bottles_count' => 0,
         ]);
         CustomerAddress::create([
             'customer_id' => $this->customerB->id,
@@ -250,7 +250,6 @@ class TruckInventoryAndMovementTest extends TestCase
         ]);
 
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $stop = $route->stops->first();
@@ -271,7 +270,6 @@ class TruckInventoryAndMovementTest extends TestCase
         ]);
 
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $stop = $route->stops->first();
@@ -298,7 +296,6 @@ class TruckInventoryAndMovementTest extends TestCase
         ]);
 
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         // Crear y completar ruta 1
         $route1 = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
@@ -317,7 +314,6 @@ class TruckInventoryAndMovementTest extends TestCase
 
         // Al crear la ruta del día siguiente, el inventario se conserva
         $orderNextDay = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($orderNextDay, $this->adminUser);
 
         $route2 = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now()->addDay(), [$orderNextDay->id]);
 
@@ -331,9 +327,9 @@ class TruckInventoryAndMovementTest extends TestCase
      */
     public function test_fixed_bottles_custody_is_strictly_separated_by_customer(): void
     {
+        $this->customerA->update(['fixed_bottles_count' => 3, 'exchange_bottles_count' => 0]);
         // 1. Recolección de 2 fijos de Cliente A
         $orderA = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 2]);
-        $this->orderService->confirmOrder($orderA, $this->adminUser);
         $this->custodyService->recordFixedBottlesCollected($orderA, 2, $this->repartidorUser);
 
         // 2. Recolección de 1 fijo de Cliente B vía servicio directo

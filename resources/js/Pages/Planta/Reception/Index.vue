@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 
@@ -143,22 +144,16 @@ const formatDate = (dateString) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h2 class="text-xl font-bold leading-tight text-slate-800">
-                        Por Recibir de Ruta
-                    </h2>
-                    <p class="text-sm text-slate-500">
-                        Cotejo físico presencial de fijos y cambios entregados por el chofer
-                    </p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                        <i class="fa-solid fa-dolly mr-1.5 text-amber-600"></i>
-                        {{ pendingReceptions.total_pending_count }} entrega(s) por cotejar
-                    </span>
-                </div>
-            </div>
+            <AdminPageHeader
+                title="Por Recibir de Ruta"
+                icon="fa-solid fa-dolly"
+                accent="amber"
+                :badge-text="`${pendingReceptions.total_pending_count} por cotejar`"
+                :breadcrumbs="[
+                    { label: 'Planta', href: route('planta.dashboard') },
+                    { label: 'Recepción' },
+                ]"
+            />
         </template>
 
         <div class="py-6 sm:py-8">

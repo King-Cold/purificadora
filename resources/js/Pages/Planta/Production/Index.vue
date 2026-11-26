@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 
@@ -207,31 +208,16 @@ const totalExchangeInBatches = computed(() => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h2 class="text-xl font-bold leading-tight text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-soap text-cyan-600"></i>
-                        Lavado y Llenado de Planta
-                    </h2>
-                    <p class="text-sm text-slate-500">Mesa de control de purificación, preparación de fijos y lotes de cambio</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span
-                        v-if="isOperator"
-                        class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200"
-                    >
-                        <i class="fa-solid fa-user-gear mr-1.5 text-cyan-600"></i>
-                        Operador Activo
-                    </span>
-                    <span
-                        v-else-if="isAdmin"
-                        class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"
-                    >
-                        <i class="fa-solid fa-eye mr-1.5 text-amber-600"></i>
-                        Modo Supervisión
-                    </span>
-                </div>
-            </div>
+            <AdminPageHeader
+                title="Lavado y Llenado de Planta"
+                icon="fa-solid fa-soap"
+                accent="blue"
+                :badge-text="isOperator ? 'Operador Activo' : (isAdmin ? 'Modo Supervisión' : '')"
+                :breadcrumbs="[
+                    { label: 'Planta', href: route('planta.dashboard') },
+                    { label: 'Lavado y llenado' },
+                ]"
+            />
         </template>
 
         <div class="py-6 sm:py-8">

@@ -2,6 +2,8 @@
 import { ref, computed, watch } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     AlertTriangle,
     ArrowDownToLine,
@@ -13,6 +15,7 @@ import {
     Factory,
     Loader2,
     Minus,
+    MoreHorizontal,
     Pencil,
     Plus,
     RefreshCw,
@@ -317,12 +320,89 @@ const getMovementMeta = (type) => {
             return { label: 'Movimiento', badge: 'bg-[#F4F3F8] text-[#747181] border-[#E9E7F0]', kind: 'other' };
     }
 };
+
+const activeMobileStep = ref(
+    props.truckSummary.exchange_empty_collected > 0
+        ? 'receive'
+        : props.balances.exchange_empty_available > 0
+            ? 'fill'
+            : 'load'
+);
+const showActionsSheet = ref(false);
+const showMobileMovements = ref(false);
+
+useAutoRefreshOnFocus(
+    ['balances', 'truckSummary', 'supervisionSummary', 'recentExchangeMovements', 'initialCountPending'],
+    {
+        shouldSkip: () =>
+            showRecountModal.value ||
+            showNewBottlesModal.value ||
+            showInconvenienceModal.value ||
+            receiveForm.processing ||
+            fillForm.processing ||
+            loadForm.processing,
+    }
+);
 </script>
 
 <template>
     <Head title="Cambios 20L" />
 
     <AuthenticatedLayout>
+        <template #header>
+            <AdminPageHeader
+                title="Cambios 20L"
+                :icon-component="RefreshCw"
+                accent="blue"
+                compact-mobile
+                :breadcrumbs="[
+                    { label: 'Planta', href: route('planta.dashboard') },
+                    { label: 'Cambios' },
+                ]"
+            >
+                <template #actions>
+                    <!-- Móvil: menú único ⋯ para evitar 3 botones apilados -->
+                    <button
+                        type="button"
+                        @click="showActionsSheet = true"
+                        class="sm:hidden h-10 w-10 rounded-xl bg-[#F4F3F8] hover:bg-[#E9E7F0] text-[#1E1545] border border-[#E9E7F0] flex items-center justify-center cursor-pointer"
+                        aria-label="Más acciones"
+                    >
+                        <MoreHorizontal class="w-4 h-4" />
+                    </button>
+
+                    <!-- Escritorio: botones directos -->
+                    <button
+                        type="button"
+                        @click="openInconvenienceModal"
+                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#FEF6E7] hover:bg-[#FDEBC8] text-[#9A670E] border border-[#F5DFB5] text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-2xs"
+                    >
+                        <AlertTriangle class="w-3.5 h-3.5" />
+                        <span>Reportar dañado / perdido</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="openRecountModal"
+                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-2xs"
+                    >
+                        <Pencil class="w-3.5 h-3.5 text-[#0071BA]" />
+                        <span>Ajustar / Reiniciar</span>
+                    </button>
+
+                    <button
+                        v-if="isAdmin"
+                        type="button"
+                        @click="openNewBottlesModal"
+                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-2xs"
+                    >
+                        <Plus class="w-3.5 h-3.5" />
+                        <span>Sumar nuevos</span>
+                    </button>
+                </template>
+            </AdminPageHeader>
+        </template>
+
         <div class="py-5 sm:py-7 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
 
             <!-- Alerta de error de negocio -->
@@ -335,59 +415,6 @@ const getMovementMeta = (type) => {
                     <AlertTriangle class="w-4 h-4" />
                 </div>
                 <p class="text-sm font-semibold text-[#B91C3C] flex-1">{{ formError }}</p>
-            </div>
-
-            <!-- ===================================================================== -->
-            <!-- ENCABEZADO DE MÓDULO                                                  -->
-            <!-- ===================================================================== -->
-            <div class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-                <div class="flex items-center gap-3.5 min-w-0">
-                    <div class="h-11 w-11 rounded-2xl bg-[#1E1545] text-white flex items-center justify-center shrink-0 shadow-xs">
-                        <RefreshCw class="w-5 h-5" />
-                    </div>
-                    <div class="min-w-0">
-                        <h1 class="text-lg sm:text-xl font-bold text-[#292638] tracking-[-0.015em] truncate">
-                            Control de botellones de cambio
-                        </h1>
-                        <p class="text-xs text-[#747181] mt-0.5 flex items-center gap-1.5 flex-wrap">
-                            <span>Circuito cerrado entre Planta y</span>
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F4F3F8] text-[#1E1545] font-semibold">
-                                <Truck class="w-3 h-3" />
-                                {{ truckSummary.driver_name }}
-                            </span>
-                        </p>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
-                    <button
-                        type="button"
-                        @click="openInconvenienceModal"
-                        class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#FEF5E6] hover:bg-[#FDEBC8] text-[#9A670E] border border-[#F5DFB5] text-xs font-semibold transition-colors cursor-pointer min-h-[40px]"
-                    >
-                        <AlertTriangle class="w-3.5 h-3.5" />
-                        <span>Reportar dañado / perdido</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        @click="openRecountModal"
-                        class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F4F3F8] text-[#1E1545] border border-[#E9E7F0] text-xs font-semibold transition-colors cursor-pointer min-h-[40px]"
-                    >
-                        <Pencil class="w-3.5 h-3.5 text-[#0071BA]" />
-                        <span>Ajustar / Reiniciar</span>
-                    </button>
-
-                    <button
-                        v-if="isAdmin"
-                        type="button"
-                        @click="openNewBottlesModal"
-                        class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-semibold transition-colors cursor-pointer min-h-[40px]"
-                    >
-                        <Plus class="w-3.5 h-3.5" />
-                        <span>Sumar nuevos</span>
-                    </button>
-                </div>
             </div>
 
             <!-- ===================================================================== -->
@@ -448,9 +475,26 @@ const getMovementMeta = (type) => {
             </div>
 
             <!-- ===================================================================== -->
-            <!-- 1. RESUMEN DEL CIRCUITO (PLANTA · CAMIÓN · BALANCE VS META)           -->
+            <!-- 1. RESUMEN COMPACTO EN MÓVIL + 3 TARJETAS EN ESCRITORIO               -->
             <!-- ===================================================================== -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Móvil: 1 sola barra compacta de 3 cifras -->
+            <div class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-2xs">
+                <div class="px-1">
+                    <span class="text-[11px] font-semibold text-[#747181] block">Vacíos Planta</span>
+                    <span class="text-xl font-black text-[#1E1545] tabular-nums">{{ balances.exchange_empty_available }}</span>
+                </div>
+                <div class="px-1">
+                    <span class="text-[11px] font-semibold text-[#747181] block">Llenos listos</span>
+                    <span class="text-xl font-black text-[#26845B] tabular-nums">{{ balances.exchange_full_ready }}</span>
+                </div>
+                <div class="px-1">
+                    <span class="text-[11px] font-semibold text-[#747181] block">Camión (V/Ll)</span>
+                    <span class="text-xl font-black text-[#0071BA] tabular-nums">{{ truckSummary.exchange_empty_collected }}/{{ truckSummary.exchange_full_available }}</span>
+                </div>
+            </div>
+
+            <!-- Escritorio/Tablet: 3 tarjetas completas -->
+            <div class="hidden sm:grid grid-cols-1 md:grid-cols-3 gap-4">
                 <!-- En Planta -->
                 <div class="bg-white rounded-2xl border border-[#E9E7F0] p-5 shadow-[0_2px_12px_-6px_rgba(30,21,69,0.06)] flex flex-col justify-between gap-3">
                     <div class="flex items-start justify-between gap-3">
@@ -563,16 +607,67 @@ const getMovementMeta = (type) => {
             </div>
 
             <!-- ===================================================================== -->
-            <!-- 2. FLUJO EN 3 PASOS: RECIBIR → LLENAR → SUBIR AL CAMIÓN              -->
+            <!-- 2. FLUJO EN 3 PASOS: PESTAÑAS EN MÓVIL · 3 COLUMNAS EN DESKTOP        -->
             <!-- ===================================================================== -->
+            <!-- Pestañas segmentadas para operar 1 paso a la vez en celular -->
+            <div class="lg:hidden bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-2xs grid grid-cols-3 gap-1.5">
+                <button
+                    type="button"
+                    @click="activeMobileStep = 'receive'"
+                    class="py-2 px-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
+                    :class="activeMobileStep === 'receive' ? 'bg-[#0071BA] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                >
+                    <span class="truncate">1. Recibir</span>
+                    <span
+                        class="px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums"
+                        :class="activeMobileStep === 'receive' ? 'bg-white/20 text-white' : 'bg-[#F4F3F8] text-[#1E1545]'"
+                    >
+                        {{ truckSummary.exchange_empty_collected }}
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    @click="activeMobileStep = 'fill'"
+                    class="py-2 px-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
+                    :class="activeMobileStep === 'fill' ? 'bg-[#26845B] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                >
+                    <span class="truncate">2. Llenar</span>
+                    <span
+                        class="px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums"
+                        :class="activeMobileStep === 'fill' ? 'bg-white/20 text-white' : 'bg-[#F4F3F8] text-[#1E1545]'"
+                    >
+                        {{ balances.exchange_empty_available }}
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    @click="activeMobileStep = 'load'"
+                    class="py-2 px-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
+                    :class="activeMobileStep === 'load' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                >
+                    <span class="truncate">3. Subir</span>
+                    <span
+                        class="px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums"
+                        :class="activeMobileStep === 'load' ? 'bg-white/20 text-white' : 'bg-[#F4F3F8] text-[#1E1545]'"
+                    >
+                        {{ balances.exchange_full_ready }}
+                    </span>
+                </button>
+            </div>
+
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
 
                 <!-- PASO 1: RECIBIR VACÍOS DEL CAMIÓN -->
                 <div
-                    class="rounded-2xl border flex flex-col overflow-hidden transition-all"
-                    :class="truckSummary.exchange_empty_collected > 0
-                        ? 'bg-white border-[#0071BA]/30 shadow-[0_6px_24px_-10px_rgba(0,113,186,0.2)]'
-                        : 'bg-[#FAFAFC] border-[#E9E7F0]'"
+                    class="rounded-2xl border flex-col overflow-hidden transition-all"
+                    :class="[
+                        activeMobileStep === 'receive' ? 'flex' : 'hidden lg:flex',
+                        truckSummary.exchange_empty_collected > 0
+                            ? 'bg-white border-[#0071BA]/30 shadow-[0_6px_24px_-10px_rgba(0,113,186,0.2)]'
+                            : 'bg-[#FAFAFC] border-[#E9E7F0]'
+                    ]"
                 >
                     <div class="h-1 w-full" :class="truckSummary.exchange_empty_collected > 0 ? 'bg-[#0071BA]' : 'bg-[#E9E7F0]'"></div>
 
@@ -669,10 +764,13 @@ const getMovementMeta = (type) => {
 
                 <!-- PASO 2: LLENAR CAMBIOS EN PLANTA -->
                 <div
-                    class="rounded-2xl border flex flex-col overflow-hidden transition-all"
-                    :class="balances.exchange_empty_available > 0
-                        ? 'bg-white border-[#26845B]/30 shadow-[0_6px_24px_-10px_rgba(38,132,91,0.2)]'
-                        : 'bg-[#FAFAFC] border-[#E9E7F0]'"
+                    class="rounded-2xl border flex-col overflow-hidden transition-all"
+                    :class="[
+                        activeMobileStep === 'fill' ? 'flex' : 'hidden lg:flex',
+                        balances.exchange_empty_available > 0
+                            ? 'bg-white border-[#26845B]/30 shadow-[0_6px_24px_-10px_rgba(38,132,91,0.2)]'
+                            : 'bg-[#FAFAFC] border-[#E9E7F0]'
+                    ]"
                 >
                     <div class="h-1 w-full" :class="balances.exchange_empty_available > 0 ? 'bg-[#26845B]' : 'bg-[#E9E7F0]'"></div>
 
@@ -784,10 +882,13 @@ const getMovementMeta = (type) => {
 
                 <!-- PASO 3: SUBIR LLENOS AL CAMIÓN -->
                 <div
-                    class="rounded-2xl border flex flex-col overflow-hidden transition-all"
-                    :class="balances.exchange_full_ready > 0
-                        ? 'bg-white border-[#1E1545]/25 shadow-[0_6px_24px_-10px_rgba(30,21,69,0.2)]'
-                        : 'bg-[#FAFAFC] border-[#E9E7F0]'"
+                    class="rounded-2xl border flex-col overflow-hidden transition-all"
+                    :class="[
+                        activeMobileStep === 'load' ? 'flex' : 'hidden lg:flex',
+                        balances.exchange_full_ready > 0
+                            ? 'bg-white border-[#1E1545]/25 shadow-[0_6px_24px_-10px_rgba(30,21,69,0.2)]'
+                            : 'bg-[#FAFAFC] border-[#E9E7F0]'
+                    ]"
                 >
                     <div class="h-1 w-full" :class="balances.exchange_full_ready > 0 ? 'bg-[#1E1545]' : 'bg-[#E9E7F0]'"></div>
 
@@ -1278,6 +1379,57 @@ const getMovementMeta = (type) => {
                         <button type="submit" :disabled="newBottlesForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold cursor-pointer">Confirmar alta</button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <!-- HOJA INFERIOR (BOTTOM SHEET): ACCIONES SECUNDARIAS DE CAMBIOS EN MÓVIL -->
+        <div
+            v-if="showActionsSheet"
+            @click.self="showActionsSheet = false"
+            class="fixed inset-0 z-50 flex items-end justify-center bg-[#1E1545]/50 backdrop-blur-xs sm:hidden"
+        >
+            <div class="bg-white rounded-t-3xl w-full p-5 space-y-3 shadow-2xl border-t border-[#E9E7F0] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                <div class="w-10 h-1 rounded-full bg-[#D8D4E3] mx-auto"></div>
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-[#1E1545]">Opciones de Cambios</h3>
+                    <button
+                        type="button"
+                        @click="showActionsSheet = false"
+                        class="h-8 w-8 rounded-xl bg-[#F4F3F8] text-[#747181] flex items-center justify-center cursor-pointer"
+                    >
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
+
+                <div class="space-y-2">
+                    <button
+                        type="button"
+                        @click="showActionsSheet = false; openRecountModal()"
+                        class="w-full h-11 px-4 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] text-[#1E1545] text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                    >
+                        <Pencil class="w-4 h-4 text-[#0071BA]" />
+                        <span>Ajustar / Reiniciar conteo</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="showActionsSheet = false; openInconvenienceModal()"
+                        class="w-full h-11 px-4 rounded-xl bg-[#FEF5E6] border border-[#F5DFB5] text-[#9A670E] text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                    >
+                        <AlertTriangle class="w-4 h-4" />
+                        <span>Reportar dañado o perdido</span>
+                    </button>
+
+                    <button
+                        v-if="isAdmin"
+                        type="button"
+                        @click="showActionsSheet = false; openNewBottlesModal()"
+                        class="w-full h-11 px-4 rounded-xl bg-[#1E1545] text-white text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                    >
+                        <Plus class="w-4 h-4" />
+                        <span>Sumar botellones nuevos</span>
+                    </button>
+                </div>
             </div>
         </div>
     </AuthenticatedLayout>

@@ -75,7 +75,7 @@ class DeliveryRouteAndOperationsTest extends TestCase
             'code' => 'CLI-0001',
             'name' => 'María Pech',
             'phone' => '9991234567',
-            'fixed_bottles_count' => 3,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 5,
         ]);
 
@@ -103,7 +103,6 @@ class DeliveryRouteAndOperationsTest extends TestCase
         $order = $this->orderService->createOrder($this->clientUser, [
             'exchange_quantity' => 2,
         ]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute(
             $this->adminUser,
@@ -129,7 +128,6 @@ class DeliveryRouteAndOperationsTest extends TestCase
         $order = $this->orderService->createOrder($this->clientUser, [
             'exchange_quantity' => 3,
         ]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $stop = $route->stops->first();
@@ -159,7 +157,6 @@ class DeliveryRouteAndOperationsTest extends TestCase
         $order = $this->orderService->createOrder($this->clientUser, [
             'exchange_quantity' => 2,
         ]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $stop = $route->stops->first();
@@ -184,10 +181,10 @@ class DeliveryRouteAndOperationsTest extends TestCase
      */
     public function test_collected_fixed_bottles_strictly_block_normal_cancellation(): void
     {
+        $this->customer->update(['fixed_bottles_count' => 3, 'exchange_bottles_count' => 0]);
         $order = $this->orderService->createOrder($this->clientUser, [
             'fixed_quantity' => 2,
         ]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         // Repartidor recoge los 2 fijos en domicilio
         $this->custodyService->recordFixedBottlesCollected($order, 2, $this->repartidorUser);
@@ -207,10 +204,10 @@ class DeliveryRouteAndOperationsTest extends TestCase
      */
     public function test_admin_cancellation_is_blocked_when_fixed_bottles_are_collected(): void
     {
+        $this->customer->update(['fixed_bottles_count' => 3, 'exchange_bottles_count' => 0]);
         $order = $this->orderService->createOrder($this->clientUser, [
             'fixed_quantity' => 1,
         ]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $this->custodyService->recordFixedBottlesCollected($order, 1, $this->repartidorUser);
 
         $this->expectException(OrderBusinessRuleException::class);
@@ -222,10 +219,10 @@ class DeliveryRouteAndOperationsTest extends TestCase
      */
     public function test_return_empty_fixed_bottles_on_incident_does_not_charge_refill(): void
     {
+        $this->customer->update(['fixed_bottles_count' => 3, 'exchange_bottles_count' => 0]);
         $order = $this->orderService->createOrder($this->clientUser, [
             'fixed_quantity' => 2,
         ]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $this->custodyService->recordFixedBottlesCollected($order, 2, $this->repartidorUser);
 
         // Devolución sin servicio por fuga o desperfecto de los envases
@@ -251,7 +248,7 @@ class DeliveryRouteAndOperationsTest extends TestCase
             'name' => 'Don Fernando Canché',
             'nickname' => 'Nando',
             'phone' => '9998887766',
-            'fixed_bottles_count' => 2,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 3,
             'street' => 'Calle 18 #45',
             'neighborhood' => 'Centro',
@@ -260,7 +257,7 @@ class DeliveryRouteAndOperationsTest extends TestCase
 
         $this->assertNull($newCustomer->user_id);
         $this->assertStringStartsWith('CLI-', $newCustomer->code);
-        $this->assertEquals(2, $newCustomer->fixed_bottles_count);
+        $this->assertEquals(0, $newCustomer->fixed_bottles_count);
         $this->assertEquals(3, $newCustomer->exchange_bottles_count);
         $this->assertEquals('Calle 18 #45', $newCustomer->address->street);
     }
@@ -270,6 +267,7 @@ class DeliveryRouteAndOperationsTest extends TestCase
      */
     public function test_direct_route_order_for_fixed_bottles_starts_in_process_with_custody(): void
     {
+        $this->customer->update(['fixed_bottles_count' => 3, 'exchange_bottles_count' => 0]);
         $order = $this->routeService->registerDirectRouteOrder($this->repartidorUser, $this->customer, [
             'fixed_quantity' => 2,
         ]);
@@ -293,7 +291,6 @@ class DeliveryRouteAndOperationsTest extends TestCase
         $order = $this->orderService->createOrder($this->clientUser, [
             'exchange_quantity' => 1,
         ]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         // Asignar a ruta
         $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
@@ -312,7 +309,6 @@ class DeliveryRouteAndOperationsTest extends TestCase
     public function test_completed_stop_cannot_be_marked_as_failed(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $stop = $route->stops->first();
 
@@ -329,7 +325,6 @@ class DeliveryRouteAndOperationsTest extends TestCase
     {
         // 1. Con el repartidor único existente, createRoute sin especificar chofer lo asigna automáticamente
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, null, now(), [$order->id]);
         $this->assertEquals($this->repartidorUser->id, $route->driver_user_id);
@@ -362,7 +357,7 @@ class DeliveryRouteAndOperationsTest extends TestCase
         // Registro rápido 1: solo apodo
         $cust1 = $this->routeService->registerDirectRouteCustomer($this->repartidorUser, [
             'nickname' => 'Don Beto',
-            'fixed_bottles_count' => 1,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 2,
         ]);
 
@@ -402,7 +397,7 @@ class DeliveryRouteAndOperationsTest extends TestCase
 
         // Conteos del cliente no se alteran automáticamente al entregar
         $cust1->refresh();
-        $this->assertEquals(1, $cust1->fixed_bottles_count);
+        $this->assertEquals(0, $cust1->fixed_bottles_count);
         $this->assertEquals(2, $cust1->exchange_bottles_count);
     }
 
@@ -412,7 +407,7 @@ class DeliveryRouteAndOperationsTest extends TestCase
     public function test_direct_route_order_cannot_exceed_customer_declared_bottles(): void
     {
         $this->customer->update([
-            'fixed_bottles_count' => 1,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 2,
         ]);
 
@@ -428,7 +423,6 @@ class DeliveryRouteAndOperationsTest extends TestCase
     public function test_order_closes_as_cancelled_when_all_units_are_cancelled_and_zero_delivered(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $stop = $route->stops->first();
@@ -452,7 +446,6 @@ class DeliveryRouteAndOperationsTest extends TestCase
     public function test_route_breakdown_records_incident_and_preserves_pending_stops(): void
     {
         $order1 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order1, $this->adminUser);
 
         // Crear segundo cliente para segunda parada
         $client2 = User::factory()->create(['name' => 'Juan Tun', 'email' => 'juan@example.com']);
@@ -472,7 +465,6 @@ class DeliveryRouteAndOperationsTest extends TestCase
             'is_default' => true,
         ]);
         $order2 = $this->orderService->createOrder($client2, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order2, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order1->id, $order2->id]);
         $this->assertCount(2, $route->stops);
@@ -526,7 +518,6 @@ class DeliveryRouteAndOperationsTest extends TestCase
     public function test_repartidor_dashboard_renders_with_active_route_and_inventory(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, $this->repartidorUser, now(), [$order->id]);
         $this->routeService->startRoute($route, $this->repartidorUser);

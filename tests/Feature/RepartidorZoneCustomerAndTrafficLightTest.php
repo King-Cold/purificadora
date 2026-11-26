@@ -70,7 +70,7 @@ class RepartidorZoneCustomerAndTrafficLightTest extends TestCase
         $clientCustomer = Customer::create([
             'user_id' => $this->clientUser->id,
             'nickname' => 'Cliente Usuario',
-            'fixed_bottles_count' => 10,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 10,
         ]);
 
@@ -265,7 +265,7 @@ class RepartidorZoneCustomerAndTrafficLightTest extends TestCase
     {
         $customer = Customer::create([
             'nickname' => 'Don Pedro',
-            'fixed_bottles_count' => 2,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 2,
         ]);
 
@@ -283,7 +283,6 @@ class RepartidorZoneCustomerAndTrafficLightTest extends TestCase
 
         // Crear pedido y fiar 2 botellones (mayor que cero y menor que 5)
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
         $item = $order->items->first();
         $this->debtService->recordCharge($order, $item, 2, 15.00, false);
         // Vincular cargo al cliente don Pedro
@@ -302,7 +301,6 @@ class RepartidorZoneCustomerAndTrafficLightTest extends TestCase
 
         // Fiar 3 botellones más -> total 5 pendientes (= límite)
         $order2 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 3]);
-        $this->orderService->confirmOrder($order2, $this->adminUser);
         $item2 = $order2->items->first();
         $this->debtService->recordCharge($order2, $item2, 3, 15.00, false);
         \App\Models\OrderCharge::where('order_id', $order2->id)->update(['customer_id' => $customer->id]);
@@ -319,7 +317,7 @@ class RepartidorZoneCustomerAndTrafficLightTest extends TestCase
         $this->settingService->setMaxPendingPaymentBottles(0);
 
         // Cliente limpio con límite cero: Verde, 0 pendientes, etiqueta "Fiado deshabilitado"
-        $cleanCustomer = Customer::create(['nickname' => 'Cliente Limpio', 'fixed_bottles_count' => 1, 'exchange_bottles_count' => 1]);
+        $cleanCustomer = Customer::create(['nickname' => 'Cliente Limpio', 'fixed_bottles_count' => 0, 'exchange_bottles_count' => 1]);
         $tlZeroClean = $this->debtService->getTrafficLight($cleanCustomer);
         $this->assertEquals('green', $tlZeroClean['color']);
         $this->assertEquals('credit_disabled', $tlZeroClean['status']);
@@ -339,7 +337,7 @@ class RepartidorZoneCustomerAndTrafficLightTest extends TestCase
 
     public function test_can_charge_debt_respects_configurable_limit(): void
     {
-        $customer = Customer::create(['nickname' => 'Prueba Fiado', 'fixed_bottles_count' => 1, 'exchange_bottles_count' => 1]);
+        $customer = Customer::create(['nickname' => 'Prueba Fiado', 'fixed_bottles_count' => 0, 'exchange_bottles_count' => 1]);
 
         // Límite 0: fiado deshabilitado
         $this->settingService->setMaxPendingPaymentBottles(0);

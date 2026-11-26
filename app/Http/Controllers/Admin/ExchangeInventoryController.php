@@ -35,6 +35,7 @@ class ExchangeInventoryController extends Controller
             'resolvedFixedIncidents' => $state['resolved_fixed_incidents'] ?? [],
             'movements' => $state['movements'],
             'filters' => $state['filters'],
+            'initialTab' => $request->query('tab'),
         ]);
     }
 
@@ -244,9 +245,17 @@ class ExchangeInventoryController extends Controller
             'reason' => ['required', 'string', 'max:100'],
             'location_status' => ['required', 'string', 'in:separado,sin_localizar'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], [
+            'photo.image' => 'La evidencia debe ser una imagen válida (JPG, PNG o WebP).',
+            'photo.max' => 'La fotografía no debe superar los 4 MB.',
         ]);
 
         try {
+            if ($request->hasFile('photo')) {
+                $validated['photo_path'] = $request->file('photo')->store('incidents', 'public');
+            }
+
             $this->plantInventoryService->reportExchangeInconvenience($request->user(), $validated);
 
             return back()->with('success', 'Inconveniente reportado. Las unidades pasaron a «En revisión» para su seguimiento.');

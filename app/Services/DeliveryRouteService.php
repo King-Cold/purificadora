@@ -14,6 +14,7 @@ use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
 use App\Models\RouteStop;
 use App\Models\User;
+use App\Support\BusinessDate;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -57,7 +58,29 @@ class DeliveryRouteService
     }
 
     /**
-     * Inicia la jornada de reparto del único repartidor activo:
+     * Resuelve el repartidor activo a operar: si se indica un repartidor activo válido lo utiliza
+     * (habilitando esquemas multi-repartidor), y si se omite recurre al único repartidor activo.
+     */
+    public function resolveActiveDriver(?User $preferredDriver = null): User
+    {
+        if ($preferredDriver !== null) {
+            if ($preferredDriver->hasRole('Repartidor') && $preferredDriver->status === 'active') {
+                return $preferredDriver;
+            }
+            if ($preferredDriver->hasRole('Repartidor')) {
+                throw new OrderBusinessRuleException(
+                    "El repartidor {$preferredDriver->name} no se encuentra activo.",
+                    'driver',
+                    422
+                );
+            }
+        }
+
+        return $this->resolveSoleActiveDriver();
+    }
+
+    /**
+     * Inicia la jornada de reparto del repartidor activo (o único repartidor):
      * - Si ya tiene una ruta en curso, la retorna.
      * - Si tiene una ruta asignada para hoy (o pendiente), la inicia formalmente.
      * - Si tiene una ruta en pausa por avería, la reanuda.
@@ -65,17 +88,7 @@ class DeliveryRouteService
      */
     public function startOrCreateSoleDriverRoute(User $user): DeliveryRoute
     {
-        $soleDriver = $this->resolveSoleActiveDriver();
-
-        if ($user->hasRole('Repartidor') && (int) $user->id !== (int) $soleDriver->id) {
-            throw new OrderBusinessRuleException(
-                "El repartidor indicado no coincide con el único repartidor activo ({$soleDriver->name}).",
-                'driver',
-                422
-            );
-        }
-
-        $driver = $soleDriver;
+        $driver = $this->resolveActiveDriver($user->hasRole('Repartidor') ? $user : null);
 
         // 1. ¿Tiene ruta en curso?
         $inProgress = DeliveryRoute::where('driver_user_id', $driver->id)
@@ -124,18 +137,9 @@ class DeliveryRouteService
         ?string $notes = null
     ): DeliveryRoute {
         return DB::transaction(function () use ($creator, $driver, $date, $orderIds, $notes) {
-            $soleDriver = $this->resolveSoleActiveDriver();
-
-            if ($driver !== null && (int) $driver->id !== (int) $soleDriver->id) {
-                throw new OrderBusinessRuleException(
-                    "El repartidor indicado no coincide con el único repartidor activo ({$soleDriver->name}).",
-                    'driver',
-                    422
-                );
-            }
-
-            $driverToUse = $soleDriver;
-            $parsedDate = $date instanceof Carbon ? $date : ($date ? Carbon::parse($date) : now());
+            $driverToUse = $this->resolveActiveDriver($driver);
+            $requireConfirmed = app(SettingService::class)->requiresConfirmedOrderForRoute();
+            $parsedDate = BusinessDate::parseInBusinessTz($date);
             $dateString = $parsedDate->format('Ymd');
 
             // Folio consecutivo para la fecha ej. RUT-20261102-01
@@ -170,6 +174,10 @@ class DeliveryRouteService
                     if ($existingRoute && in_array($existingRoute->status, [DeliveryRoute::STATUS_ASSIGNED, DeliveryRoute::STATUS_IN_PROGRESS, DeliveryRoute::STATUS_INCIDENT], true)) {
                         throw new OrderBusinessRuleException("El pedido {$order->folio} ya está asignado a la ruta activa {$existingRoute->folio}.", 'order', 422);
                     }
+                }
+
+                if ($requireConfirmed && $order->isPending()) {
+                    throw new OrderBusinessRuleException("El pedido {$order->folio} debe estar confirmado por Administración antes de asignarse a ruta.", 'status', 422);
                 }
 
                 if (!$order->isPending() && !$order->isConfirmed() && !$order->isInProcess()) {
@@ -299,6 +307,10 @@ class DeliveryRouteService
                 }
             }
 
+            if (app(SettingService::class)->requiresConfirmedOrderForRoute() && $lockedOrder->isPending()) {
+                throw new OrderBusinessRuleException("El pedido {$lockedOrder->folio} debe estar confirmado por Administración antes de incorporarse a ruta.", 'status', 422);
+            }
+
             if (!$lockedOrder->isPending() && !$lockedOrder->isConfirmed() && !$lockedOrder->isInProcess() && $lockedOrder->status !== Order::STATUS_IN_ROUTE) {
                 throw new OrderBusinessRuleException("El pedido {$lockedOrder->folio} no se encuentra elegible para asignación a ruta.", 'status', 422);
             }
@@ -350,9 +362,7 @@ class DeliveryRouteService
             $order = Order::lockForUpdate()->findOrFail($lockedStop->order_id);
             $customer = Customer::lockForUpdate()->findOrFail($order->customer_id);
 
-            $refillPrice = (float) (BottlePresentation::where('capacity', 20.00)
-                ->where('is_available_for_delivery', true)
-                ->first()?->refill_price ?? 15.00);
+            $refillPrice = app(SettingService::class)->getCurrentRefillPrice();
 
             // 1. GESTIÓN DE MODALIDAD CAMBIO
             $exchangeItem = $order->items()->where('type', OrderItem::TYPE_EXCHANGE)->first();
@@ -743,8 +753,12 @@ class DeliveryRouteService
             DeliveryRoute::STATUS_INCIDENT,
         ])->pluck('id');
 
+        $allowedStatuses = app(SettingService::class)->requiresConfirmedOrderForRoute()
+            ? [Order::STATUS_CONFIRMED, Order::STATUS_IN_PROCESS]
+            : [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_PROCESS];
+
         $orders = Order::with(['customer', 'items'])
-            ->whereIn('status', [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_PROCESS])
+            ->whereIn('status', $allowedStatuses)
             ->where(function ($q) use ($activeRouteIds) {
                 $q->whereNull('delivery_route_id')
                   ->orWhereNotIn('delivery_route_id', $activeRouteIds);
@@ -1068,9 +1082,7 @@ class DeliveryRouteService
                 'notes' => !empty($orderData['notes']) ? trim($orderData['notes']) : 'Servicio directo solicitado en ruta',
             ]);
 
-            $refillPrice = (float) (BottlePresentation::where('capacity', 20.00)
-                ->where('is_available_for_delivery', true)
-                ->first()?->refill_price ?? 15.00);
+            $refillPrice = app(SettingService::class)->getCurrentRefillPrice();
 
             // Crear y ejecutar cambio
             if ($exchangeQty > 0) {

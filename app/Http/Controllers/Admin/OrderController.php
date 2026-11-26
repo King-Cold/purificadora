@@ -52,12 +52,13 @@ class OrderController extends Controller
             $query->where('status', $status);
         }
 
-        if (!empty($dateFrom)) {
-            $query->whereDate('created_at', '>=', $dateFrom);
+        [$fromUtc, $toUtc] = \App\Support\BusinessDate::dateRangeBoundsUtc($dateFrom, $dateTo);
+        if ($fromUtc) {
+            $query->where('created_at', '>=', $fromUtc);
         }
 
-        if (!empty($dateTo)) {
-            $query->whereDate('created_at', '<=', $dateTo);
+        if ($toUtc) {
+            $query->where('created_at', '<=', $toUtc);
         }
 
         $orders = $query->paginate(15)->withQueryString();

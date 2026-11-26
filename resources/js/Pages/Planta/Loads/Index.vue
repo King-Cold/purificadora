@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import { alertWarning } from '@/utils/swal';
@@ -150,33 +151,16 @@ const getStatusBadge = (status) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h2 class="text-xl font-bold leading-tight text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-truck-ramp-box text-indigo-600"></i>
-                        Cargas al Repartidor
-                    </h2>
-                    <p class="text-sm text-slate-500">
-                        Propuestas de carga con reserva segura y custodia en planta hasta confirmación física del chofer
-                    </p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span
-                        v-if="isOperator"
-                        class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200"
-                    >
-                        <i class="fa-solid fa-user-gear mr-1.5 text-indigo-600"></i>
-                        Operador Activo
-                    </span>
-                    <span
-                        v-else-if="isAdmin"
-                        class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"
-                    >
-                        <i class="fa-solid fa-eye mr-1.5 text-amber-600"></i>
-                        Modo Supervisión
-                    </span>
-                </div>
-            </div>
+            <AdminPageHeader
+                title="Cargas al Repartidor"
+                icon="fa-solid fa-truck-ramp-box"
+                accent="purple"
+                :badge-text="isOperator ? 'Operador Activo' : (isAdmin ? 'Modo Supervisión' : '')"
+                :breadcrumbs="[
+                    { label: 'Planta', href: route('planta.dashboard') },
+                    { label: 'Cargas al repartidor' },
+                ]"
+            />
         </template>
 
         <div class="py-6 sm:py-8">

@@ -22,9 +22,9 @@ class OrderReviewController extends Controller
             abort(403, 'No tienes permiso para calificar este pedido.');
         }
 
-        if ($order->isCancelled()) {
+        if ($order->status !== Order::STATUS_DELIVERED) {
             return redirect()->route('cliente.orders.show', $order->id)
-                ->with('error', 'No es posible calificar un pedido cancelado.');
+                ->with('error', 'Solo puedes calificar y comentar un pedido cuando haya sido entregado.');
         }
 
         if ($order->review()->exists()) {

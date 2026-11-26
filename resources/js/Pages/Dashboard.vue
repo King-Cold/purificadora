@@ -1059,25 +1059,31 @@ const quickActions = [
                                         </span>
                                         <span class="font-bold text-[#211B35] tabular-nums">{{ formatCurrency(monthlyFinance.counter_revenue) }}</span>
                                     </div>
-                                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#E7E4ED]">
-                                        <span class="flex items-center gap-2 text-[#B45309] font-semibold">
+                                    <Link
+                                        :href="route('admin.debt.index')"
+                                        class="flex items-center justify-between gap-2 pt-2 border-t border-[#E7E4ED] group hover:opacity-85 transition"
+                                    >
+                                        <span class="flex items-center gap-2 text-[#B45309] font-semibold group-hover:underline">
                                             <span class="h-2.5 w-2.5 rounded-full bg-[#D99A27] shrink-0"></span>
                                             Por cobrar
                                         </span>
                                         <span class="font-bold text-[#B45309] tabular-nums">{{ formatCurrency(monthlyFinance.pending_receivable) }}</span>
-                                    </div>
+                                    </Link>
                                 </div>
                             </div>
                         </div>
 
                         <div class="mt-6 p-3 rounded-xl bg-[#FEF3C7]/60 border border-[#D99A27]/25 flex items-center justify-between gap-3 text-xs">
-                            <div class="flex items-center gap-2 text-[#211B35] min-w-0">
+                            <Link
+                                :href="route('admin.debt.index')"
+                                class="flex items-center gap-2 text-[#211B35] min-w-0 hover:text-[#B45309] hover:underline"
+                            >
                                 <HandCoins class="w-4 h-4 text-[#D99A27] shrink-0" :stroke-width="2" />
                                 <span class="truncate font-medium">
                                     <strong class="tabular-nums">{{ monthlyFinance.debtors_count }}</strong>
-                                    {{ monthlyFinance.debtors_count === 1 ? 'cliente con saldo' : 'clientes con saldo' }}
+                                    {{ monthlyFinance.debtors_count === 1 ? 'cliente con saldo' : 'clientes con saldo' }} · Ver cartera →
                                 </span>
-                            </div>
+                            </Link>
                             <span class="text-[11px] font-semibold text-[#777386] tabular-nums shrink-0">
                                 Ant: {{ formatCurrency(monthlyFinance.previous_month_revenue) }}
                             </span>
@@ -1151,13 +1157,14 @@ const quickActions = [
                                     <span class="text-[#777386]">
                                         Meta circuito: <strong class="text-[#211B35] tabular-nums">{{ operations.inventory.active_total }} / {{ operations.inventory.target_quantity }}</strong>
                                     </span>
-                                    <span
+                                    <Link
                                         v-if="operations.inventory.pending_incidents_count > 0"
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FCECEF] text-[#E82147] border border-[#E82147]/25 tabular-nums"
+                                        :href="route('admin.exchange-inventory.index', { tab: 'incidencias' })"
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FCECEF] text-[#E82147] border border-[#E82147]/25 tabular-nums hover:bg-[#FADCE8] transition"
                                     >
                                         <AlertTriangle class="w-3 h-3" :stroke-width="2" />
                                         {{ operations.inventory.pending_incidents_count }} incidencias
-                                    </span>
+                                    </Link>
                                     <span v-else class="text-[11px] font-bold text-[#26845B] tabular-nums">
                                         {{ targetCoveragePct }}%
                                     </span>

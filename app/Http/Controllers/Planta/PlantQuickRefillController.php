@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Planta;
 use App\Http\Controllers\Controller;
 use App\Models\PlantCounterRefill;
 use App\Services\SettingService;
-use Carbon\Carbon;
+use App\Support\BusinessDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,9 +30,9 @@ class PlantQuickRefillController extends Controller
 
         $unitPrice = $this->settingService->getCurrentStorePrice();
 
-        $today = Carbon::today();
+        [$startUtc, $endUtc] = BusinessDate::dayBoundsUtc();
         $todayRefills = PlantCounterRefill::with('operator:id,name')
-            ->whereDate('created_at', $today)
+            ->whereBetween('created_at', [$startUtc, $endUtc])
             ->orderBy('id', 'desc')
             ->limit(20)
             ->get()
@@ -42,14 +42,14 @@ class PlantQuickRefillController extends Controller
                 'unit_price' => (float) $r->unit_price,
                 'total_amount' => (float) $r->total_amount,
                 'operator_name' => $r->operator?->name ?? 'Operador',
-                'time' => $r->created_at?->copy()->setTimezone('America/Merida')->format('H:i'),
-                'created_at' => $r->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y H:i'),
+                'time' => BusinessDate::format($r->created_at, 'H:i'),
+                'created_at' => BusinessDate::format($r->created_at),
                 'notes' => $r->notes,
             ]);
 
-        $todayQuantity = (int) PlantCounterRefill::whereDate('created_at', $today)->sum('quantity');
-        $todayTotalAmount = (float) PlantCounterRefill::whereDate('created_at', $today)->sum('total_amount');
-        $todayServicesCount = (int) PlantCounterRefill::whereDate('created_at', $today)->count();
+        $todayQuantity = (int) PlantCounterRefill::whereBetween('created_at', [$startUtc, $endUtc])->sum('quantity');
+        $todayTotalAmount = (float) PlantCounterRefill::whereBetween('created_at', [$startUtc, $endUtc])->sum('total_amount');
+        $todayServicesCount = (int) PlantCounterRefill::whereBetween('created_at', [$startUtc, $endUtc])->count();
 
         return Inertia::render('Planta/QuickRefill/Index', [
             'unitPrice' => $unitPrice,

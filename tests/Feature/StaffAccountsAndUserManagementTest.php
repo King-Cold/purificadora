@@ -227,7 +227,7 @@ class StaffAccountsAndUserManagementTest extends TestCase
             'customer_type' => 'particular',
             'price_tier' => 'general',
             'fixed_bottles_count' => 1,
-            'exchange_bottles_count' => 1,
+            'exchange_bottles_count' => 0,
             'status' => 'active',
         ]);
 
@@ -235,15 +235,15 @@ class StaffAccountsAndUserManagementTest extends TestCase
             ->put(route('admin.users.update', $this->clientUser->id), [
                 'name' => 'María Pech Actualizada',
                 'email' => 'maria.actualizada@example.com',
-                'fixed_bottles_count' => 7,
-                'exchange_bottles_count' => 3,
+                'bottle_type' => 'fixed',
+                'bottles_count' => 7,
             ]);
 
         $response->assertRedirect(route('admin.users.show', $this->clientUser->id));
         $customer->refresh();
         $this->assertEquals(7, $customer->fixed_bottles_count);
-        $this->assertEquals(3, $customer->exchange_bottles_count);
-        $this->assertEquals(10, $customer->total_bottles);
+        $this->assertEquals(0, $customer->exchange_bottles_count);
+        $this->assertEquals(7, $customer->total_bottles);
     }
 }
 

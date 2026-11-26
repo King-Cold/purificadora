@@ -10,6 +10,8 @@ import {
     LogOut as IconLogOut,
     ShieldCheck as IconShieldCheck,
     User as IconUser,
+    Wallet as IconWallet,
+    ChevronRight as IconChevronRight,
 } from 'lucide-vue-next';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -244,10 +246,22 @@ const initials = computed(() => {
     if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
     return raw.slice(0, 2).toUpperCase();
 });
+
+const debtSummary = computed(() => ({
+    pendingBottles: Number(props.clientData.debt?.pending_bottles || 0),
+    pendingAmount: Number(props.clientData.debt?.pending_amount || 0),
+}));
+
+const formatCurrency = (val) => {
+    return Number(val || 0).toLocaleString('es-MX', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+};
 </script>
 
 <template>
-    <div class="py-4 sm:py-7 bg-[#F5F4F8]">
+    <div class="py-4 sm:py-7 pb-24 lg:pb-8 bg-[#F5F4F8]">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-5">
             <!-- ========================================== -->
             <!-- 1. HERO MORADO DE CUENTA                   -->
@@ -308,6 +322,66 @@ const initials = computed(() => {
                         </button>
                     </div>
                 </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- ACCESOS RÁPIDOS DE TU CUENTA               -->
+            <!-- ========================================== -->
+            <section v-show="activeTab === 'personal'" aria-label="Accesos rápidos de cuenta" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Link
+                    :href="route('cliente.debt.index', { from: 'account' })"
+                    class="group rounded-2xl bg-white border border-[#E9E7F0] hover:border-violet-300 shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
+                >
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div
+                            class="h-11 w-11 rounded-2xl flex items-center justify-center shrink-0"
+                            :class="debtSummary.pendingBottles > 0 ? 'bg-rose-50 text-rose-600' : 'bg-violet-50 text-[#6D28D9]'"
+                        >
+                            <IconWallet class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-extrabold text-[#1E1545] group-hover:text-[#6D28D9] transition">
+                                Mi estado de cuenta
+                            </p>
+                            <p
+                                v-if="debtSummary.pendingBottles > 0"
+                                class="text-xs font-bold text-rose-600 tabular-nums truncate mt-0.5"
+                            >
+                                ${{ formatCurrency(debtSummary.pendingAmount) }} · {{ debtSummary.pendingBottles }} {{ debtSummary.pendingBottles === 1 ? 'fiado' : 'fiados' }}
+                            </p>
+                            <p v-else class="text-xs font-semibold text-emerald-700 truncate mt-0.5">
+                                Al corriente · Consulta tus abonos
+                            </p>
+                        </div>
+                    </div>
+                    <IconChevronRight class="w-4 h-4 text-slate-400 group-hover:text-[#6D28D9] group-hover:translate-x-0.5 transition shrink-0" aria-hidden="true" />
+                </Link>
+
+                <Link
+                    :href="route('cliente.addresses.index')"
+                    class="group rounded-2xl bg-white border border-[#E9E7F0] hover:border-violet-300 shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
+                >
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                            <IconMapPin class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-extrabold text-[#1E1545] group-hover:text-[#6D28D9] transition">
+                                Mi domicilio
+                            </p>
+                            <p
+                                v-if="clientData.address.has_address && addressDisplay"
+                                class="text-xs text-slate-600 truncate mt-0.5"
+                            >
+                                {{ addressDisplay.lines[0] || addressDisplay.zoneLabel }}
+                            </p>
+                            <p v-else class="text-xs font-semibold text-amber-700 truncate mt-0.5">
+                                Registrar domicilio de entrega
+                            </p>
+                        </div>
+                    </div>
+                    <IconChevronRight class="w-4 h-4 text-slate-400 group-hover:text-[#6D28D9] group-hover:translate-x-0.5 transition shrink-0" aria-hidden="true" />
+                </Link>
             </section>
 
             <!-- ========================================== -->

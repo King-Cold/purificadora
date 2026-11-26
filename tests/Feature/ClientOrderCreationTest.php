@@ -163,7 +163,7 @@ class ClientOrderCreationTest extends TestCase
         $response->assertSessionHas('success');
 
         $this->assertEquals('PED-0001', $order->folio);
-        $this->assertEquals(Order::STATUS_PENDING, $order->status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
         $this->assertEquals(2, $order->fixed_quantity);
         $this->assertEquals(0, $order->exchange_quantity);
         $this->assertEquals(2, $order->total_bottles);

@@ -101,7 +101,7 @@ class PlantLoadController extends Controller
                     'quantity' => (int)$m->quantity,
                     'notes' => $m->notes,
                     'initiator_name' => $m->user?->name ?? 'Operador',
-                    'created_at' => $m->created_at ? date('d/m/Y H:i', strtotime($m->created_at)) : null,
+                    'created_at' => \App\Support\BusinessDate::format($m->created_at),
                 ];
             });
 
@@ -135,8 +135,8 @@ class PlantLoadController extends Controller
                     'notes' => $m->notes,
                     'initiator_name' => $m->user?->name ?? 'Operador',
                     'driver_name' => $m->confirmedByUser?->name ?? 'Repartidor',
-                    'created_at' => $m->created_at ? date('d/m/Y H:i', strtotime($m->created_at)) : null,
-                    'confirmed_at' => $m->confirmed_at ? date('d/m/Y H:i', strtotime($m->confirmed_at)) : null,
+                    'created_at' => \App\Support\BusinessDate::format($m->created_at),
+                    'confirmed_at' => \App\Support\BusinessDate::format($m->confirmed_at),
                 ];
             });
 

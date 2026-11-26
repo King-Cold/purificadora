@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 
@@ -173,6 +174,20 @@ const submitDelivery = () => {
     <Head title="Por entregar" />
 
     <AuthenticatedLayout wide>
+        <template #header>
+            <AdminPageHeader
+                title="Por Entregar"
+                subtitle="Devolución de botellones fijos llenados a sus propietarios con liquidación o registro de cobro."
+                icon="fa-solid fa-dolly"
+                accent="green"
+                :badge-text="`${filteredDeliveries.length} pedido(s)`"
+                :breadcrumbs="[
+                    { label: 'Reparto', href: route('repartidor.reparto') },
+                    { label: 'Entregas de fijos' },
+                ]"
+            />
+        </template>
+
         <div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 pb-28 md:pb-16">
 
             <div
@@ -183,34 +198,9 @@ const submitDelivery = () => {
                 <div class="flex-1 font-semibold leading-relaxed">{{ formError }}</div>
             </div>
 
-            <!-- ========================================================================= -->
-            <!-- 1. ENCABEZADO Y RESUMEN                                                    -->
-            <!-- ========================================================================= -->
+            <!-- Filtro por Zona -->
             <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                    <div>
-                        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                            <Link :href="route('repartidor.reparto')" class="text-blue-900 hover:underline">Reparto</Link>
-                            <span>/</span>
-                            <span>Entregas de fijos</span>
-                        </div>
-                        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-                            <i class="fa-solid fa-dolly text-blue-900"></i> Por entregar
-                        </h1>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                            Devolución de botellones fijos llenados a sus propietarios con liquidación o registro de cobro.
-                        </p>
-                    </div>
-
-                    <div class="flex items-center gap-2 self-start md:self-center">
-                        <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-900 border border-blue-200 text-xs font-black">
-                            {{ filteredDeliveries.length }} pedido(s)
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Filtro por Zona -->
-                <div class="pt-3.5 flex items-center gap-2 overflow-x-auto">
+                <div class="flex items-center gap-2 overflow-x-auto">
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 hidden sm:inline">Zona:</span>
                     <button
                         v-for="tab in zoneTabs"

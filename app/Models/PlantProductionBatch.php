@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\BusinessDate;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -51,8 +52,9 @@ class PlantProductionBatch extends Model
 
     public static function generateBatchNumber(): string
     {
-        $prefix = 'LOT-' . date('Ymd') . '-';
-        $todayCount = static::whereDate('created_at', today())->count() + 1;
+        $prefix = 'LOT-' . BusinessDate::todayCompact() . '-';
+        [$startUtc, $endUtc] = BusinessDate::dayBoundsUtc();
+        $todayCount = static::whereBetween('created_at', [$startUtc, $endUtc])->count() + 1;
         return $prefix . str_pad((string)$todayCount, 4, '0', STR_PAD_LEFT);
     }
 }

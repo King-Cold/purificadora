@@ -18,9 +18,11 @@ use App\Services\DebtAndCreditService;
 use App\Services\DeliveryRouteService;
 use App\Services\OrderCustodyService;
 use App\Services\OrderService;
+use App\Services\Repartidor\RepartoBoardService;
 use App\Services\SettingService;
 use App\Services\TruckInventoryService;
 use App\Services\WeeklyPromotionService;
+use App\Support\BusinessDate;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +38,8 @@ class RouteExecutionController extends Controller
         protected TruckInventoryService $truckInventoryService,
         protected SettingService $settingService,
         protected OrderCustodyService $custodyService,
-        protected OrderService $orderService
+        protected OrderService $orderService,
+        protected RepartoBoardService $repartoBoardService
     ) {}
 
     /**
@@ -44,242 +47,10 @@ class RouteExecutionController extends Controller
      */
     public function dashboard(Request $request): Response
     {
-        $user = $request->user();
-        $driver = $user;
-        if (!$user->hasRole('Repartidor')) {
-            try {
-                $driver = $this->routeService->resolveSoleActiveDriver();
-            } catch (\Throwable) {
-                $driver = $user;
-            }
-        }
-
-        // 1. Obtener todas las rutas del repartidor ordenadas
-        $allDriverRoutes = DeliveryRoute::with([
-            'stops' => fn ($q) => $q->orderBy('stop_number', 'asc')->with([
-                'order.customer',
-                'order.items',
-            ]),
-        ])
-            ->where('driver_user_id', $driver->id)
-            ->orderBy('id', 'desc')
-            ->get();
-
-        // Ruta activa principal: en curso, en incidencia o asignada
-        $activeRouteModel = $allDriverRoutes->first(function ($r) {
-            return in_array($r->status, [
-                DeliveryRoute::STATUS_IN_PROGRESS,
-                DeliveryRoute::STATUS_INCIDENT,
-                DeliveryRoute::STATUS_ASSIGNED,
-            ], true);
-        }) ?? $allDriverRoutes->first();
-
-        // Si se envió un route_id específico para inspección
-        $selectedRouteId = $request->query('route_id');
-        if ($selectedRouteId) {
-            $matched = $allDriverRoutes->firstWhere('id', (int) $selectedRouteId);
-            if ($matched) {
-                $activeRouteModel = $matched;
-            }
-        }
-
-        // Formatear rutas disponibles para el selector
-        $availableRoutes = $allDriverRoutes->map(fn ($r) => [
-            'id' => $r->id,
-            'folio' => $r->folio,
-            'date' => $r->date?->format('d/m/Y'),
-            'status' => $r->status,
-            'status_label' => match ($r->status) {
-                DeliveryRoute::STATUS_ASSIGNED => 'Asignada',
-                DeliveryRoute::STATUS_IN_PROGRESS => 'En curso',
-                DeliveryRoute::STATUS_INCIDENT => 'Avería / En pausa',
-                DeliveryRoute::STATUS_COMPLETED => 'Completada',
-                default => ucfirst($r->status),
-            },
-            'total_stops' => $r->stops->count(),
-            'is_active' => in_array($r->status, [
-                DeliveryRoute::STATUS_ASSIGNED,
-                DeliveryRoute::STATUS_IN_PROGRESS,
-                DeliveryRoute::STATUS_INCIDENT,
-            ], true),
-        ])->values()->all();
-
-        // Formatear la ruta seleccionada y calcular zonas reales
-        $formattedActiveRoute = null;
-        if ($activeRouteModel) {
-            $stops = $activeRouteModel->stops;
-
-            // Zonas canónicas desde CustomerAddress::ZONES
-            $canonicalZones = CustomerAddress::ZONES;
-
-            $zonesSummary = [];
-            $zonesSummary[] = [
-                'key' => 'all',
-                'label' => 'Todas las zonas',
-                'total_stops' => $stops->count(),
-                'pending_stops' => $stops->where('status', RouteStop::STATUS_PENDING)->count(),
-                'completed_stops' => $stops->where('status', RouteStop::STATUS_COMPLETED)->count(),
-                'failed_stops' => $stops->where('status', RouteStop::STATUS_FAILED)->count(),
-            ];
-
-            foreach ($canonicalZones as $zKey => $zLabel) {
-                $zStops = $stops->filter(function ($stop) use ($zKey, $zLabel) {
-                    $z = strtolower(trim($stop->order?->delivery_zone ?? ''));
-                    return in_array($z, [$zKey, strtolower($zLabel)], true);
-                });
-                if ($zStops->count() > 0) {
-                    $zonesSummary[] = [
-                        'key' => $zKey,
-                        'label' => "Zona {$zLabel}",
-                        'total_stops' => $zStops->count(),
-                        'pending_stops' => $zStops->where('status', RouteStop::STATUS_PENDING)->count(),
-                        'completed_stops' => $zStops->where('status', RouteStop::STATUS_COMPLETED)->count(),
-                        'failed_stops' => $zStops->where('status', RouteStop::STATUS_FAILED)->count(),
-                    ];
-                }
-            }
-
-            // Paradas sin zona registrada
-            $noneStops = $stops->filter(fn ($s) => empty($s->order?->delivery_zone));
-            if ($noneStops->count() > 0) {
-                $zonesSummary[] = [
-                    'key' => 'none',
-                    'label' => 'Sin zona asignada',
-                    'total_stops' => $noneStops->count(),
-                    'pending_stops' => $noneStops->where('status', RouteStop::STATUS_PENDING)->count(),
-                    'completed_stops' => $noneStops->where('status', RouteStop::STATUS_COMPLETED)->count(),
-                    'failed_stops' => $noneStops->where('status', RouteStop::STATUS_FAILED)->count(),
-                ];
-            }
-
-            $formattedActiveRoute = [
-                'id' => $activeRouteModel->id,
-                'folio' => $activeRouteModel->folio,
-                'date' => $activeRouteModel->date?->format('d/m/Y'),
-                'status' => $activeRouteModel->status,
-                'status_label' => match ($activeRouteModel->status) {
-                    DeliveryRoute::STATUS_ASSIGNED => 'Asignada (Pendiente de inicio)',
-                    DeliveryRoute::STATUS_IN_PROGRESS => 'En curso',
-                    DeliveryRoute::STATUS_INCIDENT => 'Avería / Incidencia en pausa',
-                    DeliveryRoute::STATUS_COMPLETED => 'Completada',
-                    default => ucfirst($activeRouteModel->status),
-                },
-                'notes' => $activeRouteModel->notes,
-                'started_at' => $activeRouteModel->started_at?->copy()->setTimezone('America/Merida')->format('H:i'),
-                'total_stops' => $stops->count(),
-                'pending_stops_count' => $stops->where('status', RouteStop::STATUS_PENDING)->count(),
-                'completed_stops_count' => $stops->where('status', RouteStop::STATUS_COMPLETED)->count(),
-                'failed_stops_count' => $stops->where('status', RouteStop::STATUS_FAILED)->count(),
-                'zones' => $zonesSummary,
-                'is_in_progress' => $activeRouteModel->status === DeliveryRoute::STATUS_IN_PROGRESS,
-                'is_assigned' => $activeRouteModel->status === DeliveryRoute::STATUS_ASSIGNED,
-                'is_incident' => $activeRouteModel->status === DeliveryRoute::STATUS_INCIDENT,
-                'is_completed' => $activeRouteModel->status === DeliveryRoute::STATUS_COMPLETED,
-            ];
-        }
-
-        // 2. Existencias del camión e inventario de fijos por cliente
-        $truckState = $this->truckInventoryService->getTruckInventoryState($driver);
-
-        // Fijos en posesión en camión (separados por cliente)
-        $fixedCustody = [];
-        $totalFixedInTruck = 0;
-        $fixedByCustomer = $truckState['fixed_by_customer'] ?? [];
-        foreach ($fixedByCustomer as $custCustody) {
-            $emptyQty = (int) ($custCustody['fixed_empty_collected'] ?? 0);
-            $fullQty = (int) ($custCustody['fixed_full_to_deliver'] ?? 0);
-            if ($emptyQty > 0 || $fullQty > 0) {
-                $totalFixedInTruck += ($emptyQty + $fullQty);
-                $fixedCustody[] = [
-                    'customer_id' => $custCustody['customer_id'],
-                    'customer_name' => $custCustody['customer_name'],
-                    'customer_nickname' => $custCustody['customer_nickname'],
-                    'empty_collected' => $emptyQty,
-                    'full_to_deliver' => $fullQty,
-                    'total_bottles' => $emptyQty + $fullQty,
-                ];
-            }
-        }
-
-        // Fecha actual formateada en español
-        Carbon::setLocale('es');
-        $tz = 'America/Merida';
-        $now = Carbon::now($tz);
-        $formattedDate = ucfirst($now->translatedFormat('l, j \d\e F \d\e Y'));
-
-        $todayStartUtc = $now->copy()->startOfDay()->utc();
-        $todayEndUtc = $now->copy()->endOfDay()->utc();
-
-        $scheduleService = app(\App\Services\StoreScheduleService::class);
-        $receptionStatus = $scheduleService->checkOrderReception($now);
-        $scheduleSummary = $scheduleService->getScheduleSummary();
-
-        // Contadores operativos en vivo (alineados a las 3 pestañas de Reparto)
-        $activeStatuses = [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_ROUTE, Order::STATUS_IN_PROCESS];
-
-        $collectionsCount = Order::whereIn('status', $activeStatuses)
-            ->whereHas('items', fn ($q) => $q->where('type', OrderItem::TYPE_FIXED)->whereRaw('(quantity - collected_quantity - cancelled_quantity) > 0'))
-            ->count();
-
-        $readyInPlantCount = Order::whereIn('status', $activeStatuses)
-            ->whereHas('items', fn ($q) => $q->where('type', OrderItem::TYPE_FIXED)->whereRaw('(prepared_quantity - loaded_quantity - damaged_quantity) > 0'))
-            ->count();
-
-        $deliveriesCount = Order::whereIn('status', $activeStatuses)
-            ->where(function ($q) {
-                $q->whereHas('items', fn ($sub) => $sub->where('type', OrderItem::TYPE_EXCHANGE)->whereRaw('(quantity - delivered_quantity - cancelled_quantity) > 0'))
-                    ->orWhereHas('items', fn ($sub) => $sub->where('type', OrderItem::TYPE_FIXED)->whereRaw('(loaded_quantity - delivered_quantity) > 0'));
-            })
-            ->count();
-
-        $pendingDebtCount = OrderCharge::whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
-            ->distinct('customer_id')
-            ->count('customer_id');
-
-        $pendingReceivableAmount = round((float) (OrderCharge::whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
-            ->selectRaw('COALESCE(SUM(total_amount - paid_amount), 0) as balance')
-            ->value('balance') ?? 0), 2);
-
-        $deliveredTodayCount = Order::where('status', Order::STATUS_DELIVERED)
-            ->whereBetween('updated_at', [$todayStartUtc, $todayEndUtc])
-            ->count();
-
-        $collectedTodayAmount = round((float) OrderPayment::whereBetween('created_at', [$todayStartUtc, $todayEndUtc])->sum('amount'), 2);
-
-        $pendingTransfersCount = count($truckState['pending_transfers'] ?? []);
-
-        return Inertia::render('Repartidor/Dashboard', [
-            'driver' => [
-                'id' => $driver->id,
-                'name' => $driver->name,
-            ],
-            'formattedDate' => $formattedDate,
-            'meta' => [
-                'is_store_open' => (bool) ($receptionStatus['open'] ?? false),
-                'schedule_hours' => $scheduleSummary['formatted_hours'] ?? '07:00 – 19:00',
-            ],
-            'activeRoute' => $formattedActiveRoute,
-            'availableRoutes' => $availableRoutes,
-            'counters' => [
-                'por_recoger' => $collectionsCount,
-                'por_subir' => $readyInPlantCount,
-                'por_entregar' => $deliveriesCount,
-                'cobrar_pendientes' => $pendingDebtCount,
-                'transferencias_pendientes' => $pendingTransfersCount,
-            ],
-            'todaySummary' => [
-                'delivered_orders' => $deliveredTodayCount,
-                'collected_amount' => $collectedTodayAmount,
-                'pending_receivable_amount' => $pendingReceivableAmount,
-            ],
-            'truckInventory' => [
-                'exchange_full_available' => (int) $truckState['truck_inventory']['exchange_full_available'],
-                'exchange_empty_collected' => (int) $truckState['truck_inventory']['exchange_empty_collected'],
-                'total_fixed_in_truck' => $totalFixedInTruck,
-                'fixed_custody' => $fixedCustody,
-                'pending_transfers_count' => $pendingTransfersCount,
-            ],
-        ]);
+        return Inertia::render(
+            'Repartidor/Dashboard',
+            $this->repartoBoardService->buildDashboardProps($request->user(), $request->query('route_id'))
+        );
     }
 
     /**
@@ -874,13 +645,17 @@ class RouteExecutionController extends Controller
 
         $activeRouteStopsByOrderId = $activeRoute ? $activeRoute->stops->keyBy('order_id') : collect();
 
-        $canonicalZones = CustomerAddress::ZONES;
+        $configuredZones = $this->settingService->getDeliveryZones();
+        $zonesNameMap = [];
+        foreach ($configuredZones as $cz) {
+            $zonesNameMap[$cz['key']] = $cz['name'];
+        }
         $zoneCounts = ['all' => $orders->count(), 'none' => 0];
-        foreach (array_keys($canonicalZones) as $zk) {
+        foreach (array_keys($zonesNameMap) as $zk) {
             $zoneCounts[$zk] = 0;
         }
 
-        $formattedOrders = $orders->map(function ($order) use ($activeRoute, $activeRouteStopsByOrderId, &$zoneCounts) {
+        $formattedOrders = $orders->map(function ($order) use ($activeRoute, $activeRouteStopsByOrderId, &$zoneCounts, $zonesNameMap) {
             $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
             $pendingToCollect = max(0, (int) ($fixedItem?->quantity ?? 0) - (int) ($fixedItem?->collected_quantity ?? 0) - (int) ($fixedItem?->cancelled_quantity ?? 0));
 
@@ -895,26 +670,10 @@ class RouteExecutionController extends Controller
                 ? ($street . ($ext ? ' #' . $ext : '') . ($col ? ', ' . $col : ''))
                 : 'Sin domicilio registrado (Servicio al paso)';
 
-            // Normalización de zona
+            // Normalización de zona dinámica
             $rawZone = $order->delivery_zone ?: $customer?->address?->delivery_zone;
-            $zoneKey = 'none';
-            $zoneLabel = 'Sin zona';
-            if (!empty($rawZone)) {
-                $norm = strtolower(trim($rawZone));
-                if (in_array($norm, ['north', 'norte'])) {
-                    $zoneKey = 'north';
-                    $zoneLabel = 'Norte';
-                } elseif (in_array($norm, ['south', 'sur'])) {
-                    $zoneKey = 'south';
-                    $zoneLabel = 'Sur';
-                } elseif (in_array($norm, ['east', 'este'])) {
-                    $zoneKey = 'east';
-                    $zoneLabel = 'Este';
-                } elseif (in_array($norm, ['west', 'oeste'])) {
-                    $zoneKey = 'west';
-                    $zoneLabel = 'Oeste';
-                }
-            }
+            $zoneKey = $this->settingService->normalizeDeliveryZoneKey($rawZone);
+            $zoneLabel = $zoneKey !== 'none' ? ($zonesNameMap[$zoneKey] ?? $zoneKey) : 'Sin zona';
 
             if (isset($zoneCounts[$zoneKey])) {
                 $zoneCounts[$zoneKey]++;
@@ -977,6 +736,10 @@ class RouteExecutionController extends Controller
     public function collectFixed(Order $order, Request $request): RedirectResponse
     {
         $user = $request->user();
+        if ($this->settingService->requiresConfirmedOrderForRoute() && $order->isPending()) {
+            return back()->withErrors(['order' => "El pedido {$order->folio} requiere confirmación administrativa antes de recolectar."]);
+        }
+
         $fixedItem = $order->items()->where('type', OrderItem::TYPE_FIXED)->firstOrFail();
         $pendingToCollect = max(0, (int) $fixedItem->quantity - (int) $fixedItem->collected_quantity - (int) $fixedItem->cancelled_quantity);
         $customerFixedMax = max($pendingToCollect, (int) ($order->customer?->fixed_bottles_count ?? $pendingToCollect));
@@ -997,9 +760,7 @@ class RouteExecutionController extends Controller
         $isAdvance = !empty($validated['is_advance_payment']);
         $notes = $validated['notes'] ?? $validated['collection_notes'] ?? null;
 
-        $refillPrice = (float) (\App\Models\BottlePresentation::where('capacity', 20.00)
-            ->where('is_available_for_delivery', true)
-            ->first()?->refill_price ?? 15.00);
+        $refillPrice = $this->settingService->getCurrentRefillPrice();
 
         try {
             \Illuminate\Support\Facades\DB::transaction(function () use ($order, $fixedItem, $quantity, $isAdvance, $validated, $refillPrice, $user, $notes) {
@@ -1352,9 +1113,7 @@ class RouteExecutionController extends Controller
 
         $delivered = (int) $validated['quantity_delivered'];
         $action = $validated['payment_action'];
-        $refillPrice = (float) (\App\Models\BottlePresentation::where('capacity', 20.00)
-            ->where('is_available_for_delivery', true)
-            ->first()?->refill_price ?? 15.00);
+        $refillPrice = $this->settingService->getCurrentRefillPrice();
 
         try {
             \Illuminate\Support\Facades\DB::transaction(function () use ($order, $item, $delivered, $action, $validated, $refillPrice, $user) {
@@ -1471,7 +1230,17 @@ class RouteExecutionController extends Controller
         $activeRouteStopsByOrderId = $activeRoute ? $activeRoute->stops->keyBy('order_id') : collect();
 
         // 3. Pedidos con entregas pendientes
-        $orders = Order::with(['customer.address', 'items', 'deliveryRoute.stops', 'charges', 'payments'])
+        $orders = Order::with([
+            'customer.address',
+            'customer.charges' => fn ($q) => $q->whereIn('status', [
+                OrderCharge::STATUS_PENDING,
+                OrderCharge::STATUS_PARTIALLY_PAID,
+            ]),
+            'items',
+            'deliveryRoute.stops',
+            'charges',
+            'payments',
+        ])
             ->whereIn('status', [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_ROUTE, Order::STATUS_IN_PROCESS])
             ->where(function ($q) {
                 $q->whereHas('items', fn ($sub) => $sub->where('type', OrderItem::TYPE_EXCHANGE)->whereRaw('(quantity - delivered_quantity - cancelled_quantity) > 0'))
@@ -1480,17 +1249,19 @@ class RouteExecutionController extends Controller
             ->orderBy('id', 'desc')
             ->get();
 
-        $canonicalZones = CustomerAddress::ZONES;
+        $configuredZones = $this->settingService->getDeliveryZones();
+        $zonesNameMap = [];
+        foreach ($configuredZones as $cz) {
+            $zonesNameMap[$cz['key']] = $cz['name'];
+        }
         $zoneCounts = ['all' => $orders->count(), 'none' => 0];
-        foreach (array_keys($canonicalZones) as $zk) {
+        foreach (array_keys($zonesNameMap) as $zk) {
             $zoneCounts[$zk] = 0;
         }
 
-        $refillPrice = (float) (\App\Models\BottlePresentation::where('capacity', 20.00)
-            ->where('is_available_for_delivery', true)
-            ->first()?->refill_price ?? 15.00);
+        $refillPrice = $this->settingService->getCurrentRefillPrice();
 
-        $formattedDeliveries = $orders->map(function ($order) use ($activeRoute, $activeRouteStopsByOrderId, $exchangeAvailable, &$zoneCounts, $refillPrice) {
+        $formattedDeliveries = $orders->map(function ($order) use ($activeRoute, $activeRouteStopsByOrderId, $exchangeAvailable, &$zoneCounts, $refillPrice, $zonesNameMap) {
             $customer = $order->customer;
             $exchangeItem = $order->items->firstWhere('type', OrderItem::TYPE_EXCHANGE);
             $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
@@ -1520,26 +1291,10 @@ class RouteExecutionController extends Controller
                 ? ($street . ($ext ? ' #' . $ext : '') . ($col ? ', ' . $col : ''))
                 : 'Sin domicilio registrado';
 
-            // Normalización de zona
+            // Normalización de zona dinámica
             $rawZone = $order->delivery_zone ?: $customer?->address?->delivery_zone;
-            $zoneKey = 'none';
-            $zoneLabel = 'Sin zona';
-            if (!empty($rawZone)) {
-                $norm = strtolower(trim($rawZone));
-                if (in_array($norm, ['north', 'norte'])) {
-                    $zoneKey = 'north';
-                    $zoneLabel = 'Norte';
-                } elseif (in_array($norm, ['south', 'sur'])) {
-                    $zoneKey = 'south';
-                    $zoneLabel = 'Sur';
-                } elseif (in_array($norm, ['east', 'este'])) {
-                    $zoneKey = 'east';
-                    $zoneLabel = 'Este';
-                } elseif (in_array($norm, ['west', 'oeste'])) {
-                    $zoneKey = 'west';
-                    $zoneLabel = 'Oeste';
-                }
-            }
+            $zoneKey = $this->settingService->normalizeDeliveryZoneKey($rawZone);
+            $zoneLabel = $zoneKey !== 'none' ? ($zonesNameMap[$zoneKey] ?? $zoneKey) : 'Sin zona';
 
             if (isset($zoneCounts[$zoneKey])) {
                 $zoneCounts[$zoneKey]++;
@@ -1627,7 +1382,7 @@ class RouteExecutionController extends Controller
      */
     public function cobrarPendientes(Request $request): Response
     {
-        $searchTerm = trim((string) $request->query('q', ''));
+        $searchTerm = trim((string) $request->query('q', $request->query('search', '')));
 
         $customersQuery = Customer::query()
             ->whereHas('charges', function ($q) {
@@ -1635,7 +1390,8 @@ class RouteExecutionController extends Controller
             })
             ->with(['charges' => function ($q) {
                 $q->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
-                  ->orderBy('created_at', 'asc');
+                    ->with('order:id,folio')
+                    ->orderBy('created_at', 'asc');
             }, 'address']);
 
         if (!empty($searchTerm)) {
@@ -1647,78 +1403,25 @@ class RouteExecutionController extends Controller
             });
         }
 
-        $customersWithDebt = $customersQuery->limit(25)->get()->map(function ($cust) {
-            $pendingBottles = $this->debtService->getPendingDebtBottles($cust);
-            $pendingAmount = $this->debtService->getPendingDebtAmount($cust);
-            $trafficLight = $this->debtService->getTrafficLight($cust);
-            $promo = $this->promotionService->getWeeklyProgress($cust);
-
-            $chargesDetail = $cust->charges->map(function ($charge) {
-                $unitPrice = (float) $charge->unit_price;
-                $alreadyPaidUnits = $unitPrice > 0 ? (int) floor((float) $charge->paid_amount / $unitPrice) : 0;
-                $unpaidUnits = max(0, (int) $charge->quantity_delivered - $alreadyPaidUnits);
-
-                return [
-                    'id' => $charge->id,
-                    'order_folio' => $charge->order?->folio ?? "PED-{$charge->order_id}",
-                    'unit_price' => $unitPrice,
-                    'quantity_delivered' => (int) $charge->quantity_delivered,
-                    'unpaid_units' => $unpaidUnits,
-                    'remaining_amount' => (float) $charge->remainingAmount(),
-                    'date' => $charge->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y'),
-                ];
-            })->values();
-
-            return [
-                'id' => $cust->id,
-                'code' => $cust->code ?? "CLI-{$cust->id}",
-                'name' => $cust->name,
-                'nickname' => $cust->nickname,
-                'phone' => $cust->phone,
-                'pending_bottles' => $pendingBottles,
-                'pending_amount' => $pendingAmount,
-                'traffic_light' => $trafficLight,
-                'weekly_promo' => $promo,
-                'charges' => $chargesDetail,
-            ];
-        });
+        $customersWithDebt = $customersQuery
+            ->orderBy('id', 'desc')
+            ->paginate(15)
+            ->withQueryString()
+            ->through(fn (Customer $cust) => $this->debtService->formatCustomerDebtRecord($cust, $this->promotionService));
 
         $selectedCustomerId = $request->query('customer_id');
         $selectedCustomer = null;
         if ($selectedCustomerId) {
-            $selectedCustomer = $customersWithDebt->firstWhere('id', (int) $selectedCustomerId);
+            $selectedCustomer = $customersWithDebt->getCollection()->firstWhere('id', (int) $selectedCustomerId);
             if (!$selectedCustomer) {
                 $single = Customer::with(['charges' => function ($q) {
                     $q->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
-                      ->orderBy('created_at', 'asc');
+                        ->with('order:id,folio')
+                        ->orderBy('created_at', 'asc');
                 }])->find($selectedCustomerId);
 
                 if ($single) {
-                    $pendingBottles = $this->debtService->getPendingDebtBottles($single);
-                    $pendingAmount = $this->debtService->getPendingDebtAmount($single);
-                    $trafficLight = $this->debtService->getTrafficLight($single);
-                    $promo = $this->promotionService->getWeeklyProgress($single);
-
-                    $selectedCustomer = [
-                        'id' => $single->id,
-                        'code' => $single->code ?? "CLI-{$single->id}",
-                        'name' => $single->name,
-                        'nickname' => $single->nickname,
-                        'phone' => $single->phone,
-                        'pending_bottles' => $pendingBottles,
-                        'pending_amount' => $pendingAmount,
-                        'traffic_light' => $trafficLight,
-                        'weekly_promo' => $promo,
-                        'charges' => $single->charges->map(fn ($c) => [
-                            'id' => $c->id,
-                            'order_folio' => $c->order?->folio ?? "PED-{$c->order_id}",
-                            'unit_price' => (float) $c->unit_price,
-                            'quantity_delivered' => (int) $c->quantity_delivered,
-                            'unpaid_units' => max(0, (int) $c->quantity_delivered - (int) floor((float) $c->paid_amount / max(0.01, (float) $c->unit_price))),
-                            'remaining_amount' => (float) $c->remainingAmount(),
-                            'date' => $c->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y'),
-                        ])->values(),
-                    ];
+                    $selectedCustomer = $this->debtService->formatCustomerDebtRecord($single, $this->promotionService);
                 }
             }
         }
@@ -1745,442 +1448,19 @@ class RouteExecutionController extends Controller
 
     /**
      * Pantalla unificada: REPARTO
-     * Reúne las 5 pestañas operativas (pendientes, por_recoger, por_entregar, en_proceso, atendidos)
+     * Reúne las pestañas operativas (por_recoger, por_recoger_planta, por_entregar)
      * y el filtrado por zonas en una sola vista móvil optimizada.
      */
     public function reparto(Request $request): Response
     {
-        $user = $request->user();
-        $activeTab = $request->query('tab', 'por_recoger');
-        if (!in_array($activeTab, ['por_recoger', 'por_recoger_planta', 'por_entregar'], true)) {
-            $activeTab = 'por_recoger';
-        }
-
-        $settingService = app(\App\Services\SettingService::class);
-        $configuredZones = $settingService->getDeliveryZones();
-        $validZoneKeys = array_column($configuredZones, 'key');
-
-        $activeZone = $request->query('zone', 'all');
-        if (!in_array($activeZone, array_merge(['all', 'none'], $validZoneKeys), true)) {
-            $activeZone = 'all';
-        }
-
-        // 1. Resolver chofer único y ruta activa
-        $driver = $this->routeService->resolveSoleActiveDriver();
-        $activeRoute = DeliveryRoute::with([
-            'stops' => fn ($q) => $q->orderBy('stop_number', 'asc')->with([
-                'order.customer',
-                'order.items',
-                'order.charges',
-            ]),
-        ])
-            ->where('driver_user_id', $driver->id)
-            ->whereIn('status', [
-                DeliveryRoute::STATUS_ASSIGNED,
-                DeliveryRoute::STATUS_IN_PROGRESS,
-                DeliveryRoute::STATUS_INCIDENT,
-            ])
-            ->orderBy('id', 'desc')
-            ->first();
-
-        // Si no hay ruta activa, buscar la última de hoy
-        $completedTodayRoute = null;
-        if (!$activeRoute) {
-            $completedTodayRoute = DeliveryRoute::with([
-                'stops' => fn ($q) => $q->orderBy('stop_number', 'asc')->with([
-                    'order.customer',
-                    'order.items',
-                ]),
-            ])
-                ->where('driver_user_id', $driver->id)
-                ->where('status', DeliveryRoute::STATUS_COMPLETED)
-                ->whereDate('date', now()->toDateString())
-                ->orderBy('id', 'desc')
-                ->first();
-        }
-
-        // Estado de la jornada
-        $journeyStatus = 'sin_iniciar';
-        $journeyStatusLabel = 'Sin iniciar';
-        if ($activeRoute) {
-            if ($activeRoute->status === DeliveryRoute::STATUS_IN_PROGRESS) {
-                $journeyStatus = 'en_ruta';
-                $journeyStatusLabel = 'En ruta';
-            } elseif ($activeRoute->status === DeliveryRoute::STATUS_INCIDENT) {
-                $journeyStatus = 'detenida';
-                $journeyStatusLabel = 'Detenida por avería';
-            } elseif ($activeRoute->status === DeliveryRoute::STATUS_ASSIGNED) {
-                $journeyStatus = 'sin_iniciar';
-                $journeyStatusLabel = 'Ruta asignada (lista para iniciar)';
-            }
-        } elseif ($completedTodayRoute) {
-            $journeyStatus = 'cerrada';
-            $journeyStatusLabel = 'Jornada cerrada';
-        }
-
-        // 2. Inventario del camión
-        $truckState = $this->truckInventoryService->getTruckInventoryState($driver);
-        $exchangeAvailable = (int) ($truckState['truck_inventory']['exchange_full_available'] ?? $truckState['exchange_full_available'] ?? 0);
-        $exchangeEmpty = (int) ($truckState['truck_inventory']['exchange_empty_collected'] ?? $truckState['exchange_empty_collected'] ?? 0);
-        $fixedTransporting = (int) ($truckState['truck_inventory']['fixed_empty_collected_total'] ?? $truckState['fixed_transporting_to_plant'] ?? 0);
-
-        // 3. Obtener paradas e identificar pedidos gestionados
-        $pendingStopMap = $activeRoute ? $activeRoute->stops->where('status', RouteStop::STATUS_PENDING)->keyBy('order_id') : collect();
-        $handledOrderIds = $activeRoute ? $activeRoute->stops->whereIn('status', [RouteStop::STATUS_COMPLETED, RouteStop::STATUS_FAILED])->pluck('order_id')->all() : [];
-        if ($completedTodayRoute) {
-            $handledOrderIds = array_merge($handledOrderIds, $completedTodayRoute->stops->whereIn('status', [RouteStop::STATUS_COMPLETED, RouteStop::STATUS_FAILED])->pluck('order_id')->all());
-        }
-        $handledOrderIds = array_unique($handledOrderIds);
-
-        // Pedidos activos disponibles para atender
-        $allOrders = Order::with(['customer', 'items', 'charges', 'payments'])
-            ->whereIn('status', [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_PROCESS, Order::STATUS_IN_ROUTE])
-            ->whereNotIn('id', $handledOrderIds)
-            ->orderBy('id', 'asc')
-            ->get();
-
-        $refillPrice = (float) (\App\Models\BottlePresentation::where('capacity', 20.00)
-            ->where('is_available_for_delivery', true)
-            ->first()?->refill_price ?? 15.00);
-
-        // Precargar movimientos de custodia de fijos por cliente (evitar N+1)
-        $customerIds = $allOrders->pluck('customer_id')->filter()->unique()->values()->all();
-
-        $loadedFixedByCustomer = BottleCustodyMovement::where('bottle_type', OrderItem::TYPE_FIXED)
-            ->where('movement_type', BottleCustodyMovement::TYPE_TRUCK_LOAD_FIXED)
-            ->where('destination', 'truck')
-            ->whereIn('status', [BottleCustodyMovement::STATUS_ACCEPTED, BottleCustodyMovement::STATUS_ACCEPTED_WITH_DISCREPANCY])
-            ->whereIn('customer_id', $customerIds)
-            ->groupBy('customer_id')
-            ->selectRaw('customer_id, SUM(quantity) as total')
-            ->pluck('total', 'customer_id')
-            ->all();
-
-        $deliveredFixedByCustomer = BottleCustodyMovement::where('bottle_type', OrderItem::TYPE_FIXED)
-            ->where('movement_type', BottleCustodyMovement::TYPE_DELIVERY_REFILL_TO_CUSTOMER)
-            ->where('origin', 'truck')
-            ->whereIn('status', [BottleCustodyMovement::STATUS_ACCEPTED, BottleCustodyMovement::STATUS_ACCEPTED_WITH_DISCREPANCY])
-            ->whereIn('customer_id', $customerIds)
-            ->groupBy('customer_id')
-            ->selectRaw('customer_id, SUM(quantity) as total')
-            ->pluck('total', 'customer_id')
-            ->all();
-
-        $proposedFixedByCustomer = BottleCustodyMovement::where('bottle_type', OrderItem::TYPE_FIXED)
-            ->where('movement_type', BottleCustodyMovement::TYPE_TRUCK_LOAD_FIXED)
-            ->where('destination', 'truck')
-            ->where('status', BottleCustodyMovement::STATUS_PROPOSED)
-            ->whereIn('customer_id', $customerIds)
-            ->groupBy('customer_id')
-            ->selectRaw('customer_id, SUM(quantity) as total')
-            ->pluck('total', 'customer_id')
-            ->all();
-
-        // Mapeo canónico de zona desde configuración general
-        $mapOrderZone = function ($order) use ($settingService) {
-            $raw = $order->delivery_zone ?: ($order->customer?->address?->delivery_zone ?? '');
-            return $settingService->normalizeDeliveryZoneKey($raw);
-        };
-
-        // Formateador de tarjeta
-        $zonesMap = $settingService->getDeliveryZonesMap();
-        $formatOrderCard = function ($order, $stop = null) use ($mapOrderZone, $zonesMap, $exchangeAvailable, $loadedFixedByCustomer, $deliveredFixedByCustomer, $proposedFixedByCustomer, $refillPrice) {
-            $customer = $order->customer;
-            $exchangeItem = $order->items->firstWhere('type', OrderItem::TYPE_EXCHANGE);
-            $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
-
-            $exchangeQty = (int) ($exchangeItem?->quantity ?? 0);
-            $exchangeDelivered = (int) ($exchangeItem?->delivered_quantity ?? 0);
-            $exchangePending = max(0, $exchangeQty - $exchangeDelivered);
-
-            $fixedQty = (int) ($fixedItem?->quantity ?? 0);
-            $fixedCollected = (int) ($fixedItem?->collected_quantity ?? 0);
-            $fixedPrepared = (int) ($fixedItem?->prepared_quantity ?? 0);
-            $fixedDelivered = (int) ($fixedItem?->delivered_quantity ?? 0);
-            $fixedToCollect = max(0, $fixedQty - $fixedCollected);
-            $fixedToDeliver = max(0, min($fixedQty, $fixedPrepared) - $fixedDelivered);
-
-            $customerId = $order->customer_id;
-            $custLoaded = (int) ($loadedFixedByCustomer[$customerId] ?? 0);
-            $custDelivered = (int) ($deliveredFixedByCustomer[$customerId] ?? 0);
-            $fixedAvailableOnTruck = max(0, $custLoaded - $custDelivered);
-            $fixedProposedOnTruck = (int) ($proposedFixedByCustomer[$customerId] ?? 0);
-
-            // Disponibilidad real de fijos en camión
-            $fixedInTruck = $fixedItem ? max(0, (int)$fixedItem->loaded_quantity - (int)$fixedItem->delivered_quantity) : 0;
-            if ($fixedInTruck === 0 && $fixedAvailableOnTruck > 0) {
-                $fixedInTruck = min($fixedToDeliver, $fixedAvailableOnTruck);
-            }
-            $fixedReadyToLoad = $fixedItem
-                ? max(0, (int) $fixedItem->prepared_quantity - (int) $fixedItem->loaded_quantity - (int) $fixedItem->damaged_quantity)
-                : 0;
-
-            // Análisis de pagos anticipados para botellones fijos
-            $advancePaidBottles = (int) $order->payments->sum('bottles_covered_count');
-            $paidChargesBottles = (int) $order->charges->where('status', OrderCharge::STATUS_PAID)->sum('quantity_delivered');
-            $coveredBottles = max($advancePaidBottles, $paidChargesBottles);
-
-            $alreadyDelivered = (int) ($fixedItem?->delivered_quantity ?? 0);
-            $coveredRemaining = max(0, $coveredBottles - $alreadyDelivered);
-            $unpaidInTruck = max(0, $fixedInTruck - $coveredRemaining);
-            $isAdvancePaid = ($fixedInTruck > 0 && $unpaidInTruck === 0);
-            $unpaidAmount = round($unpaidInTruck * $refillPrice, 2);
-
-            $hasExchange = ($exchangePending > 0);
-            $hasFixedCollect = ($fixedToCollect > 0);
-            $hasFixedDeliver = ($fixedToDeliver > 0);
-
-            $canDeliverExchange = ($hasExchange && $exchangeAvailable > 0);
-            $canDeliverFixed = ($hasFixedDeliver && $fixedAvailableOnTruck > 0);
-            $hasFixedPendingAcceptance = ($hasFixedDeliver && $fixedAvailableOnTruck == 0 && $fixedProposedOnTruck > 0);
-            $fixedInPlant = ($hasFixedDeliver && $fixedAvailableOnTruck == 0 && $fixedProposedOnTruck == 0);
-
-            $actionType = 'serve_order';
-            $actionLabel = 'Atender pedido';
-            $canExecute = true;
-            $blockedReason = null;
-            $situationLabel = '';
-            $isPartial = false;
-            $breakdown = [];
-
-            if ($fixedQty > 0) {
-                if ($hasFixedCollect) {
-                    $opType = 'recoleccion_fijos';
-                    $opLabel = 'Recolección de fijos';
-                    $actionType = 'collect_fixed';
-                    $actionLabel = "Recoger {$fixedToCollect} fijos";
-                    $canExecute = true;
-                } elseif ($hasFixedDeliver) {
-                    $opType = 'devolucion_fijos';
-                    $opLabel = 'Devolución de fijos';
-                    if ($canDeliverFixed) {
-                        $deliverable = min($fixedToDeliver, $fixedAvailableOnTruck);
-                        $actionType = 'deliver_fixed';
-                        $actionLabel = "Entregar {$deliverable} fijos";
-                        $canExecute = true;
-                        if ($fixedAvailableOnTruck < $fixedToDeliver) {
-                            $isPartial = true;
-                        }
-                    } elseif ($hasFixedPendingAcceptance) {
-                        $actionType = 'review_load';
-                        $actionLabel = 'Revisar carga';
-                        $situationLabel = 'Fijos pendientes de aceptar en Mi Carga';
-                        $canExecute = true;
-                    } else {
-                        $actionType = 'blocked';
-                        $canExecute = false;
-                        $blockedReason = 'En preparación en Planta';
-                    }
-                } else {
-                    $opType = 'recoleccion_fijos';
-                    $opLabel = 'Fijos procesados';
-                    $actionType = 'completed';
-                    $actionLabel = 'Completado';
-                    $canExecute = false;
-                }
-            } else {
-                $opType = 'intercambio';
-                $opLabel = 'Cambio de botellones';
-                if ($hasExchange) {
-                    if ($exchangeAvailable >= $exchangePending) {
-                        $actionType = 'deliver_exchange';
-                        $actionLabel = "Entregar {$exchangePending} de cambio";
-                        $canExecute = true;
-                    } elseif ($exchangeAvailable > 0) {
-                        $actionType = 'deliver_exchange';
-                        $actionLabel = "Entregar {$exchangeAvailable} de cambio";
-                        $canExecute = true;
-                        $isPartial = true;
-                    } else {
-                        $actionType = 'blocked';
-                        $canExecute = false;
-                        $blockedReason = 'Sin botellones de cambio en camión';
-                    }
-                } else {
-                    $actionType = 'completed';
-                    $actionLabel = 'Completado';
-                    $canExecute = false;
-                }
-            }
-
-            $tl = $customer ? $this->debtService->getTrafficLight($customer) : null;
-            $debtAmount = $customer ? $this->debtService->getPendingDebtAmount($customer) : 0;
-            $debtBottles = $customer ? $this->debtService->getPendingDebtBottles($customer) : 0;
-
-            $street = trim((string) ($order->delivery_street ?? ''));
-            $ext = trim((string) ($order->delivery_exterior_number ?? ''));
-            $col = trim((string) ($order->delivery_neighborhood ?? ''));
-            $cp = trim((string) ($order->delivery_postal_code ?? ''));
-
-            $addressShort = $street !== ''
-                ? ($street . ($ext !== '' ? ' #' . $ext : ''))
-                : 'Sin ubicación registrada';
-
-            $addressFull = $street !== ''
-                ? ($street . ($ext !== '' ? ' #' . $ext : '') . ($col !== '' ? ', Col. ' . $col : '') . ($cp !== '' ? ', C.P. ' . $cp : ''))
-                : 'Sin ubicación registrada';
-
-            return [
-                'id' => $order->id,
-                'folio' => $order->folio,
-                'status' => $order->status,
-                'status_label' => $order->status_label,
-                'customer_id' => $order->customer_id,
-                'customer_code' => $customer?->code ?? "CLI-{$order->customer_id}",
-                'customer_name' => $customer?->name,
-                'customer_nickname' => $customer?->nickname ?? 'Cliente',
-                'customer_phone' => $order->recipient_phone ?: $customer?->phone,
-                'notes' => $order->notes,
-                'address_short' => $addressShort,
-                'address_summary' => $addressFull,
-                'address_reference' => $order->address_snapshot['delivery_reference'] ?? $order->delivery_notes ?? null,
-                'zone_key' => $mapOrderZone($order),
-                'zone_label' => $zonesMap[$mapOrderZone($order)] ?? 'Sin zona',
-                'operation_type' => $opType,
-                'operation_label' => $opLabel,
-                'exchange_quantity' => $exchangeQty,
-                'exchange_pending' => $exchangePending,
-                'fixed_quantity' => $fixedQty,
-                'fixed_to_collect' => $fixedToCollect,
-                'fixed_to_deliver' => $fixedToDeliver,
-                'fixed_item_id' => $fixedItem?->id,
-                'order_item_id' => $fixedItem?->id,
-                'fixed_in_truck' => $fixedInTruck,
-                'fixed_ready_to_load' => $fixedReadyToLoad,
-                'ready_state' => $fixedInTruck > 0 ? 'in_truck' : ($fixedReadyToLoad > 0 ? 'in_plant' : null),
-                'is_advance_paid' => $isAdvancePaid,
-                'advance_paid_bottles' => $coveredRemaining,
-                'unpaid_bottles' => $unpaidInTruck,
-                'unpaid_amount' => $unpaidAmount,
-                'unit_price' => $refillPrice,
-                'total_bottles' => $exchangeQty + $fixedQty,
-                'traffic_light' => $tl,
-                'pending_debt_amount' => $debtAmount,
-                'pending_debt_bottles' => $debtBottles,
-                'action_type' => $actionType,
-                'action_label' => $actionLabel,
-                'can_execute' => $canExecute,
-                'blocked_reason' => $blockedReason,
-                'situation_label' => $situationLabel,
-                'is_partial' => $isPartial,
-                'breakdown' => $breakdown,
-                'fixed_available_on_truck' => $fixedAvailableOnTruck,
-                'created_at' => $order->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y H:i'),
-                'stop_id' => $stop?->id,
-                'stop_number' => $stop?->stop_number,
-                'stop_status' => $stop?->status,
-                'failure_reason' => $stop?->failure_reason,
-                'completed_at' => $stop?->completed_at?->copy()->setTimezone('America/Merida')->format('H:i'),
-            ];
-        };
-
-        // Listados por pestaña
-        // 1. Por recoger (cliente)
-        $porRecogerList = $allOrders->filter(function ($order) {
-            $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
-            return $fixedItem && ($fixedItem->quantity > $fixedItem->collected_quantity);
-        })->map(function ($order) use ($formatOrderCard, $pendingStopMap) {
-            $stop = $pendingStopMap->get($order->id);
-            return $formatOrderCard($order, $stop);
-        })->values();
-
-        // 2. Por recoger en Planta (listos tras lavado y llenado)
-        $porRecogerPlantaList = $allOrders->filter(function ($order) {
-            $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
-            if (!$fixedItem) return false;
-            $readyToLoad = max(0, (int)$fixedItem->prepared_quantity - (int)$fixedItem->loaded_quantity - (int)$fixedItem->damaged_quantity);
-            return $readyToLoad > 0;
-        })->map(function ($order) use ($formatOrderCard, $pendingStopMap) {
-            $stop = $pendingStopMap->get($order->id);
-            $card = $formatOrderCard($order, $stop);
-            $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
-            $readyToLoad = max(0, (int)$fixedItem->prepared_quantity - (int)$fixedItem->loaded_quantity - (int)$fixedItem->damaged_quantity);
-            $card['fixed_ready_to_load'] = $readyToLoad;
-            $card['fixed_quantity'] = $readyToLoad;
-            $card['order_item_id'] = $fixedItem->id;
-            return $card;
-        })->values();
-
-        // 3. Por entregar (solo pedidos de cambio o fijos ya cargados en el camión)
-        $porEntregarList = $allOrders->filter(function ($order) use ($loadedFixedByCustomer, $deliveredFixedByCustomer) {
-            $exchangeItem = $order->items->firstWhere('type', OrderItem::TYPE_EXCHANGE);
-            $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
-            $hasExchange = $exchangeItem && ($exchangeItem->quantity > $exchangeItem->delivered_quantity);
-            $fixedInTruck = $fixedItem ? max(0, (int) $fixedItem->loaded_quantity - (int) $fixedItem->delivered_quantity) : 0;
-            $custAvail = max(0, (int) ($loadedFixedByCustomer[$order->customer_id] ?? 0) - (int) ($deliveredFixedByCustomer[$order->customer_id] ?? 0));
-            return $hasExchange || ($fixedInTruck > 0) || ($custAvail > 0);
-        })->map(function ($order) use ($formatOrderCard, $pendingStopMap) {
-            $stop = $pendingStopMap->get($order->id);
-            return $formatOrderCard($order, $stop);
-        })->values();
-
-        $pendientesList = $porRecogerList;
-        $enProcesoList = collect();
-        $atendidosList = collect();
-
-        // Conteo por pestañas
-        $tabCounts = [
-            'por_recoger' => $porRecogerList->count(),
-            'por_recoger_planta' => $porRecogerPlantaList->count(),
-            'por_entregar' => $porEntregarList->count(),
-            'ready_in_plant_orders' => $porRecogerPlantaList->count(),
-            'ready_in_plant_bottles' => (int) $porRecogerPlantaList->sum('fixed_ready_to_load'),
-            'pendientes' => $allOrders->count(),
-            'en_proceso' => 0,
-            'atendidos' => 0,
-        ];
-
-        // Colección seleccionada
-        $currentCollection = match ($activeTab) {
-            'por_recoger_planta' => $porRecogerPlantaList,
-            'por_entregar' => $porEntregarList,
-            default => $porRecogerList,
-        };
-
-        // Conteo dinámico por zonas configuradas
-        $zoneCounts = [
-            'all' => $currentCollection->count(),
-            'none' => $currentCollection->where('zone_key', 'none')->count(),
-        ];
-        foreach ($validZoneKeys as $zKey) {
-            $zoneCounts[$zKey] = $currentCollection->where('zone_key', $zKey)->count();
-        }
-
-        // Elementos filtrados
-        $filteredItems = $activeZone === 'all'
-            ? $currentCollection->values()->all()
-            : $currentCollection->where('zone_key', $activeZone)->values()->all();
-
-        return Inertia::render('Repartidor/Reparto/Index', [
-            'driver' => [
-                'id' => $driver->id,
-                'name' => $driver->name,
-                'email' => $driver->email,
-            ],
-            'activeRoute' => $activeRoute ? [
-                'id' => $activeRoute->id,
-                'folio' => $activeRoute->folio,
-                'status' => $activeRoute->status,
-                'total_stops' => $activeRoute->stops->count(),
-                'pending_stops' => $activeRoute->stops->where('status', RouteStop::STATUS_PENDING)->count(),
-                'completed_stops' => $activeRoute->stops->where('status', RouteStop::STATUS_COMPLETED)->count(),
-                'failed_stops' => $activeRoute->stops->where('status', RouteStop::STATUS_FAILED)->count(),
-            ] : null,
-            'journeyStatus' => $journeyStatus,
-            'journeyStatusLabel' => $journeyStatusLabel,
-            'truckState' => [
-                'exchange_full_available' => $exchangeAvailable,
-                'exchange_empty_collected' => $exchangeEmpty,
-                'fixed_transporting_to_plant' => $fixedTransporting,
-            ],
-            'activeTab' => $activeTab,
-            'activeZone' => $activeZone,
-            'tabCounts' => $tabCounts,
-            'zoneCounts' => $zoneCounts,
-            'zones' => $configuredZones,
-            'items' => $filteredItems,
-            'lastUpdatedAt' => now('America/Merida')->format('d/m/Y H:i:s'),
-        ]);
+        return Inertia::render(
+            'Repartidor/Reparto/Index',
+            $this->repartoBoardService->buildRepartoProps(
+                $request->user(),
+                (string) $request->query('tab', 'por_recoger'),
+                (string) $request->query('zone', 'all')
+            )
+        );
     }
 
     /**
@@ -2189,7 +1469,7 @@ class RouteExecutionController extends Controller
     public function addToRoute(Order $order, Request $request): RedirectResponse
     {
         $user = $request->user();
-        $driver = $this->routeService->resolveSoleActiveDriver();
+        $driver = $this->routeService->resolveActiveDriver($user->hasRole('Repartidor') ? $user : null);
 
         $activeRoute = DeliveryRoute::where('driver_user_id', $driver->id)
             ->whereIn('status', [DeliveryRoute::STATUS_ASSIGNED, DeliveryRoute::STATUS_IN_PROGRESS])
@@ -2219,7 +1499,7 @@ class RouteExecutionController extends Controller
     public function serveOrder(Order $order, Request $request): RedirectResponse
     {
         $user = $request->user();
-        $driver = $this->routeService->resolveSoleActiveDriver();
+        $driver = $this->routeService->resolveActiveDriver($user->hasRole('Repartidor') ? $user : null);
 
         $activeRoute = DeliveryRoute::where('driver_user_id', $driver->id)
             ->whereIn('status', [DeliveryRoute::STATUS_ASSIGNED, DeliveryRoute::STATUS_IN_PROGRESS, DeliveryRoute::STATUS_INCIDENT])

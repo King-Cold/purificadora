@@ -49,7 +49,7 @@ class CustomerCommercialStatusTest extends TestCase
         ]);
         $this->repartidorUser->assignRole('Repartidor');
 
-        // 4. Cliente CON cuenta
+        // 4. Cliente CON cuenta (modalidad exclusiva)
         $this->customerWithAccount = Customer::create([
             'user_id' => $this->clientUser->id,
             'name' => $this->clientUser->name,
@@ -57,10 +57,10 @@ class CustomerCommercialStatusTest extends TestCase
             'phone' => '9991112233',
             'email' => $this->clientUser->email,
             'fixed_bottles_count' => 4,
-            'exchange_bottles_count' => 2,
+            'exchange_bottles_count' => 0,
         ]);
 
-        // 5. Cliente SIN cuenta (user_id = null, sin teléfono ni correo requeridos)
+        // 5. Cliente SIN cuenta (user_id = null, envases en 0 según regla actual)
         $this->customerWithoutAccount = Customer::create([
             'user_id' => null,
             'name' => 'Don Pepe Morales',
@@ -68,8 +68,8 @@ class CustomerCommercialStatusTest extends TestCase
             'phone' => null,
             'email' => null,
             'notes' => 'Tocar timbre blanco en portón',
-            'fixed_bottles_count' => 3,
-            'exchange_bottles_count' => 1,
+            'fixed_bottles_count' => 0,
+            'exchange_bottles_count' => 0,
         ]);
     }
 
@@ -135,7 +135,7 @@ class CustomerCommercialStatusTest extends TestCase
             ->where('customer.email', $this->clientUser->email)
             ->where('customer.phone', '9991112233')
             ->where('customer.fixed_bottles_count', 4)
-            ->where('customer.exchange_bottles_count', 2)
+            ->where('customer.exchange_bottles_count', 0)
             ->where('customer.can_manage_address', false) // Administrador no puede editar domicilio de cliente con cuenta
             ->missing('customer.status')
             ->missing('customer.status_label')
@@ -154,8 +154,8 @@ class CustomerCommercialStatusTest extends TestCase
             ->where('customer.name', 'Don Pepe Morales')
             ->where('customer.nickname', 'Don Pepe')
             ->where('customer.notes', 'Tocar timbre blanco en portón')
-            ->where('customer.fixed_bottles_count', 3)
-            ->where('customer.exchange_bottles_count', 1)
+            ->where('customer.fixed_bottles_count', 0)
+            ->where('customer.exchange_bottles_count', 0)
             ->where('customer.can_manage_address', true)
             ->missing('customer.status')
             ->missing('customer.status_label')
@@ -183,8 +183,8 @@ class CustomerCommercialStatusTest extends TestCase
         $this->assertNull($createdCustomer->user_id);
         $this->assertNull($createdCustomer->phone);
         $this->assertNull($createdCustomer->email);
-        $this->assertEquals(2, $createdCustomer->fixed_bottles_count);
-        $this->assertEquals(1, $createdCustomer->exchange_bottles_count);
+        $this->assertEquals(0, $createdCustomer->fixed_bottles_count);
+        $this->assertEquals(0, $createdCustomer->exchange_bottles_count);
         $this->assertEquals('Doña Remedios Várguez', $createdCustomer->name);
         $this->assertStringStartsWith('CLI-', $createdCustomer->code);
 

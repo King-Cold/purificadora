@@ -206,8 +206,9 @@ class PlantaOperatorModuleRedesignTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Planta/Cambios/Index')
                 ->has('balances')
-                ->has('pendingExchangeReceptions')
-                ->has('pendingExchangeProposals')
+                ->has('truckSummary')
+                ->has('supervisionSummary')
+                ->has('recentExchangeMovements')
             );
     }
 

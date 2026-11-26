@@ -51,6 +51,7 @@ class BottleCustodyMovement extends Model
         'order_item_id',
         'customer_id',
         'user_id',
+        'driver_user_id',
         'movement_type',
         'bottle_type',
         'bottle_condition',
@@ -94,6 +95,11 @@ class BottleCustodyMovement extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function driver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'driver_user_id');
     }
 
     public function confirmedByUser(): BelongsTo

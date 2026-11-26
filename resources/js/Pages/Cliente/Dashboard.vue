@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     Droplets,
     ClipboardList,
@@ -78,6 +79,21 @@ const refreshDashboard = () => {
         },
     });
 };
+
+useAutoRefreshOnFocus(
+    [
+        'activeOrder',
+        'debt',
+        'weekly_promo',
+        'payment_history',
+        'free_deliveries',
+        'pendingReviewOrder',
+        'last_updated_at',
+    ],
+    {
+        shouldSkip: () => isRefreshing.value,
+    }
+);
 
 const formatCurrency = (val) => {
     const num = Number(val) || 0;
@@ -486,6 +502,16 @@ const activeOrderBadge = computed(() => {
                                 </span>
                                 <span class="font-extrabold text-amber-900 tabular-nums shrink-0">{{ item.bottles_count }} gratis</span>
                             </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-[#E9E7F0] flex justify-end">
+                            <Link
+                                :href="route('cliente.debt.index')"
+                                class="inline-flex items-center gap-1.5 text-xs font-bold text-[#6D28D9] hover:text-[#1E1545] hover:underline"
+                            >
+                                <span>Ver estado de cuenta completo y abonos</span>
+                                <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
+                            </Link>
                         </div>
                     </section>
 

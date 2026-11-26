@@ -1,14 +1,17 @@
 <script setup>
 import { ref, computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { alertWarning } from '@/utils/swal';
+import { buildWhatsappUrl } from '@/utils/whatsapp';
 import {
     ArrowLeft,
     Search,
     UserPlus,
     Phone,
     MapPin,
+    MessageCircle,
     Package,
     RefreshCw,
     AlertTriangle,
@@ -329,30 +332,32 @@ const submitDirectOrder = () => {
     <Head title="Al paso" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F4F3F8] py-4 sm:py-6 pb-24">
-            <div class="max-w-2xl mx-auto px-3.5 sm:px-6 space-y-4">
-
-                <!-- ========================================================================= -->
-                <!-- ENCABEZADO Y REGRESO A REPARTO (UNIFICADO PURITRONIC)                     -->
-                <!-- ========================================================================= -->
-                <div class="flex items-center justify-between gap-3">
+        <template #header>
+            <AdminPageHeader
+                title="Pedido al Paso"
+                subtitle="Registro y entrega directa en ruta sin pedido previo."
+                icon="fa-solid fa-bolt"
+                accent="purple"
+                compact-mobile
+                :breadcrumbs="[
+                    { label: 'Reparto', href: route('repartidor.reparto') },
+                    { label: 'Pedido al paso' },
+                ]"
+            >
+                <template #actions>
                     <Link
                         :href="route('repartidor.reparto')"
-                        class="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold bg-white text-[#1E1545] border border-[#E9E7F0] shadow-sm hover:bg-[#F4F3F8] active:scale-95 transition"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#4B475C] hover:text-[#1E1545] bg-[#F8F7FC] hover:bg-[#F4F3F8] border border-[#E7E4ED] transition"
                     >
-                        <ArrowLeft class="w-4 h-4 text-[#747181]" aria-hidden="true" />
-                        <span>Volver a Reparto</span>
+                        <ArrowLeft class="w-4 h-4" aria-hidden="true" />
+                        <span>Reparto</span>
                     </Link>
+                </template>
+            </AdminPageHeader>
+        </template>
 
-                    <div class="text-right">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#747181] block">
-                            Servicio en ruta
-                        </span>
-                        <span class="text-xs sm:text-sm font-extrabold text-[#1E1545]">
-                            Pedido al paso
-                        </span>
-                    </div>
-                </div>
+        <div class="bg-[#F4F3F8] py-4 sm:py-6 pb-24">
+            <div class="max-w-2xl mx-auto px-3.5 sm:px-6 space-y-4">
 
                 <!-- Alerta flash de error -->
                 <div
@@ -362,6 +367,18 @@ const submitDirectOrder = () => {
                 >
                     <AlertTriangle class="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{{ flashError }}</span>
+                </div>
+
+                <!-- Stock visible en camión desde el arranque -->
+                <div
+                    class="px-4 py-2.5 rounded-2xl border flex items-center justify-between gap-2 text-xs font-bold"
+                    :class="truck.exchange_full_available > 0 ? 'bg-[#E8F2EC] border-[#BBE4CE] text-[#26845B]' : 'bg-[#FEF5E6] border-[#F5DFB5] text-[#9A670E]'"
+                >
+                    <span class="inline-flex items-center gap-2">
+                        <Truck class="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Cambios llenos disponibles en camión:</span>
+                    </span>
+                    <span class="text-sm font-black tabular-nums">{{ truck.exchange_full_available }} u.</span>
                 </div>
 
                 <!-- ========================================================================= -->
@@ -443,10 +460,26 @@ const submitDirectOrder = () => {
                                     <span v-if="selectedCustomer.name" class="text-[#747181] text-[11px] block truncate">
                                         {{ selectedCustomer.name }}
                                     </span>
-                                    <span v-if="selectedCustomer.phone" class="text-[#747181] text-[11px] inline-flex items-center gap-1">
-                                        <Phone class="w-3 h-3 text-[#26845B]" aria-hidden="true" />
-                                        {{ selectedCustomer.phone }}
-                                    </span>
+                                    <div v-if="selectedCustomer.phone" class="flex items-center gap-1.5 pt-1">
+                                        <a
+                                            :href="`tel:${selectedCustomer.phone}`"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#E9E7F0] text-xs font-bold text-[#0071BA]"
+                                        >
+                                            <Phone class="w-3.5 h-3.5" aria-hidden="true" />
+                                            <span>{{ selectedCustomer.phone }}</span>
+                                        </a>
+                                        <a
+                                            v-if="buildWhatsappUrl(selectedCustomer.phone)"
+                                            :href="buildWhatsappUrl(selectedCustomer.phone)"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label="Enviar WhatsApp"
+                                            title="WhatsApp"
+                                            class="h-7 w-7 rounded-lg bg-[#E8F2EC] border border-[#C5E4D3] text-[#26845B] inline-flex items-center justify-center"
+                                        >
+                                            <MessageCircle class="w-3.5 h-3.5" aria-hidden="true" />
+                                        </a>
+                                    </div>
 
                                     <div class="flex flex-wrap items-center gap-1.5 pt-1">
                                         <span v-if="selectedCustomer.address?.zone_label" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0071BA] bg-[#E9F3F8] px-2 py-0.5 rounded-full">
@@ -734,15 +767,17 @@ const submitDirectOrder = () => {
                             Recoges {{ quantity }} {{ quantity === 1 ? 'fijo' : 'fijos' }} para llevar a Planta
                         </div>
 
-                        <button
-                            type="button"
-                            @click="submitDirectOrder"
-                            :disabled="form.processing || hasActiveOrder || (clientMode === 'search' && !selectedCustomer) || (clientMode === 'new' && !newCustomer.nickname.trim())"
-                            class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#1E1545] hover:bg-[#2B1F60] text-white active:scale-[0.99] transition shadow-sm flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
-                        >
-                            <Check class="w-5 h-5" aria-hidden="true" />
-                            <span>{{ form.processing ? 'Guardando...' : `Registrar recogida de ${quantity} ${quantity === 1 ? 'fijo' : 'fijos'}` }}</span>
-                        </button>
+                        <div class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
+                            <button
+                                type="button"
+                                @click="submitDirectOrder"
+                                :disabled="form.processing || hasActiveOrder || (clientMode === 'search' && !selectedCustomer) || (clientMode === 'new' && !newCustomer.nickname.trim())"
+                                class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#1E1545] hover:bg-[#2B1F60] text-white active:scale-[0.99] transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
+                            >
+                                <Check class="w-5 h-5" aria-hidden="true" />
+                                <span>{{ form.processing ? 'Guardando...' : `Registrar recogida de ${quantity} ${quantity === 1 ? 'fijo' : 'fijos'}` }}</span>
+                            </button>
+                        </div>
                     </section>
 
                     <!-- CASO B: CAMBIOS (DISEÑO UNIFICADO CON SERVESTOP) -->
@@ -847,16 +882,18 @@ const submitDirectOrder = () => {
                                 </div>
                             </div>
 
-                            <!-- Botón de confirmación unificado (esmeralda Puritronic) -->
-                            <button
-                                type="button"
-                                @click="submitDirectOrder"
-                                :disabled="form.processing || hasActiveOrder || (clientMode === 'search' && !selectedCustomer) || (clientMode === 'new' && !newCustomer.nickname.trim())"
-                                class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#26845B] hover:bg-[#1F6D4B] text-white active:scale-[0.99] transition shadow-sm flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
-                            >
-                                <Check class="w-5 h-5" aria-hidden="true" />
-                                <span>{{ form.processing ? 'Guardando...' : `Confirmar ${quantity} ${quantity === 1 ? 'cambio' : 'cambios'}` }}</span>
-                            </button>
+                            <!-- Botón de confirmación sticky al alcance del pulgar -->
+                            <div class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
+                                <button
+                                    type="button"
+                                    @click="submitDirectOrder"
+                                    :disabled="form.processing || hasActiveOrder || (clientMode === 'search' && !selectedCustomer) || (clientMode === 'new' && !newCustomer.nickname.trim())"
+                                    class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#26845B] hover:bg-[#1F6D4B] text-white active:scale-[0.99] transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
+                                >
+                                    <Check class="w-5 h-5" aria-hidden="true" />
+                                    <span>{{ form.processing ? 'Guardando...' : `Confirmar ${quantity} ${quantity === 1 ? 'cambio' : 'cambios'}` }}</span>
+                                </button>
+                            </div>
                         </div>
                     </section>
                 </div>

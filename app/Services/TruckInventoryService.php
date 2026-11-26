@@ -37,64 +37,90 @@ class TruckInventoryService
     {
         $truckInv = $this->getOrCreateTruckInventory($driver);
 
-        // Fijos en el camión agrupados por cliente
-        $fixedMovements = BottleCustodyMovement::with('customer')
+        // Fijos en el camión agrupados en SQL por cliente y tipo de movimiento
+        $aggregatedFixedRows = BottleCustodyMovement::query()
+            ->selectRaw('customer_id, movement_type, origin, destination, SUM(quantity) as total_qty')
             ->whereNotNull('customer_id')
             ->where('bottle_type', OrderItem::TYPE_FIXED)
-            ->whereIn('status', [BottleCustodyMovement::STATUS_ACCEPTED, BottleCustodyMovement::STATUS_ACCEPTED_WITH_DISCREPANCY])
+            ->whereIn('status', [
+                BottleCustodyMovement::STATUS_ACCEPTED,
+                BottleCustodyMovement::STATUS_ACCEPTED_WITH_DISCREPANCY,
+            ])
+            ->where(function ($q) use ($driver) {
+                $q->where('driver_user_id', $driver->id)
+                  ->orWhereNull('driver_user_id');
+            })
+            ->groupBy('customer_id', 'movement_type', 'origin', 'destination')
             ->get();
 
-        $customersMap = [];
-        foreach ($fixedMovements as $mov) {
-            $cId = $mov->customer_id;
-            if (!isset($customersMap[$cId])) {
-                $customersMap[$cId] = [
-                    'customer_id' => $cId,
-                    'customer_code' => $mov->customer?->code ?? "CLI-{$cId}",
-                    'customer_name' => $mov->customer?->name ?? 'Cliente sin nombre',
-                    'customer_nickname' => $mov->customer?->nickname ?? '',
-                    'fixed_empty_collected' => 0,
-                    'fixed_full_to_deliver' => 0,
-                ];
+        $balanceByCustomer = [];
+        foreach ($aggregatedFixedRows as $row) {
+            $cId = (int) $row->customer_id;
+            $qty = (int) $row->total_qty;
+            if (!isset($balanceByCustomer[$cId])) {
+                $balanceByCustomer[$cId] = ['empty' => 0, 'full' => 0];
             }
 
             // Fijos vacíos en camión: recolectados a camión - entregados a planta - devueltos al cliente
-            if ($mov->movement_type === BottleCustodyMovement::TYPE_COLLECTION_FIXED_FROM_CUSTOMER && $mov->destination === 'truck') {
-                $customersMap[$cId]['fixed_empty_collected'] += $mov->quantity;
-            } elseif ($mov->movement_type === BottleCustodyMovement::TYPE_PLANT_RECEPTION_FIXED && $mov->origin === 'truck') {
-                $customersMap[$cId]['fixed_empty_collected'] -= $mov->quantity;
-            } elseif ($mov->movement_type === BottleCustodyMovement::TYPE_RETURN_EMPTY_FIXED_TO_CUSTOMER && $mov->origin === 'truck') {
-                $customersMap[$cId]['fixed_empty_collected'] -= $mov->quantity;
+            if ($row->movement_type === BottleCustodyMovement::TYPE_COLLECTION_FIXED_FROM_CUSTOMER && $row->destination === 'truck') {
+                $balanceByCustomer[$cId]['empty'] += $qty;
+            } elseif ($row->movement_type === BottleCustodyMovement::TYPE_PLANT_RECEPTION_FIXED && $row->origin === 'truck') {
+                $balanceByCustomer[$cId]['empty'] -= $qty;
+            } elseif ($row->movement_type === BottleCustodyMovement::TYPE_RETURN_EMPTY_FIXED_TO_CUSTOMER && $row->origin === 'truck') {
+                $balanceByCustomer[$cId]['empty'] -= $qty;
             }
 
             // Fijos llenos en camión: cargados de planta a camión - entregados al cliente
-            if ($mov->movement_type === BottleCustodyMovement::TYPE_TRUCK_LOAD_FIXED && $mov->destination === 'truck') {
-                $customersMap[$cId]['fixed_full_to_deliver'] += $mov->quantity;
-            } elseif ($mov->movement_type === BottleCustodyMovement::TYPE_DELIVERY_REFILL_TO_CUSTOMER && $mov->origin === 'truck') {
-                $customersMap[$cId]['fixed_full_to_deliver'] -= $mov->quantity;
+            if ($row->movement_type === BottleCustodyMovement::TYPE_TRUCK_LOAD_FIXED && $row->destination === 'truck') {
+                $balanceByCustomer[$cId]['full'] += $qty;
+            } elseif ($row->movement_type === BottleCustodyMovement::TYPE_DELIVERY_REFILL_TO_CUSTOMER && $row->origin === 'truck') {
+                $balanceByCustomer[$cId]['full'] -= $qty;
             }
         }
 
-        // Filtrar clientes que tengan al menos 1 fijo en el camión
+        // Hidratar únicamente los clientes que mantienen saldo activo en el camión
+        $activeCustomerIds = [];
+        foreach ($balanceByCustomer as $cId => $bal) {
+            if (max(0, $bal['empty']) > 0 || max(0, $bal['full']) > 0) {
+                $activeCustomerIds[] = $cId;
+            }
+        }
+
+        $customersMap = $activeCustomerIds !== []
+            ? Customer::select(['id', 'code', 'name', 'nickname'])
+                ->whereIn('id', $activeCustomerIds)
+                ->get()
+                ->keyBy('id')
+            : collect();
+
         $fixedByCustomer = [];
         $totalFixedEmpty = 0;
         $totalFixedFull = 0;
-        foreach ($customersMap as $item) {
-            $empty = max(0, $item['fixed_empty_collected']);
-            $full = max(0, $item['fixed_full_to_deliver']);
-            if ($empty > 0 || $full > 0) {
-                $item['fixed_empty_collected'] = $empty;
-                $item['fixed_full_to_deliver'] = $full;
-                $fixedByCustomer[] = $item;
-                $totalFixedEmpty += $empty;
-                $totalFixedFull += $full;
-            }
+        foreach ($activeCustomerIds as $cId) {
+            $empty = max(0, $balanceByCustomer[$cId]['empty']);
+            $full = max(0, $balanceByCustomer[$cId]['full']);
+            $customer = $customersMap->get($cId);
+
+            $fixedByCustomer[] = [
+                'customer_id' => $cId,
+                'customer_code' => $customer?->code ?? "CLI-{$cId}",
+                'customer_name' => $customer?->name ?? 'Cliente sin nombre',
+                'customer_nickname' => $customer?->nickname ?? '',
+                'fixed_empty_collected' => $empty,
+                'fixed_full_to_deliver' => $full,
+            ];
+            $totalFixedEmpty += $empty;
+            $totalFixedFull += $full;
         }
 
         // Transferencias pendientes de aceptar por el repartidor (origen planta -> destino truck)
         $pendingTransfers = BottleCustodyMovement::with(['customer', 'user', 'order'])
             ->where('destination', 'truck')
             ->where('status', BottleCustodyMovement::STATUS_PROPOSED)
+            ->where(function ($q) use ($driver) {
+                $q->where('driver_user_id', $driver->id)
+                  ->orWhereNull('driver_user_id');
+            })
             ->orderBy('id', 'desc')
             ->get();
 
@@ -103,6 +129,10 @@ class TruckInventoryService
             ->where('origin', 'truck')
             ->where('destination', 'plant')
             ->where('status', BottleCustodyMovement::STATUS_PROPOSED)
+            ->where(function ($q) use ($driver) {
+                $q->where('driver_user_id', $driver->id)
+                  ->orWhereNull('driver_user_id');
+            })
             ->orderBy('id', 'desc')
             ->get();
 
@@ -116,6 +146,10 @@ class TruckInventoryService
             ->where(function ($q) {
                 $q->where('origin', 'truck')
                   ->orWhere('destination', 'truck');
+            })
+            ->where(function ($q) use ($driver) {
+                $q->where('driver_user_id', $driver->id)
+                  ->orWhereNull('driver_user_id');
             })
             ->orderBy('id', 'desc')
             ->limit(25)
@@ -148,7 +182,8 @@ class TruckInventoryService
         ?int $customerId = null,
         ?int $orderId = null,
         ?string $notes = null,
-        ?int $orderItemId = null
+        ?int $orderItemId = null,
+        ?int $driverUserId = null
     ): BottleCustodyMovement {
         if ($quantity <= 0) {
             throw new OrderBusinessRuleException('La cantidad a transferir debe ser mayor a cero.', 'quantity', 422);
@@ -162,7 +197,7 @@ class TruckInventoryService
             throw new OrderBusinessRuleException('Los envases fijos requieren especificar el cliente o pedido asociado.', 'customer_id', 422);
         }
 
-        return DB::transaction(function () use ($initiator, $bottleType, $quantity, $customerId, $orderId, $notes, $orderItemId) {
+        return DB::transaction(function () use ($initiator, $bottleType, $quantity, $customerId, $orderId, $notes, $orderItemId, $driverUserId) {
             $resolvedOrderItemId = $orderItemId;
             $resolvedOrderId = $orderId;
             $resolvedCustomerId = $customerId;
@@ -208,6 +243,7 @@ class TruckInventoryService
                 'order_item_id' => $resolvedOrderItemId,
                 'customer_id' => $resolvedCustomerId,
                 'user_id' => $initiator->id,
+                'driver_user_id' => $driverUserId,
                 'movement_type' => $movementType,
                 'bottle_type' => $bottleType,
                 'bottle_condition' => BottleCustodyMovement::CONDITION_FULL,
@@ -488,8 +524,10 @@ class TruckInventoryService
             }
 
             $lockedMovement->update([
+                'driver_user_id' => $lockedMovement->driver_user_id ?: $driver->id,
                 'quantity' => $confirmedQty,
                 'status' => $movementStatus,
+                'driver_user_id' => $lockedMovement->driver_user_id ?? $driver->id,
                 'confirmed_by_user_id' => $driver->id,
                 'confirmed_at' => now(),
                 'difference_reason' => $diffReason,
@@ -835,6 +873,7 @@ class TruckInventoryService
             return BottleCustodyMovement::create([
                 'customer_id' => $customerId,
                 'user_id' => $driver->id,
+                'driver_user_id' => $driver->id,
                 'movement_type' => $bottleType === OrderItem::TYPE_EXCHANGE
                     ? BottleCustodyMovement::TYPE_TRUCK_UNLOAD_EXCHANGE
                     : BottleCustodyMovement::TYPE_PLANT_RECEPTION_FIXED,

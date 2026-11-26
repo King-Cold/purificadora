@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { alertWarning } from '@/utils/swal';
@@ -24,6 +25,7 @@ const props = defineProps({
 });
 
 const page = usePage();
+const mobileSection = ref('cambios'); // 'cambios' | 'fijos'
 
 // ----------------------------------------------------
 // Conteo Inicial Físico (solo si está pendiente)
@@ -166,45 +168,42 @@ const submitFixedIncident = () => {
     <Head title="Existencias - Puritronic" />
 
     <AuthenticatedLayout :wide="true">
+        <template #header>
+            <AdminPageHeader
+                title="Existencias"
+                :icon-component="Boxes"
+                accent="purple"
+                compact-mobile
+                :breadcrumbs="[
+                    { label: 'Planta', href: route('planta.dashboard') },
+                    { label: 'Existencias' },
+                ]"
+            >
+                <template #actions>
+                    <Link
+                        :href="route('planta.incidents.index')"
+                        class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FEF6E7] text-[#9A630C] border border-[#E7E4ED] font-semibold text-xs sm:text-sm transition-colors shadow-2xs"
+                    >
+                        <AlertTriangle class="w-4 h-4 text-[#D99A27]" />
+                        <span>Incidencias</span>
+                    </Link>
+
+                    <button
+                        v-if="canRecordInitialCount && !inventoryState.initial_count_pending"
+                        type="button"
+                        @click="openRecountModal"
+                        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-semibold text-xs sm:text-sm shadow-2xs transition-colors cursor-pointer min-h-[40px]"
+                    >
+                        <Pencil class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                        <span class="sm:hidden">Ajustar</span>
+                        <span class="hidden sm:inline">Ajustar / Reiniciar</span>
+                    </button>
+                </template>
+            </AdminPageHeader>
+        </template>
+
         <div class="bg-[#F5F4F8] min-h-full py-5 sm:py-7">
             <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 space-y-5">
-
-                <!-- 1. ENCABEZADO -->
-                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                        <div class="h-10 w-10 rounded-xl bg-[#1E1545] text-white flex items-center justify-center shadow-sm">
-                            <Boxes class="w-5 h-5" />
-                        </div>
-                        <div>
-                            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1E1545]">
-                                Existencias
-                            </h1>
-                            <p class="text-xs sm:text-sm text-[#747181]">
-                                Inventario físico actual de Cambios y Fijos en custodia de Planta
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2">
-                        <Link
-                            :href="route('planta.incidents.index')"
-                            class="h-10 px-3.5 rounded-xl bg-white hover:bg-[#FEF6E7] text-[#9A630C] border border-[#E9E7F0] font-semibold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors"
-                        >
-                            <AlertTriangle class="w-4 h-4 text-[#D99A27]" />
-                            <span>Incidencias</span>
-                        </Link>
-
-                        <button
-                            v-if="canRecordInitialCount && !inventoryState.initial_count_pending"
-                            type="button"
-                            @click="openRecountModal"
-                            class="h-10 px-4 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
-                        >
-                            <Pencil class="w-4 h-4" />
-                            <span>Ajustar / Reiniciar</span>
-                        </button>
-                    </div>
-                </header>
 
                 <!-- Alertas globales -->
                 <div
@@ -218,8 +217,23 @@ const submitFixedIncident = () => {
                     </div>
                 </div>
 
-                <!-- 2. 3 KPIS DE EXISTENCIAS -->
-                <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- 2. TIRA COMPACTA EN MÓVIL + 3 KPIS EN ESCRITORIO -->
+                <section class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-2xs">
+                    <div class="px-1">
+                        <span class="text-[11px] font-semibold text-[#747181] block">Circuito</span>
+                        <span class="text-xl font-black text-[#1E1545] tabular-nums">{{ inventoryState.balances.circuit_active_total ?? inventoryState.balances.plant_active_exchange ?? 0 }}</span>
+                    </div>
+                    <div class="px-1">
+                        <span class="text-[11px] font-semibold text-[#747181] block">Llenos Planta</span>
+                        <span class="text-xl font-black text-[#26845B] tabular-nums">{{ inventoryState.balances.exchange_full_available }}</span>
+                    </div>
+                    <div class="px-1">
+                        <span class="text-[11px] font-semibold text-[#747181] block">Fijos custodia</span>
+                        <span class="text-xl font-black text-[#0071BA] tabular-nums">{{ inventoryState.fixed_in_plant_by_customer.length }}</span>
+                    </div>
+                </section>
+
+                <section class="hidden sm:grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex items-start justify-between gap-3">
                         <div>
                             <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">Total Cambios en circuito</p>
@@ -304,8 +318,34 @@ const submitFixedIncident = () => {
                     </form>
                 </section>
 
+                <!-- Pestañas limpias en móvil: Cambios | Fijos en custodia -->
+                <div class="lg:hidden bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-2xs grid grid-cols-2 gap-1.5">
+                    <button
+                        type="button"
+                        @click="mobileSection = 'cambios'"
+                        class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer"
+                        :class="mobileSection === 'cambios' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    >
+                        Cambios (Planta / Camión)
+                    </button>
+                    <button
+                        type="button"
+                        @click="mobileSection = 'fijos'"
+                        class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+                        :class="mobileSection === 'fijos' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    >
+                        <span>Fijos en custodia</span>
+                        <span
+                            class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                            :class="mobileSection === 'fijos' ? 'bg-white/20 text-white' : 'bg-[#F4F3F8] text-[#1E1545]'"
+                        >
+                            {{ inventoryState.fixed_in_plant_by_customer.length }}
+                        </span>
+                    </button>
+                </div>
+
                 <!-- 4. PLANTA VS CAMIÓN -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="grid-cols-1 lg:grid-cols-2 gap-5" :class="mobileSection === 'cambios' ? 'grid' : 'hidden lg:grid'">
                     <section class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6 space-y-4">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2.5">
@@ -367,7 +407,10 @@ const submitFixedIncident = () => {
                 </div>
 
                 <!-- 5. FIJOS EN CUSTODIA DE PLANTA -->
-                <section class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6 space-y-4">
+                <section
+                    class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6 space-y-4"
+                    :class="mobileSection === 'fijos' ? 'block' : 'hidden lg:block'"
+                >
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <h2 class="text-base font-bold text-[#1E1545]">Fijos en custodia de Planta</h2>

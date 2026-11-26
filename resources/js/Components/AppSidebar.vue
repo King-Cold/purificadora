@@ -138,6 +138,12 @@ const navGroups = computed(() => {
                         active: isRouteActive('cliente.addresses.*'),
                     },
                     {
+                        label: 'Estado de cuenta',
+                        href: getRouteUrl('cliente.debt.index'),
+                        icon: 'fa-solid fa-wallet',
+                        active: isRouteActive('cliente.debt.*'),
+                    },
+                    {
                         label: 'Mi perfil',
                         href: getRouteUrl('profile.edit'),
                         icon: 'fa-regular fa-user',
@@ -337,7 +343,20 @@ const navGroups = computed(() => {
                         label: 'Cambios',
                         href: getRouteUrl('admin.exchange-inventory.index'),
                         icon: 'fa-solid fa-bottle-water',
-                        active: isRouteActive('admin.exchange-inventory.*'),
+                        active: isRouteActive('admin.exchange-inventory.*') && currentUrlTab.value !== 'incidencias',
+                    },
+                    {
+                        label: 'Incidencias',
+                        href: getRouteUrl('admin.exchange-inventory.index', { tab: 'incidencias' }),
+                        icon: 'fa-solid fa-triangle-exclamation',
+                        iconTint: 'text-[#F8F0DF]',
+                        active: isRouteActive('admin.exchange-inventory.*') && currentUrlTab.value === 'incidencias',
+                    },
+                    {
+                        label: 'Adeudos',
+                        href: getRouteUrl('admin.debt.index'),
+                        icon: 'fa-solid fa-hand-holding-dollar',
+                        active: isRouteActive('admin.debt.*'),
                     },
                 ],
             }

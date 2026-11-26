@@ -42,6 +42,10 @@ const props = defineProps({
         type: Boolean,
         default: true,
     },
+    compactMobile: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const homeUrl = computed(() => {
@@ -80,12 +84,13 @@ const accentStyles = computed(() => {
 </script>
 
 <template>
-    <div class="space-y-3 font-sans antialiased">
+    <div class="font-sans antialiased" :class="compactMobile ? 'space-y-2 sm:space-y-3' : 'space-y-3'">
         <!-- Breadcrumbs minimalistas -->
         <nav
             v-if="showHome || breadcrumbs.length > 0"
             aria-label="Migas de pan"
-            class="flex items-center flex-wrap gap-1.5 text-xs select-none"
+            class="items-center flex-wrap gap-1.5 text-xs select-none"
+            :class="compactMobile ? 'hidden sm:flex' : 'flex'"
         >
             <template v-if="showHome">
                 <Link
@@ -126,12 +131,15 @@ const accentStyles = computed(() => {
         </nav>
 
         <!-- Identidad + Acciones -->
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div
+            class="flex justify-between gap-3 sm:gap-4"
+            :class="compactMobile ? 'flex-row items-center' : 'flex-col md:flex-row md:items-center'"
+        >
             <div class="flex items-start sm:items-center gap-3.5 min-w-0">
                 <div
                     v-if="iconComponent || icon || $slots.icon"
-                    class="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 shadow-[0_2px_6px_rgba(33,27,53,0.04)]"
-                    :class="accentStyles.iconBox"
+                    class="w-11 h-11 rounded-2xl border items-center justify-center shrink-0 shadow-[0_2px_6px_rgba(33,27,53,0.04)]"
+                    :class="[accentStyles.iconBox, compactMobile ? 'hidden sm:flex' : 'flex']"
                 >
                     <slot name="icon">
                         <component :is="iconComponent" v-if="iconComponent" class="w-5 h-5" />
@@ -157,13 +165,6 @@ const accentStyles = computed(() => {
                         </span>
 
                         <slot name="badges" />
-                    </div>
-
-                    <p v-if="subtitle" class="text-xs sm:text-[13px] text-[#777386] mt-0.5 leading-relaxed">
-                        <slot name="subtitle">{{ subtitle }}</slot>
-                    </p>
-                    <div v-else-if="$slots.subtitle" class="text-xs sm:text-[13px] text-[#777386] mt-0.5 leading-relaxed">
-                        <slot name="subtitle" />
                     </div>
                 </div>
             </div>

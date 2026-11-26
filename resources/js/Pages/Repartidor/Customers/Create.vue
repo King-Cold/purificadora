@@ -1,9 +1,19 @@
 <script setup>
 import { ref, computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import InputError from '@/Components/InputError.vue';
 import { alertWarning } from '@/utils/swal';
+import {
+    Check,
+    CheckCircle2,
+    Droplets,
+    MapPin,
+    Route,
+    UserPlus,
+} from 'lucide-vue-next';
 
 const props = defineProps({
     hasActiveRoute: {
@@ -43,7 +53,7 @@ const submitCustomer = () => {
         return;
     }
     if (!form.delivery_zone) {
-        alertWarning('Por favor selecciona la zona de reparto del cliente.');
+        alertWarning('Selecciona la zona de reparto del cliente.');
         return;
     }
     form.post(route('repartidor.customers.store-quick'), {
@@ -55,8 +65,6 @@ const submitCustomer = () => {
                 newlyCreated.value = page.props.createdCustomer;
             }
             form.reset();
-            bottleType.value = 'none';
-            bottlesCount.value = 1;
         },
     });
 };
@@ -65,8 +73,6 @@ const registerAnother = () => {
     newlyCreated.value = null;
     form.reset();
     form.clearErrors();
-    bottleType.value = 'none';
-    bottlesCount.value = 1;
 };
 </script>
 
@@ -75,210 +81,168 @@ const registerAnother = () => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
+            <AdminPageHeader
+                title="Agregar Cliente en Ruta"
+                subtitle="Alta rápida sin trámites pesados para atención inmediata en campo."
+                icon="fa-solid fa-user-plus"
+                accent="green"
+                compact-mobile
+                :breadcrumbs="[
+                    { label: 'Reparto', href: route('repartidor.dashboard') },
+                    { label: 'Clientes', href: route('repartidor.customers.index') },
+                    { label: 'Agregar cliente' },
+                ]"
+            >
+                <template #actions>
                     <Link
-                        :href="route('repartidor.route.index')"
-                        class="w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-600 flex items-center justify-center hover:bg-slate-50 shadow-2xs transition"
-                        title="Volver a Mi Ruta"
+                        :href="route('repartidor.customers.index')"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#4B475C] hover:text-[#1E1545] bg-[#F8F7FC] hover:bg-[#F4F3F8] border border-[#E7E4ED] transition"
                     >
-                        <i class="fa-solid fa-arrow-left"></i>
+                        <i class="fa-solid fa-arrow-left text-xs"></i>
+                        <span>Clientes</span>
                     </Link>
-                    <div>
-                        <h2 class="text-xl font-bold leading-tight text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-user-plus text-blue-900"></i> Agregar Cliente en Ruta
-                        </h2>
-                        <p class="text-xs text-slate-500">Alta rápida sin trámites pesados</p>
-                    </div>
-                </div>
-
-                <Link
-                    :href="route('repartidor.dashboard')"
-                    class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
-                >
-                    Panel
-                </Link>
-            </div>
+                </template>
+            </AdminPageHeader>
         </template>
 
-        <div class="py-6 sm:py-8 max-w-xl mx-auto px-4 sm:px-6 space-y-5">
+        <div class="bg-[#F4F3F8] min-h-full py-5 sm:py-7 pb-24 md:pb-14">
+            <div class="max-w-xl mx-auto px-3.5 sm:px-6 space-y-4">
 
-            <!-- ========================================================================= -->
-            <!-- 1. CASO: CLIENTE RECIÉN GUARDADO (OFRECER REGISTRAR SERVICIO)              -->
-            <!-- ========================================================================= -->
-            <div
-                v-if="newlyCreated"
-                class="bg-white rounded-3xl p-6 sm:p-7 border border-emerald-200 shadow-sm text-center space-y-5"
-            >
-                <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">
-                    <i class="fa-solid fa-circle-check"></i>
-                </div>
+                <!-- 1. Confirmación minimalista tras guardar -->
+                <section
+                    v-if="newlyCreated"
+                    class="bg-white rounded-2xl p-6 border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] text-center space-y-5"
+                >
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-[#E6F7EE] text-[#26845B] flex items-center justify-center">
+                        <CheckCircle2 class="w-7 h-7" />
+                    </div>
 
-                <div class="space-y-1">
-                    <div v-if="newlyCreated.zone" class="flex items-center justify-center gap-2">
-                        <span class="text-xs font-bold text-blue-800 bg-blue-50 px-2.5 py-1 rounded-lg flex items-center gap-1">
-                            <i class="fa-solid fa-location-dot text-blue-600 text-[10px]"></i>
-                            {{ newlyCreated.zone }}
+                    <div class="space-y-1">
+                        <span
+                            v-if="newlyCreated.zone"
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E9F3F8] text-[#0071BA]"
+                        >
+                            <MapPin class="w-3 h-3" />
+                            <span>{{ newlyCreated.zone }}</span>
                         </span>
+                        <h3 class="text-xl font-extrabold text-[#1E1545] pt-1">
+                            "{{ newlyCreated.nickname }}"
+                        </h3>
+                        <p v-if="newlyCreated.name" class="text-xs text-[#747181] font-medium">
+                            {{ newlyCreated.name }}
+                        </p>
+                        <p class="text-[11px] font-mono text-[#747181]">{{ newlyCreated.code }}</p>
                     </div>
-                    <h3 class="text-2xl font-black text-slate-900 pt-2">
-                        "{{ newlyCreated.nickname }}"
-                    </h3>
-                    <p v-if="newlyCreated.name" class="text-sm text-slate-600 font-medium">
-                        {{ newlyCreated.name }}
-                    </p>
-                    <p class="text-xs text-slate-400 pt-1">
-                        Cliente registrado correctamente y disponible para pedidos.
-                    </p>
-                </div>
 
-                <!-- Botones de Acción Posterior -->
-                <div class="space-y-2.5 pt-2">
-                    <!-- Opción principal: Registrar servicio al paso -->
-                    <Link
-                        :href="route('repartidor.direct-service.create', { customer_id: newlyCreated.id })"
-                        class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm sm:text-base bg-emerald-600 text-white hover:bg-emerald-700 active:scale-98 transition shadow-sm inline-flex items-center justify-center gap-2"
-                    >
-                        <i class="fa-solid fa-bottle-water text-lg"></i> Registrar servicio a este cliente
-                    </Link>
-
-                    <div class="grid grid-cols-2 gap-2">
-                        <button
-                            type="button"
-                            @click="registerAnother"
-                            class="py-3 px-3 rounded-2xl font-bold text-xs sm:text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-98 transition inline-flex items-center justify-center gap-1.5"
-                        >
-                            <i class="fa-solid fa-user-plus"></i> Otro cliente
-                        </button>
-
+                    <div class="space-y-2.5 pt-1">
                         <Link
-                            :href="route('repartidor.route.index')"
-                            class="py-3 px-3 rounded-2xl font-bold text-xs sm:text-sm bg-blue-900 text-white hover:bg-blue-800 active:scale-98 transition inline-flex items-center justify-center gap-1.5"
+                            :href="route('repartidor.direct-service.create', { customer_id: newlyCreated.id })"
+                            class="w-full h-12 px-4 rounded-xl font-bold text-sm bg-[#26845B] hover:bg-[#1E6B49] text-white transition inline-flex items-center justify-center gap-2 shadow-2xs"
                         >
-                            <i class="fa-solid fa-route"></i> Ir a Mi Ruta
+                            <Droplets class="w-4 h-4" />
+                            <span>Registrar servicio ahora</span>
                         </Link>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                @click="registerAnother"
+                                class="h-11 px-3 rounded-xl font-bold text-xs bg-[#F4F3F8] hover:bg-[#E9E7F0] text-[#1E1545] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                                <UserPlus class="w-3.5 h-3.5" />
+                                <span>Otro cliente</span>
+                            </button>
+
+                            <Link
+                                :href="route('repartidor.reparto')"
+                                class="h-11 px-3 rounded-xl font-bold text-xs bg-[#1E1545] hover:bg-[#2B1F60] text-white transition inline-flex items-center justify-center gap-1.5"
+                            >
+                                <Route class="w-3.5 h-3.5" />
+                                <span>Ir a Reparto</span>
+                            </Link>
+                        </div>
                     </div>
-                </div>
-            </div>
+                </section>
 
-            <!-- ========================================================================= -->
-            <!-- 2. FORMULARIO DE ALTA RÁPIDA                                              -->
-            <!-- ========================================================================= -->
-            <form
-                v-else
-                @submit.prevent="submitCustomer"
-                class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-xs space-y-5"
-            >
-                <div class="space-y-1">
-                    <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                        <i class="fa-solid fa-address-card text-blue-900"></i> Datos del Nuevo Cliente
-                    </h3>
-                    <p class="text-xs text-slate-500">
-                        Solo ingresa el apodo con el que lo identificas. No es necesario solicitar teléfono, correo, contraseña ni domicilio.
-                    </p>
-                </div>
+                <!-- 2. Formulario compacto y enfocado -->
+                <form
+                    v-else
+                    @submit.prevent="submitCustomer"
+                    class="bg-white rounded-2xl p-5 sm:p-6 border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] space-y-5"
+                >
+                    <div class="space-y-1.5">
+                        <label for="nickname" class="block text-xs font-bold uppercase tracking-wider text-[#747181]">
+                            Apodo o referencia <span class="text-[#E82147]">*</span>
+                        </label>
+                        <input
+                            id="nickname"
+                            v-model="form.nickname"
+                            type="text"
+                            required
+                            autofocus
+                            placeholder="Ej. Don Beto, Tienda La Esquina..."
+                            class="w-full h-11 rounded-xl border-[#E9E7F0] bg-[#F8F7FC] focus:bg-white text-sm font-semibold text-[#1E1545] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                        />
+                        <InputError :message="form.errors.nickname" />
+                    </div>
 
-                <!-- Campo obligatorio: Apodo -->
-                <div class="space-y-1.5">
-                    <label for="nickname" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Apodo o Identificador del Cliente <span class="text-rose-500">*</span>
-                    </label>
-                    <input
-                        id="nickname"
-                        v-model="form.nickname"
-                        type="text"
-                        required
-                        autofocus
-                        placeholder="Ej. Don Beto, Doña Mary, Taller El Güero..."
-                        class="w-full rounded-2xl border-slate-300 text-sm sm:text-base font-semibold focus:border-blue-900 focus:ring-blue-900 transition"
-                    />
-                    <InputError :message="form.errors.nickname" class="mt-1" />
-                    <p class="text-[11px] text-slate-400">
-                        Permite apodos repetidos sin mezclar clientes; cada uno recibe su propio código CLI único.
-                    </p>
-                </div>
+                    <div class="space-y-1.5">
+                        <label for="name" class="block text-xs font-bold uppercase tracking-wider text-[#747181]">
+                            Nombre completo <span class="font-normal lowercase text-[#A6A3B2]">(opcional)</span>
+                        </label>
+                        <input
+                            id="name"
+                            v-model="form.name"
+                            type="text"
+                            placeholder="Ej. Alberto Pérez Dzul"
+                            class="w-full h-11 rounded-xl border-[#E9E7F0] bg-[#F8F7FC] focus:bg-white text-sm text-[#1E1545] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                        />
+                        <InputError :message="form.errors.name" />
+                    </div>
 
-                <!-- Campo opcional: Nombre completo -->
-                <div class="space-y-1.5">
-                    <label for="name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Nombre completo <span class="text-slate-400 text-[11px] font-normal lowercase">(opcional)</span>
-                    </label>
-                    <input
-                        id="name"
-                        v-model="form.name"
-                        type="text"
-                        placeholder="Ej. Alberto Pérez Dzul (si te lo proporciona)"
-                        class="w-full rounded-2xl border-slate-300 text-sm focus:border-blue-900 focus:ring-blue-900 transition"
-                    />
-                    <InputError :message="form.errors.name" class="mt-1" />
-                </div>
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-[#747181]">
+                            Zona de reparto <span class="text-[#E82147]">*</span>
+                        </label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button
+                                v-for="zone in availableZones"
+                                :key="zone.id"
+                                type="button"
+                                @click="form.delivery_zone = zone.id"
+                                class="h-11 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 cursor-pointer"
+                                :class="form.delivery_zone === zone.id
+                                    ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-2xs'
+                                    : 'bg-[#F8F7FC] text-[#292638] border-[#E9E7F0] hover:bg-[#EEEAF7]'"
+                            >
+                                <MapPin class="w-3.5 h-3.5" :class="form.delivery_zone === zone.id ? 'text-[#7DD3FC]' : 'text-[#A6A3B2]'" />
+                                <span>{{ zone.label }}</span>
+                            </button>
+                        </div>
+                        <InputError :message="form.errors.delivery_zone" />
+                    </div>
 
-                <!-- Selector de Zona de Reparto -->
-                <div class="space-y-1.5">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                        Zona de reparto <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <button
-                            v-for="zone in availableZones"
-                            :key="zone.id"
-                            type="button"
-                            @click="form.delivery_zone = zone.id"
-                            class="py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer"
-                            :class="form.delivery_zone === zone.id
-                                ? 'bg-blue-900 text-white border-blue-900 shadow-2xs'
-                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'"
+                    <div class="pt-2 flex items-center gap-2.5 border-t border-[#F4F3F8]">
+                        <Link
+                            :href="route('repartidor.customers.index')"
+                            class="h-12 px-4 rounded-xl font-bold text-xs bg-[#F4F3F8] hover:bg-[#E9E7F0] text-[#747181] transition inline-flex items-center justify-center"
                         >
-                            <i class="fa-solid fa-location-dot text-xs" :class="form.delivery_zone === zone.id ? 'text-blue-300' : 'text-slate-400'"></i>
-                            <span>{{ zone.label }}</span>
+                            Cancelar
+                        </Link>
+                        <button
+                            type="submit"
+                            :disabled="form.processing || !form.nickname.trim()"
+                            class="flex-1 h-12 px-5 rounded-xl font-bold text-sm bg-[#1E1545] hover:bg-[#2B1F60] text-white disabled:opacity-50 transition shadow-2xs inline-flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                            <Check class="w-4 h-4" />
+                            <span>{{ form.processing ? 'Guardando...' : 'Guardar cliente' }}</span>
                         </button>
                     </div>
-                    <InputError :message="form.errors.delivery_zone" class="mt-1" />
-                    <p v-if="!form.delivery_zone" class="text-[11px] text-amber-600 mt-1 flex items-center gap-1 font-medium">
-                        <i class="fa-solid fa-circle-info"></i> Selecciona la zona para ubicar al cliente en el listado de reparto.
-                    </p>
-                </div>
+                </form>
 
-                <!-- Modalidad libre para clientes sin cuenta -->
-                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start gap-2.5">
-                    <i class="fa-solid fa-arrows-rotate text-[#0071BA] mt-0.5 shrink-0"></i>
-                    <div>
-                        <span class="font-bold text-slate-800 block">Pedido libre en cada visita</span>
-                        <span>Los clientes sin cuenta no necesitan registrar botellones previos; cuando pidan agua podrás elegir libremente Fijos o Cambios en ese servicio.</span>
-                    </div>
-                </div>
-
-                <!-- Aviso informativo de agilidad -->
-                <div class="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-100 text-xs text-blue-900 space-y-1">
-                    <p class="font-bold flex items-center gap-1.5">
-                        <i class="fa-solid fa-bolt text-blue-700"></i> Guardado inmediato
-                    </p>
-                    <p class="text-slate-600 text-[11px] leading-relaxed">
-                        Puedes registrar al cliente en cualquier momento aunque no tengas ruta iniciada ni pedido pendiente. Al terminar, el sistema te ofrecerá registrar un servicio si el cliente lo requiere.
-                    </p>
-                </div>
-
-                <!-- Botones de Acción -->
-                <div class="pt-2 flex flex-col sm:flex-row items-center gap-2.5">
-                    <button
-                        type="submit"
-                        :disabled="form.processing || !form.nickname.trim()"
-                        class="w-full sm:flex-1 py-3.5 px-4 rounded-2xl font-extrabold text-sm sm:text-base bg-blue-900 text-white hover:bg-blue-800 disabled:opacity-50 active:scale-98 transition shadow-xs inline-flex items-center justify-center gap-2"
-                    >
-                        <i class="fa-solid fa-check"></i>
-                        <span>{{ form.processing ? 'Guardando...' : 'Guardar cliente' }}</span>
-                    </button>
-
-                    <Link
-                        :href="route('repartidor.route.index')"
-                        class="w-full sm:w-auto py-3.5 px-5 rounded-2xl font-bold text-xs sm:text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition text-center"
-                    >
-                        Cancelar
-                    </Link>
-                </div>
-            </form>
-
+            </div>
         </div>
+
+        <RepartidorBottomNav />
     </AuthenticatedLayout>
 </template>
-

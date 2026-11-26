@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\Customer;
 use App\Models\User;
+use App\Services\DebtAndCreditService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class ProfileController extends Controller
     /**
      * Muestra la vista de edición del perfil de usuario o "Mi perfil" de Cliente.
      */
-    public function edit(Request $request): Response
+    public function edit(Request $request, DebtAndCreditService $debtService): Response
     {
         $user = $request->user();
         $isClient = $user && $user->hasRole('Cliente');
@@ -76,6 +77,10 @@ class ProfileController extends Controller
                     'has_address' => true,
                 ] : [
                     'has_address' => false,
+                ],
+                'debt' => [
+                    'pending_bottles' => $debtService->getPendingDebtBottles($customer),
+                    'pending_amount' => $debtService->getPendingDebtAmount($customer),
                 ],
             ];
         }

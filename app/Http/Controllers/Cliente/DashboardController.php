@@ -70,7 +70,7 @@ class DashboardController extends Controller
 
         $pendingReviewOrder = $customer
             ? Order::where('customer_id', $customer->id)
-                ->where('status', '!=', Order::STATUS_CANCELLED)
+                ->where('status', Order::STATUS_DELIVERED)
                 ->whereDoesntHave('review')
                 ->latest('id')
                 ->first()

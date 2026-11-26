@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { confirmAction } from '@/utils/swal';
@@ -216,39 +217,33 @@ const getStopStatusBadge = (status) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                    <h2 class="text-xl font-bold leading-tight text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-route text-blue-900"></i> Mi Ruta de Entrega
-                    </h2>
-                    <p class="text-xs sm:text-sm text-slate-500">
-                        Chofer: <span class="font-semibold text-slate-700">{{ driver.name }}</span>
-                        <template v-if="activeRoute">
-                            • Folio: <span class="font-bold text-blue-900">{{ activeRoute.folio }}</span>
-                        </template>
-                    </p>
-                </div>
-                <div class="flex items-center gap-2 flex-wrap">
+            <AdminPageHeader
+                title="Mi Ruta de Entrega"
+                :subtitle="`Chofer: ${driver.name}${activeRoute ? ` · Folio: ${activeRoute.folio}` : ''}`"
+                icon="fa-solid fa-route"
+                accent="blue"
+                :breadcrumbs="[
+                    { label: 'Reparto', href: route('repartidor.dashboard') },
+                    { label: 'Mi ruta' },
+                ]"
+            >
+                <template #actions>
                     <Link
                         :href="route('repartidor.customers.create')"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-700 text-white hover:bg-emerald-800 shadow-2xs transition"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#26845B] text-white hover:bg-[#1E6B49] shadow-2xs transition"
                     >
-                        <i class="fa-solid fa-user-plus"></i> Agregar cliente
+                        <i class="fa-solid fa-user-plus text-xs"></i>
+                        <span>Agregar cliente</span>
                     </Link>
                     <Link
                         :href="route('repartidor.truck-load.index')"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 shadow-2xs transition"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-[#E7E4ED] text-[#211B35] hover:bg-[#F5F4F8] shadow-2xs transition"
                     >
-                        <i class="fa-solid fa-boxes-stacked"></i> Mi Carga
+                        <i class="fa-solid fa-boxes-stacked text-xs text-[#0071BA]"></i>
+                        <span>Mi Carga</span>
                     </Link>
-                    <Link
-                        :href="route('repartidor.dashboard')"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
-                    >
-                        Panel
-                    </Link>
-                </div>
-            </div>
+                </template>
+            </AdminPageHeader>
         </template>
 
         <div class="py-6 sm:py-8 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">

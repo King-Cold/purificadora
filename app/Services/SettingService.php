@@ -17,6 +17,8 @@ class SettingService
     public const DEFAULT_EXCHANGE_BOTTLES_TARGET = 40;
 
     public const KEY_DELIVERY_ZONES = 'delivery_zones';
+    public const KEY_AUTO_CONFIRM_ORDERS = 'auto_confirm_orders';
+    public const KEY_REQUIRE_CONFIRMED_FOR_ROUTE = 'require_confirmed_for_route';
     public const BASE_ZONE_KEYS = ['north', 'south', 'east', 'west'];
 
     public const DEFAULT_DELIVERY_ZONES = [
@@ -26,12 +28,56 @@ class SettingService
         ['key' => 'west', 'name' => 'Oeste', 'color' => '#D99A27', 'is_active' => true],
     ];
 
+    /** @var array<string, mixed> */
+    protected array $settingCache = [];
+    protected ?int $observedSettingsEpoch = null;
+    protected ?BottlePresentation $twentyLitersCache = null;
+    protected ?int $observedPresentationEpoch = null;
+    /** @var array<int, array{key: string, name: string, color: string, is_active: bool, is_base: bool}>|null */
+    protected ?array $zonesCache = null;
+
+    protected function syncCacheEpochs(): void
+    {
+        $settingsEpoch = AppSetting::mutationEpoch();
+        if ($this->observedSettingsEpoch !== $settingsEpoch) {
+            $this->settingCache = [];
+            $this->zonesCache = null;
+            $this->observedSettingsEpoch = $settingsEpoch;
+        }
+
+        $presEpoch = BottlePresentation::mutationEpoch();
+        if ($this->observedPresentationEpoch !== $presEpoch) {
+            $this->twentyLitersCache = null;
+            $this->observedPresentationEpoch = $presEpoch;
+        }
+    }
+
+    protected function getCachedSetting(string $key, mixed $default = null): mixed
+    {
+        $this->syncCacheEpochs();
+        if (!array_key_exists($key, $this->settingCache)) {
+            $this->settingCache[$key] = AppSetting::get($key, $default);
+        }
+
+        return $this->settingCache[$key];
+    }
+
+    protected function getTwentyLitersPresentation(): BottlePresentation
+    {
+        $this->syncCacheEpochs();
+        if ($this->twentyLitersCache === null) {
+            $this->twentyLitersCache = BottlePresentation::getTwentyLiters();
+        }
+
+        return $this->twentyLitersCache;
+    }
+
     /**
      * Obtiene la meta operativa de botellones de cambio de 20L.
      */
     public function getExchangeBottlesTarget(): int
     {
-        $val = AppSetting::get(self::KEY_EXCHANGE_BOTTLES_TARGET, (string) self::DEFAULT_EXCHANGE_BOTTLES_TARGET);
+        $val = $this->getCachedSetting(self::KEY_EXCHANGE_BOTTLES_TARGET, (string) self::DEFAULT_EXCHANGE_BOTTLES_TARGET);
         return max(0, (int) $val);
     }
 
@@ -42,8 +88,8 @@ class SettingService
     {
         return [
             'target' => $this->getExchangeBottlesTarget(),
-            'updated_by' => AppSetting::get(self::KEY_EXCHANGE_BOTTLES_TARGET_UPDATED_BY),
-            'updated_at' => AppSetting::get(self::KEY_EXCHANGE_BOTTLES_TARGET_UPDATED_AT),
+            'updated_by' => $this->getCachedSetting(self::KEY_EXCHANGE_BOTTLES_TARGET_UPDATED_BY),
+            'updated_at' => $this->getCachedSetting(self::KEY_EXCHANGE_BOTTLES_TARGET_UPDATED_AT),
         ];
     }
 
@@ -78,7 +124,7 @@ class SettingService
      */
     public function getMaxPendingPaymentBottles(): int
     {
-        $val = AppSetting::get(self::KEY_MAX_PENDING_PAYMENT_BOTTLES, (string) self::DEFAULT_MAX_PENDING_PAYMENT_BOTTLES);
+        $val = $this->getCachedSetting(self::KEY_MAX_PENDING_PAYMENT_BOTTLES, (string) self::DEFAULT_MAX_PENDING_PAYMENT_BOTTLES);
         return max(0, (int) $val);
     }
 
@@ -96,7 +142,7 @@ class SettingService
 
     public function get(string $key, mixed $default = null): mixed
     {
-        return AppSetting::get($key, $default);
+        return $this->getCachedSetting($key, $default);
     }
 
     public function set(string $key, mixed $value, ?string $description = null): void
@@ -104,12 +150,36 @@ class SettingService
         AppSetting::set($key, $value, $description);
     }
 
+    public function shouldAutoConfirmOrders(): bool
+    {
+        return true;
+    }
+
+    public function requiresConfirmedOrderForRoute(): bool
+    {
+        return false;
+    }
+
+    public function setOrderWorkflowSettings(bool $autoConfirm, bool $requireConfirmedForRoute): void
+    {
+        AppSetting::set(
+            self::KEY_AUTO_CONFIRM_ORDERS,
+            $autoConfirm ? '1' : '0',
+            'Auto-confirma los pedidos creados dentro de horario comercial.'
+        );
+        AppSetting::set(
+            self::KEY_REQUIRE_CONFIRMED_FOR_ROUTE,
+            $requireConfirmedForRoute ? '1' : '0',
+            'Exige confirmación administrativa antes de atender un pedido en ruta.'
+        );
+    }
+
     /**
      * Obtiene el precio vigente de llenado en planta para botellón de 20L.
      */
     public function getCurrentStorePrice(): float
     {
-        $pres = BottlePresentation::getTwentyLiters();
+        $pres = $this->getTwentyLitersPresentation();
         return (float) ($pres->store_price ?? 10.00);
     }
 
@@ -118,7 +188,7 @@ class SettingService
      */
     public function getCurrentRefillPrice(): float
     {
-        $pres = BottlePresentation::getTwentyLiters();
+        $pres = $this->getTwentyLitersPresentation();
         return (float) ($pres->refill_price ?? 15.00);
     }
 
@@ -129,7 +199,14 @@ class SettingService
      */
     public function getDeliveryZones(bool $onlyActive = false): array
     {
-        $raw = AppSetting::get(self::KEY_DELIVERY_ZONES);
+        $this->syncCacheEpochs();
+        if ($this->zonesCache !== null) {
+            return $onlyActive
+                ? array_values(array_filter($this->zonesCache, fn ($z) => $z['is_active']))
+                : $this->zonesCache;
+        }
+
+        $raw = $this->getCachedSetting(self::KEY_DELIVERY_ZONES);
         $decoded = is_string($raw) ? json_decode($raw, true) : (is_array($raw) ? $raw : null);
 
         $defaultsByKey = collect(self::DEFAULT_DELIVERY_ZONES)->keyBy('key');
@@ -176,6 +253,8 @@ class SettingService
                 $seenKeys[$base['key']] = true;
             }
         }
+
+        $this->zonesCache = $zones;
 
         if ($onlyActive) {
             return array_values(array_filter($zones, fn ($z) => $z['is_active']));

@@ -122,12 +122,12 @@ class OrderPolicy
             return in_array($order->status, [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_ROUTE], true);
         }
 
-        // Si el usuario es Cliente: no puede cancelar si fue confirmado por administración, pero sí en pendiente o en ruta antes de atención física
+        // Si el usuario es Cliente: puede cancelar su pedido antes de que inicie atención física o custodia
         if ($user->hasRole('Cliente')) {
             $customer = $user->customer;
             $isOwner = $customer && (int) $order->customer_id === (int) $customer->id;
 
-            return $isOwner && in_array($order->status, [Order::STATUS_PENDING, Order::STATUS_IN_ROUTE], true);
+            return $isOwner && in_array($order->status, [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_ROUTE], true);
         }
 
         return false;

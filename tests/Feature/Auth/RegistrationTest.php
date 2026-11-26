@@ -36,8 +36,8 @@ class RegistrationTest extends TestCase
             'email' => 'garrafones@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-            'fixed_bottles_count' => 3,
-            'exchange_bottles_count' => 5,
+            'bottle_type' => 'fixed',
+            'bottles_count' => 3,
         ]);
 
         $this->assertAuthenticated();
@@ -47,8 +47,9 @@ class RegistrationTest extends TestCase
         $this->assertNotNull($user);
         $this->assertNotNull($user->customer);
         $this->assertEquals(3, $user->customer->fixed_bottles_count);
-        $this->assertEquals(5, $user->customer->exchange_bottles_count);
-        $this->assertEquals(8, $user->customer->total_bottles);
+        $this->assertEquals(0, $user->customer->exchange_bottles_count);
+        $this->assertEquals(3, $user->customer->total_bottles);
+        $this->assertEquals('fixed', $user->customer->bottle_type);
     }
 }
 

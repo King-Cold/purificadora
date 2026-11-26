@@ -63,7 +63,9 @@ class OrderService
             // B. Copia histórica inmutable del domicilio y contacto
             $addressSnapshot = $this->buildAddressSnapshot($customer, $address);
 
-            // C. Registro de la cabecera del pedido (siempre inicia en estado 'pending')
+            // C. Todos los pedidos se autorizan automáticamente al registrarse (sin aprobación previa de Admin)
+            $initialStatus = Order::STATUS_CONFIRMED;
+
             $order = Order::create([
                 'folio' => $folio,
                 'customer_id' => $customer->id,
@@ -82,7 +84,7 @@ class OrderService
                 'delivery_reference' => $addressSnapshot['delivery_reference'],
                 'delivery_zone' => $addressSnapshot['delivery_zone'],
                 'address_snapshot' => $addressSnapshot,
-                'status' => Order::STATUS_PENDING,
+                'status' => $initialStatus,
                 'notes' => !empty($data['notes']) ? trim((string) $data['notes']) : null,
             ]);
 
@@ -107,9 +109,9 @@ class OrderService
             OrderStatusHistory::create([
                 'order_id' => $order->id,
                 'previous_status' => null,
-                'new_status' => Order::STATUS_PENDING,
+                'new_status' => $initialStatus,
                 'user_id' => $creator->id,
-                'reason' => 'Creación del pedido',
+                'reason' => 'Pedido autorizado automáticamente al registrarse',
                 'created_at' => now(),
             ]);
 
@@ -216,11 +218,7 @@ class OrderService
 
             // Validar pertenencia y estado si quien cancela es Cliente
             if ($user->hasRole('Cliente')) {
-                if ($lockedOrder->status === Order::STATUS_CONFIRMED) {
-                    throw new OrderBusinessRuleException('El cliente no puede cancelar pedidos que ya han sido confirmados por administración.', 'status', 403);
-                }
-
-                if (!in_array($lockedOrder->status, [Order::STATUS_PENDING, Order::STATUS_IN_ROUTE], true)) {
+                if (!in_array($lockedOrder->status, [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_ROUTE], true)) {
                     throw new OrderBusinessRuleException("No se puede cancelar un pedido en estado '{$lockedOrder->status}'.", 'status', 403);
                 }
             }

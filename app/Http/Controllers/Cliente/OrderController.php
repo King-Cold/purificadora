@@ -317,7 +317,7 @@ class OrderController extends Controller
                 'operational_progress' => $order->getOperationalProgress(),
                 'charges' => $charges,
                 'payments' => $payments,
-                'can_review' => !$order->isCancelled() && is_null($order->review),
+                'can_review' => $order->status === Order::STATUS_DELIVERED && is_null($order->review),
                 'review' => $order->review ? [
                     'id' => $order->review->id,
                     'rating' => (int) $order->review->rating,

@@ -1,14 +1,28 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch, onUnmounted } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
+import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3';
 import { alertWarning } from '@/utils/swal';
+import {
+    AlertTriangle,
+    Check,
+    CheckCircle2,
+    ChevronDown,
+    ChevronRight,
+    HandCoins,
+    Minus,
+    Plus,
+    Search,
+    X,
+} from 'lucide-vue-next';
 
 const props = defineProps({
     customersWithDebt: {
-        type: Array,
-        default: () => [],
+        type: [Object, Array],
+        default: () => ({ data: [], total: 0, links: [] }),
     },
     selectedCustomer: {
         type: Object,
@@ -20,40 +34,72 @@ const props = defineProps({
     },
 });
 
+const customerRows = computed(() =>
+    Array.isArray(props.customersWithDebt) ? props.customersWithDebt : (props.customersWithDebt?.data || [])
+);
+const totalDebtors = computed(() =>
+    Array.isArray(props.customersWithDebt) ? props.customersWithDebt.length : (props.customersWithDebt?.total ?? customerRows.value.length)
+);
+
 const page = usePage();
 const formError = computed(() => page.props.errors?.debt || null);
 
-// Búsqueda
+// Búsqueda con debounce en vivo + envío inmediato
 const searchQuery = ref(props.searchTerm || '');
-const onSearchSubmit = () => {
+let searchDebounceTimer = null;
+
+const runDebtSearch = (value) => {
     router.get(
         route('repartidor.debt.index'),
-        { q: searchQuery.value },
-        { preserveState: true, preserveScroll: true }
+        { q: value?.trim() || undefined },
+        { preserveState: true, preserveScroll: true, replace: true }
     );
 };
 
-// Cliente seleccionado
+watch(searchQuery, (newVal) => {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+        if ((newVal || '').trim() !== (props.searchTerm || '').trim()) {
+            runDebtSearch(newVal);
+        }
+    }, 300);
+});
+
+const onSearchSubmit = () => {
+    clearTimeout(searchDebounceTimer);
+    runDebtSearch(searchQuery.value);
+};
+
+const clearSearch = () => {
+    clearTimeout(searchDebounceTimer);
+    searchQuery.value = '';
+    runDebtSearch('');
+};
+
+onUnmounted(() => {
+    clearTimeout(searchDebounceTimer);
+});
+
+// Cliente seleccionado y controles compactos
 const activeCustomer = ref(props.selectedCustomer || null);
-
-const selectCustomer = (cust) => {
-    activeCustomer.value = cust;
-    bottlesToSettle.value = Math.min(1, cust.pending_bottles || 1);
-    cashTendered.value = calculateAmountFor(bottlesToSettle.value);
-};
-
-const clearCustomer = () => {
-    activeCustomer.value = null;
-    bottlesToSettle.value = 1;
-    cashTendered.value = 0;
-};
-
-// Cálculo de liquidación por botellones completos a precios históricos
+const showBreakdown = ref(false);
+const showNoteInput = ref(false);
 const bottlesToSettle = ref(1);
 const cashTendered = ref(0);
 
+function roundTwo(num) {
+    return Math.round((num + Number.EPSILON) * 100) / 100;
+}
+
+const formatMoney = (val) => {
+    return Number(val || 0).toLocaleString('es-MX', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+};
+
 const calculateAmountFor = (bottles) => {
-    if (!activeCustomer.value || !activeCustomer.value.charges) return bottles * 15;
+    if (!activeCustomer.value || !activeCustomer.value.charges) return roundTwo(bottles * 15);
     let needed = bottles;
     let sum = 0;
     for (const c of activeCustomer.value.charges) {
@@ -63,12 +109,48 @@ const calculateAmountFor = (bottles) => {
         sum += take * (c.unit_price || 15);
         needed -= take;
     }
-    return sum;
+    return roundTwo(sum);
 };
 
-const exactAmountToLiquidate = computed(() => {
-    return calculateAmountFor(bottlesToSettle.value);
+const selectCustomer = (cust) => {
+    activeCustomer.value = cust;
+    showBreakdown.value = false;
+    showNoteInput.value = false;
+    settleForm.notes = '';
+    bottlesToSettle.value = Math.min(1, cust.pending_bottles || 1);
+    cashTendered.value = calculateAmountFor(bottlesToSettle.value);
+};
+
+const clearCustomer = () => {
+    activeCustomer.value = null;
+    showBreakdown.value = false;
+    showNoteInput.value = false;
+    bottlesToSettle.value = 1;
+    cashTendered.value = 0;
+};
+
+if (props.selectedCustomer && props.selectedCustomer.pending_bottles > 0) {
+    bottlesToSettle.value = Math.min(1, props.selectedCustomer.pending_bottles || 1);
+    cashTendered.value = calculateAmountFor(bottlesToSettle.value);
+}
+
+watch(bottlesToSettle, (val) => {
+    if (!activeCustomer.value) return;
+    const max = Math.max(1, Number(activeCustomer.value.pending_bottles || 1));
+    const clamped = Math.max(1, Math.min(max, Number(val || 1)));
+    if (clamped !== val) {
+        bottlesToSettle.value = clamped;
+    }
+    cashTendered.value = calculateAmountFor(clamped);
 });
+
+const stepBottles = (delta) => {
+    if (!activeCustomer.value) return;
+    const max = Math.max(1, Number(activeCustomer.value.pending_bottles || 1));
+    bottlesToSettle.value = Math.max(1, Math.min(max, Number(bottlesToSettle.value || 1) + delta));
+};
+
+const exactAmountToLiquidate = computed(() => calculateAmountFor(bottlesToSettle.value));
 
 const changeReturned = computed(() => {
     const tendered = Number(cashTendered.value || 0);
@@ -79,11 +161,11 @@ const isInsufficientCash = computed(() => {
     return Number(cashTendered.value || 0) < exactAmountToLiquidate.value;
 });
 
-function roundTwo(num) {
-    return Math.round((num + Number.EPSILON) * 100) / 100;
-}
+const quickBillAmounts = computed(() => {
+    const exact = exactAmountToLiquidate.value;
+    return [50, 100, 200, 500].filter((bill) => bill > exact);
+});
 
-// Formulario de Liquidación
 const settleForm = useForm({
     bottles_count: 1,
     cash_tendered: 0,
@@ -93,7 +175,7 @@ const settleForm = useForm({
 const submitSettle = () => {
     if (!activeCustomer.value) return;
     if (isInsufficientCash.value) {
-        alertWarning(`El efectivo recibido ($${cashTendered.value}) es insuficiente para cubrir los $${exactAmountToLiquidate.value} requeridos.`);
+        alertWarning(`El efectivo recibido ($${formatMoney(cashTendered.value)}) es insuficiente para cubrir los $${formatMoney(exactAmountToLiquidate.value)} requeridos.`);
         return;
     }
 
@@ -113,250 +195,383 @@ const submitSettle = () => {
     <Head title="Cobros" />
 
     <AuthenticatedLayout>
-        <div class="max-w-2xl mx-auto px-4 sm:px-6 space-y-5 pb-24 md:pb-16 pt-4">
+        <template #header>
+            <AdminPageHeader
+                title="Cobros Pendientes"
+                subtitle="Liquida botellones adeudados con sus precios históricos sin generar otro pedido."
+                icon="fa-solid fa-hand-holding-dollar"
+                accent="amber"
+                compact-mobile
+                :breadcrumbs="[
+                    { label: 'Reparto', href: route('repartidor.dashboard') },
+                    { label: 'Cobros' },
+                ]"
+            >
+                <template #actions>
+                    <Link
+                        :href="route('repartidor.reparto')"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#4B475C] hover:text-[#1E1545] bg-[#F8F7FC] hover:bg-[#F4F3F8] border border-[#E7E4ED] transition"
+                    >
+                        <i class="fa-solid fa-arrow-left text-xs"></i>
+                        <span>Reparto</span>
+                    </Link>
+                </template>
+            </AdminPageHeader>
+        </template>
 
-            <!-- ========================================================================= -->
-            <!-- 1. ENCABEZADO Y REGRESO                                                    -->
-            <!-- ========================================================================= -->
-            <div class="flex items-center justify-between gap-3">
-                <Link
-                    :href="route('repartidor.dashboard')"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 shadow-2xs hover:bg-slate-50 active:scale-95 transition min-h-[44px]"
+        <div class="bg-[#F4F3F8] min-h-full py-5 sm:py-6 pb-24 md:pb-16">
+            <div class="max-w-xl mx-auto px-3.5 sm:px-6 space-y-4">
+
+                <!-- Alerta de error -->
+                <div
+                    v-if="formError"
+                    role="alert"
+                    class="p-3.5 rounded-2xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold flex items-center gap-2.5"
                 >
-                    <i class="fa-solid fa-arrow-left"></i> Panel Principal
-                </Link>
-
-                <div class="text-right">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Cobranza Independiente</span>
-                    <span class="text-xs font-black text-blue-900">Cobrar Pendientes de Pago</span>
+                    <AlertTriangle class="w-4 h-4 shrink-0" />
+                    <span>{{ formError }}</span>
                 </div>
-            </div>
 
-            <div v-if="formError" class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold flex items-center gap-2">
-                <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base"></i>
-                <span>{{ formError }}</span>
-            </div>
-
-            <!-- Título de sección -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-2">
-                <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-hand-holding-dollar text-emerald-600"></i> Cobro de Saldos Anteriores
-                </h2>
-                <p class="text-xs text-slate-500 leading-relaxed">
-                    Liquida botellones completos adeudados utilizando sus precios históricos, sin crear otro pedido ni forzar una entrega nueva.
-                </p>
-            </div>
-
-            <!-- ========================================================================= -->
-            <!-- 2. BÚSQUEDA O SELECCIÓN DE CLIENTE                                        -->
-            <!-- ========================================================================= -->
-            <div v-if="!activeCustomer" class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
-                <form @submit.prevent="onSearchSubmit" class="space-y-2">
-                    <label class="block text-xs font-black text-slate-700">
-                        Buscar cliente con saldo pendiente:
-                    </label>
-                    <div class="flex gap-2">
-                        <input
-                            v-model="searchQuery"
-                            type="text"
-                            placeholder="Buscar por apodo o nombre..."
-                            class="flex-1 text-sm py-2.5 px-3 rounded-xl border border-slate-200 bg-white"
-                        />
+                <!-- ============================================================= -->
+                <!-- VISTA 1: LISTA COMPACTA DE CLIENTES CON ADEUDO                -->
+                <!-- ============================================================= -->
+                <section
+                    v-if="!activeCustomer"
+                    class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-4 sm:p-5 space-y-4"
+                >
+                    <!-- Buscador minimalista -->
+                    <form @submit.prevent="onSearchSubmit" class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <Search class="w-4 h-4 text-[#A6A3B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                v-model="searchQuery"
+                                type="text"
+                                placeholder="Buscar por apodo o nombre..."
+                                class="w-full h-11 pl-10 pr-9 text-sm rounded-xl border-[#E9E7F0] bg-[#F8F7FC] focus:bg-white text-[#1E1545] placeholder:text-[#A6A3B2] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                            />
+                            <button
+                                v-if="searchQuery"
+                                type="button"
+                                @click="clearSearch"
+                                aria-label="Limpiar búsqueda"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A6A3B2] hover:text-[#1E1545] p-1 cursor-pointer"
+                            >
+                                <X class="w-4 h-4" />
+                            </button>
+                        </div>
                         <button
                             type="submit"
-                            class="px-4 py-2.5 rounded-xl text-xs font-black bg-blue-900 hover:bg-blue-800 text-white transition min-h-[44px]"
+                            class="hidden sm:inline-flex h-11 px-4 rounded-xl text-xs font-bold bg-[#1E1545] hover:bg-[#2B1F60] text-white transition shrink-0 cursor-pointer items-center"
                         >
                             Buscar
                         </button>
-                    </div>
-                </form>
+                    </form>
 
-                <!-- Listado de clientes con adeudo -->
-                <div class="space-y-2 pt-2">
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                        Clientes con botellones pendientes ({{ customersWithDebt.length }} encontrados):
-                    </span>
-
-                    <div v-if="customersWithDebt.length === 0" class="p-6 text-center text-xs text-slate-400 border border-dashed rounded-xl space-y-1">
-                        <i class="fa-solid fa-circle-check text-2xl text-emerald-400"></i>
-                        <p class="font-bold text-slate-700">No hay clientes con saldos pendientes</p>
-                        <p>Todos los clientes están al día con sus pagos.</p>
+                    <!-- Contador discreto -->
+                    <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#747181]">
+                        <span>Clientes con saldo</span>
+                        <span class="tabular-nums">{{ totalDebtors }}</span>
                     </div>
 
-                    <div v-else class="divide-y divide-slate-100 border border-slate-100 rounded-xl max-h-80 overflow-y-auto">
-                        <div
-                            v-for="c in customersWithDebt"
-                            :key="c.id"
-                            @click="selectCustomer(c)"
-                            class="p-3.5 flex items-center justify-between gap-3 hover:bg-emerald-50/40 cursor-pointer transition text-xs"
-                        >
-                            <div class="space-y-0.5 min-w-0">
-                                <span class="font-black text-slate-900 block text-sm truncate">
-                                    {{ c.nickname ? `"${c.nickname}"` : (c.name || 'Cliente sin nombre') }}
-                                </span>
-                                <span v-if="c.name" class="text-[11px] text-slate-500 block truncate">
-                                    {{ c.name }}
-                                </span>
-                            </div>
-
-                            <div class="text-right shrink-0">
-                                <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-black text-xs block">
-                                    {{ c.pending_bottles }} garrafón(es)
-                                </span>
-                                <span class="text-[11px] font-bold text-slate-500 mt-0.5 block">
-                                    Saldo: ${{ c.pending_amount }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ========================================================================= -->
-            <!-- 3. LIQUIDACIÓN DEL CLIENTE SELECCIONADO                                    -->
-            <!-- ========================================================================= -->
-            <div v-else class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-5">
-                <!-- Tarjeta del cliente -->
-                <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <span class="text-base font-black text-emerald-950 block truncate">{{ activeCustomer.nickname }}</span>
-                        <span v-if="activeCustomer.name" class="text-slate-600 text-[11px] block truncate">{{ activeCustomer.name }}</span>
-                        <span class="text-[11px] font-extrabold text-rose-700 block mt-0.5">
-                            Total adeudado: {{ activeCustomer.pending_bottles }} garrafón(es) (${{ activeCustomer.pending_amount }})
-                        </span>
-                    </div>
-                    <button
-                        @click="clearCustomer"
-                        type="button"
-                        class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 shrink-0 min-h-[44px]"
+                    <!-- Estado vacío -->
+                    <div
+                        v-if="customerRows.length === 0"
+                        class="py-10 px-4 text-center rounded-2xl bg-[#F8F7FC] border border-dashed border-[#E9E7F0] space-y-1.5"
                     >
-                        Cambiar
-                    </button>
-                </div>
-
-                <!-- Detalle de cargos históricos -->
-                <div class="space-y-2">
-                    <span class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block">
-                        Desglose de cargos pendientes (orden de antigüedad):
-                    </span>
-                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 divide-y divide-slate-200/60 text-xs">
-                        <div
-                            v-for="ch in activeCustomer.charges"
-                            :key="ch.id"
-                            class="py-2 first:pt-0 last:pb-0 flex items-center justify-between"
-                        >
-                            <div>
-                                <span class="font-bold text-slate-800">{{ ch.order_folio }}</span>
-                                <span class="text-[11px] text-slate-400 block">{{ ch.date }}</span>
-                            </div>
-                            <div class="text-right">
-                                <span class="font-bold text-slate-900">{{ ch.unpaid_units }} garrafón(es) a ${{ ch.unit_price }}</span>
-                                <span class="text-[11px] text-slate-500 block">Saldo: ${{ ch.remaining_amount }}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Formulario de Cobro -->
-                <form @submit.prevent="submitSettle" class="space-y-4 text-xs">
-                    <!-- Selector de garrafones completos a liquidar -->
-                    <div>
-                        <label class="block font-black text-slate-700 mb-1">
-                            Garrafones completos a liquidar:
-                        </label>
-                        <div class="flex items-center gap-3">
-                            <input
-                                v-model.number="bottlesToSettle"
-                                type="number"
-                                min="1"
-                                :max="activeCustomer.pending_bottles"
-                                required
-                                class="w-24 text-base font-black py-2 px-3 rounded-xl border border-slate-300 text-center"
-                            />
-                            <span class="text-slate-500 text-xs">
-                                de {{ activeCustomer.pending_bottles }} pendiente(s)
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Importe exacto calculado -->
-                    <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200/70 space-y-1">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-blue-900">Importe exacto a liquidar:</span>
-                            <span class="text-lg font-black text-blue-950">${{ exactAmountToLiquidate }}</span>
-                        </div>
-                        <p class="text-[11px] text-blue-700">
-                            Calculado con los precios históricos de cada garrafón adeudado.
+                        <CheckCircle2 class="w-8 h-8 text-[#26845B] mx-auto" />
+                        <p class="text-sm font-bold text-[#1E1545]">Sin cobros pendientes</p>
+                        <p class="text-xs text-[#747181]">
+                            {{ searchQuery ? 'No hay coincidencias con tu búsqueda.' : 'Todos tus clientes están al corriente.' }}
                         </p>
                     </div>
 
-                    <!-- Efectivo recibido y cambio -->
-                    <div class="space-y-3 pt-1">
-                        <div>
-                            <label class="block font-black text-slate-700 mb-1">
-                                Efectivo recibido del cliente ($):
-                            </label>
-                            <input
-                                v-model.number="cashTendered"
-                                type="number"
-                                min="0"
-                                step="any"
-                                required
-                                class="w-full text-lg font-black py-2.5 px-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
-                            />
-                        </div>
-
-                        <!-- Cambio devuelto en vivo -->
-                        <div
-                            class="p-3.5 rounded-xl border text-xs flex items-center justify-between"
-                            :class="isInsufficientCash 
-                                ? 'bg-rose-50 border-rose-200 text-rose-900' 
-                                : 'bg-emerald-50 border-emerald-200 text-emerald-900'"
-                        >
-                            <span class="font-bold flex items-center gap-1.5">
-                                <i :class="isInsufficientCash ? 'fa-solid fa-circle-exclamation text-rose-600' : 'fa-solid fa-coins text-emerald-600'"></i>
-                                {{ isInsufficientCash ? 'Efectivo insuficiente' : 'Cambio a devolver al cliente:' }}
-                            </span>
-                            <span class="text-base font-black">
-                                ${{ isInsufficientCash ? 0 : changeReturned }}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">Notas / Referencia (opcional):</label>
-                        <input
-                            v-model="settleForm.notes"
-                            type="text"
-                            placeholder="Ej. Cobro de saldo en domicilio"
-                            class="w-full text-xs py-2 px-3 rounded-xl border border-slate-300"
-                        />
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <!-- Lista táctil minimalista -->
+                    <div v-else class="divide-y divide-[#F4F3F8] -mx-1">
                         <button
-                            @click="clearCustomer"
+                            v-for="c in customerRows"
+                            :key="c.id"
                             type="button"
-                            class="px-4 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-100 min-h-[44px]"
+                            @click="selectCustomer(c)"
+                            class="w-full text-left px-3 py-3.5 rounded-xl hover:bg-[#F8F7FC] active:bg-[#F4F3F8] transition flex items-center justify-between gap-3 cursor-pointer group"
                         >
-                            Cancelar
-                        </button>
-                        <button
-                            type="submit"
-                            :disabled="settleForm.processing || isInsufficientCash"
-                            class="px-6 py-2.5 rounded-xl font-black bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95 transition disabled:opacity-50 shadow-2xs min-h-[44px] inline-flex items-center gap-1.5"
-                        >
-                            <i class="fa-solid fa-check"></i>
-                            {{ settleForm.processing ? 'Procesando...' : 'Confirmar Cobro' }}
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span
+                                    class="h-2.5 w-2.5 rounded-full shrink-0"
+                                    :class="c.traffic_light?.color === 'red' ? 'bg-[#E82147]' : 'bg-[#D99A27]'"
+                                    :title="c.traffic_light?.label || 'Con adeudo'"
+                                ></span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-bold text-[#1E1545] truncate">
+                                        {{ c.nickname ? `"${c.nickname}"` : (c.name || 'Cliente') }}
+                                    </p>
+                                    <p v-if="c.name && c.nickname" class="text-xs text-[#747181] truncate">
+                                        {{ c.name }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2.5 shrink-0">
+                                <div class="text-right tabular-nums">
+                                    <p class="text-sm font-extrabold text-[#1E1545]">${{ formatMoney(c.pending_amount) }}</p>
+                                    <p class="text-[11px] font-semibold text-[#747181]">
+                                        {{ c.pending_bottles }} {{ c.pending_bottles === 1 ? 'botellón' : 'botellones' }}
+                                    </p>
+                                </div>
+                                <ChevronRight class="w-4 h-4 text-[#C8C2D6] group-hover:text-[#1E1545] transition" />
+                            </div>
                         </button>
                     </div>
-                </form>
-            </div>
 
+                    <PaginationBar
+                        v-if="!Array.isArray(customersWithDebt)"
+                        :paginator="customersWithDebt"
+                        item-label="clientes"
+                    />
+                </section>
+
+                <!-- ============================================================= -->
+                <!-- VISTA 2: LIQUIDACIÓN ENFOCADA DEL CLIENTE                     -->
+                <!-- ============================================================= -->
+                <div v-else class="space-y-3.5">
+                    <!-- Ficha compacta del cliente -->
+                    <section class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-4 sm:p-5 space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#747181] block">
+                                    Cliente seleccionado
+                                </span>
+                                <h2 class="text-lg font-extrabold text-[#1E1545] truncate mt-0.5">
+                                    {{ activeCustomer.nickname || activeCustomer.name || activeCustomer.code }}
+                                </h2>
+                                <p v-if="activeCustomer.name && activeCustomer.nickname" class="text-xs text-[#747181] truncate">
+                                    {{ activeCustomer.name }}
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                @click="clearCustomer"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#747181] hover:text-[#1E1545] bg-[#F4F3F8] hover:bg-[#E9E7F0] transition shrink-0 cursor-pointer"
+                            >
+                                Cambiar
+                            </button>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2.5 border-t border-[#F4F3F8] text-xs">
+                            <span class="font-semibold text-[#747181]">
+                                Saldo pendiente ({{ activeCustomer.pending_bottles }} u.)
+                            </span>
+                            <span class="text-base font-black text-[#E82147] tabular-nums">
+                                ${{ formatMoney(activeCustomer.pending_amount) }}
+                            </span>
+                        </div>
+
+                        <!-- Desglose discreto colapsable -->
+                        <div v-if="activeCustomer.charges?.length" class="pt-1">
+                            <button
+                                type="button"
+                                @click="showBreakdown = !showBreakdown"
+                                class="w-full flex items-center justify-between text-[11px] font-bold text-[#0071BA] hover:text-[#1E1545] py-1 cursor-pointer"
+                            >
+                                <span>
+                                    {{ activeCustomer.charges.length }} pedido(s) en detalle
+                                </span>
+                                <ChevronDown
+                                    class="w-3.5 h-3.5 transition-transform"
+                                    :class="{ 'rotate-180': showBreakdown }"
+                                />
+                            </button>
+
+                            <div
+                                v-if="showBreakdown"
+                                class="mt-2 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] p-3 divide-y divide-[#E9E7F0] text-xs"
+                            >
+                                <div
+                                    v-for="ch in activeCustomer.charges"
+                                    :key="ch.id"
+                                    class="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2"
+                                >
+                                    <div>
+                                        <span class="font-bold font-mono text-[#1E1545]">{{ ch.order_folio }}</span>
+                                        <span class="text-[11px] text-[#747181] block">{{ ch.date }}</span>
+                                    </div>
+                                    <div class="text-right tabular-nums">
+                                        <span class="font-bold text-[#1E1545]">{{ ch.unpaid_units }} u. × ${{ formatMoney(ch.unit_price) }}</span>
+                                        <span class="text-[11px] text-[#747181] block">Saldo ${{ formatMoney(ch.remaining_amount) }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Formulario minimalista de cobro -->
+                    <form
+                        @submit.prevent="submitSettle"
+                        class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-4 sm:p-5 space-y-5"
+                    >
+                        <!-- Paso 1: Cantidad de botellones -->
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-[#747181]">
+                                    Botellones a cobrar
+                                </span>
+                                <button
+                                    v-if="activeCustomer.pending_bottles > 1 && bottlesToSettle !== activeCustomer.pending_bottles"
+                                    type="button"
+                                    @click="bottlesToSettle = activeCustomer.pending_bottles"
+                                    class="text-xs font-bold text-[#0071BA] hover:underline cursor-pointer"
+                                >
+                                    Cobrar todos ({{ activeCustomer.pending_bottles }})
+                                </button>
+                            </div>
+
+                            <div class="flex items-center justify-center gap-4 py-1">
+                                <button
+                                    type="button"
+                                    @click="stepBottles(-1)"
+                                    :disabled="bottlesToSettle <= 1"
+                                    aria-label="Restar botellón"
+                                    class="h-12 w-12 rounded-2xl border border-[#E9E7F0] bg-[#F8F7FC] hover:bg-[#EEEAF7] text-[#1E1545] flex items-center justify-center disabled:opacity-40 transition cursor-pointer"
+                                >
+                                    <Minus class="w-4 h-4" />
+                                </button>
+
+                                <div class="text-center min-w-[76px]">
+                                    <span class="text-3xl font-black text-[#1E1545] tabular-nums block leading-none">
+                                        {{ bottlesToSettle }}
+                                    </span>
+                                    <span class="text-[11px] font-medium text-[#747181]">
+                                        de {{ activeCustomer.pending_bottles }}
+                                    </span>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    @click="stepBottles(1)"
+                                    :disabled="bottlesToSettle >= activeCustomer.pending_bottles"
+                                    aria-label="Sumar botellón"
+                                    class="h-12 w-12 rounded-2xl border border-[#E9E7F0] bg-[#F8F7FC] hover:bg-[#EEEAF7] text-[#1E1545] flex items-center justify-center disabled:opacity-40 transition cursor-pointer"
+                                >
+                                    <Plus class="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Paso 2: Total + Efectivo -->
+                        <div class="pt-4 border-t border-[#F4F3F8] space-y-3.5">
+                            <div class="rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] px-4 py-3 flex items-center justify-between">
+                                <span class="text-xs font-bold text-[#747181]">Total a cobrar</span>
+                                <span class="text-2xl font-black text-[#1E1545] tabular-nums">
+                                    ${{ formatMoney(exactAmountToLiquidate) }}
+                                </span>
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-xs font-bold uppercase tracking-wider text-[#747181]">
+                                        Efectivo recibido
+                                    </label>
+                                    <button
+                                        type="button"
+                                        @click="cashTendered = exactAmountToLiquidate"
+                                        class="text-[11px] font-bold text-[#0071BA] hover:underline cursor-pointer"
+                                    >
+                                        Pago exacto
+                                    </button>
+                                </div>
+
+                                <div class="relative">
+                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-bold text-[#747181]">$</span>
+                                    <input
+                                        v-model.number="cashTendered"
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        required
+                                        class="w-full h-12 pl-8 pr-4 text-xl font-black text-[#1E1545] rounded-xl border-[#E9E7F0] focus:border-[#26845B] focus:ring-[#26845B] tabular-nums"
+                                    />
+                                </div>
+
+                                <!-- Billetes rápidos -->
+                                <div v-if="quickBillAmounts.length > 0" class="flex flex-wrap gap-1.5 pt-0.5">
+                                    <button
+                                        v-for="bill in quickBillAmounts"
+                                        :key="bill"
+                                        type="button"
+                                        @click="cashTendered = bill"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#F4F3F8] hover:bg-[#EEEAF7] text-[#1E1545] border border-[#E9E7F0] transition cursor-pointer tabular-nums"
+                                    >
+                                        ${{ bill }}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Cambio o faltante -->
+                            <div
+                                v-if="isInsufficientCash || changeReturned > 0"
+                                class="rounded-xl px-4 py-2.5 text-xs flex items-center justify-between border"
+                                :class="isInsufficientCash
+                                    ? 'bg-[#FCECEF] border-[#F6C8D2] text-[#B91C3C]'
+                                    : 'bg-[#E6F7EE] border-[#BBE4CE] text-[#26845B]'"
+                            >
+                                <span class="font-bold">
+                                    {{ isInsufficientCash ? 'Efectivo insuficiente' : 'Cambio a devolver' }}
+                                </span>
+                                <span class="text-sm font-black tabular-nums">
+                                    ${{ isInsufficientCash ? formatMoney(exactAmountToLiquidate - Number(cashTendered || 0)) : formatMoney(changeReturned) }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Nota opcional colapsable -->
+                        <div>
+                            <button
+                                v-if="!showNoteInput"
+                                type="button"
+                                @click="showNoteInput = true"
+                                class="text-xs font-semibold text-[#747181] hover:text-[#1E1545] cursor-pointer"
+                            >
+                                + Agregar nota opcional
+                            </button>
+                            <div v-else class="space-y-1">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-[#747181]">
+                                    Nota (opcional)
+                                </label>
+                                <input
+                                    v-model="settleForm.notes"
+                                    type="text"
+                                    placeholder="Ej. Pagado en efectivo en domicilio"
+                                    class="w-full h-10 text-xs rounded-xl border-[#E9E7F0]"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Acción principal -->
+                        <div class="flex items-center gap-2.5 pt-2">
+                            <button
+                                type="button"
+                                @click="clearCustomer"
+                                class="h-12 px-4 rounded-xl text-xs font-bold text-[#747181] bg-[#F4F3F8] hover:bg-[#E9E7F0] transition cursor-pointer"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="settleForm.processing || isInsufficientCash"
+                                class="flex-1 h-12 px-5 rounded-xl font-bold text-sm bg-[#26845B] hover:bg-[#1E6B49] text-white active:scale-[0.99] transition disabled:opacity-50 shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                                <Check class="w-4 h-4" />
+                                <span>
+                                    {{ settleForm.processing ? 'Procesando...' : `Confirmar cobro · $${formatMoney(exactAmountToLiquidate)}` }}
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
         </div>
 
-        <!-- Barra inferior móvil -->
         <RepartidorBottomNav />
     </AuthenticatedLayout>
 </template>
-

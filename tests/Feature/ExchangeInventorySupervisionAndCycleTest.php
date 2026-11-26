@@ -510,7 +510,8 @@ class ExchangeInventorySupervisionAndCycleTest extends TestCase
     }
 
     /**
-     * 6. Pedido mixto, pedido al paso y alta de cliente sin cuenta (apodo obligatorio y nombre opcional).
+     * 6. Pedido al paso y alta rápida de cliente sin cuenta (apodo obligatorio y nombre opcional),
+     * manteniendo exclusividad en servicios combinados y operando fijos y cambios en servicios separados.
      */
     public function test_walk_in_customer_and_mixed_direct_order_process_each_bottle_lane_correctly(): void
     {
@@ -522,26 +523,38 @@ class ExchangeInventorySupervisionAndCycleTest extends TestCase
             'exchange_empty_collected' => 0,
         ]);
 
-        // Alta de cliente sin cuenta: apodo obligatorio, nombre opcional vacío
+        // Alta de cliente sin cuenta: apodo obligatorio, nombre opcional vacío (sin envases amarrados en ficha)
         $this->actingAs($this->repartidorUser)->post(route('repartidor.customers.store-quick'), [
             'nickname' => 'Tienda La Esquina',
             'name' => '',
         ])->assertSessionHasNoErrors();
 
         $customer = Customer::where('nickname', 'Tienda La Esquina')->firstOrFail();
-        $customer->update([
-            'fixed_bottles_count' => 2,
-            'exchange_bottles_count' => 1,
-        ]);
+        $this->assertNull($customer->user_id);
+        $this->assertSame(0, (int) $customer->fixed_bottles_count);
+        $this->assertSame(0, (int) $customer->exchange_bottles_count);
 
-        // Pedido al paso Mixto: recoge 2 fijos vacíos y entrega 1 cambio lleno (recogiendo 1 vacío de cambio)
+        // Regla actual: rechaza servicio combinado en un solo pedido
         $this->actingAs($this->repartidorUser)->post(route('repartidor.direct-service.store'), [
             'customer_id' => $customer->id,
-            'service_mode' => 'mixto',
             'fixed_quantity' => 2,
+            'exchange_quantity' => 1,
+        ])->assertSessionHasErrors('direct');
+
+        // Servicio 1 (Cambio): entrega 1 cambio lleno y recoge 1 vacío
+        $this->actingAs($this->repartidorUser)->post(route('repartidor.direct-service.store'), [
+            'customer_id' => $customer->id,
+            'service_mode' => 'cambio',
             'exchange_quantity' => 1,
             'units_paid_cash' => 1,
             'cash_tendered' => 35.00,
+        ])->assertSessionHasNoErrors();
+
+        // Servicio 2 (Fijo en cliente sin cuenta): recoge 2 fijos vacíos hacia custodia de camión
+        $this->actingAs($this->repartidorUser)->post(route('repartidor.direct-service.store'), [
+            'customer_id' => $customer->id,
+            'service_mode' => 'fijos',
+            'fixed_quantity' => 2,
         ])->assertSessionHasNoErrors();
 
         $sup = $this->plantService->getExchangeSupervisionState();

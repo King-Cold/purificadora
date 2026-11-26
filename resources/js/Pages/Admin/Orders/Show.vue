@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import InputError from '@/Components/InputError.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -31,6 +32,10 @@ const reloadData = () => {
 const showCancelModal = ref(false);
 const cancelForm = useForm({
     reason: '',
+});
+
+useAutoRefreshOnFocus(['order', 'last_updated_at'], {
+    shouldSkip: () => isReloading.value || showCancelModal.value || cancelForm.processing,
 });
 
 const openCancelModal = () => {

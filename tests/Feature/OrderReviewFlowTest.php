@@ -247,4 +247,47 @@ class OrderReviewFlowTest extends TestCase
                 ->has('reviews', 0)
             );
     }
+
+    public function test_prevents_review_until_order_is_delivered(): void
+    {
+        foreach ([Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_ROUTE, Order::STATUS_IN_PROCESS] as $status) {
+            $activeOrder = Order::create([
+                'folio' => 'PED-ACT-' . strtoupper($status),
+                'customer_id' => $this->customer->id,
+                'created_by_user_id' => $this->clientUser->id,
+                'recipient_name' => 'Doña Mari',
+                'delivery_street' => 'Calle 21',
+                'delivery_exterior_number' => '100',
+                'delivery_zone' => CustomerAddress::ZONE_NORTH,
+                'address_snapshot' => ['recipient_name' => 'Doña Mari'],
+                'status' => $status,
+            ]);
+
+            $this->actingAs($this->clientUser)
+                ->get(route('cliente.orders.show', $activeOrder->id))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('order.can_review', false)
+                );
+
+            $this->actingAs($this->clientUser)
+                ->post(route('cliente.orders.review.store', $activeOrder->id), [
+                    'rating' => 5,
+                    'comment' => 'Intentando comentar antes de tiempo.',
+                ])
+                ->assertRedirect(route('cliente.orders.show', $activeOrder->id))
+                ->assertSessionHas('error');
+
+            $this->assertNull($activeOrder->review()->first());
+        }
+
+        // Tampoco aparece como pendiente de reseña en el Dashboard si no ha sido entregado
+        $this->order->update(['status' => Order::STATUS_IN_PROCESS]);
+        $this->actingAs($this->clientUser)
+            ->get(route('cliente.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pendingReviewOrder', null)
+            );
+    }
 }

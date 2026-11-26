@@ -18,6 +18,13 @@ class BottlePresentation extends Model
     public const CAPACITY_LITERS = 20.00;
     public const UNIT_NAME = 'Litros';
 
+    protected static int $mutationEpoch = 0;
+
+    public static function mutationEpoch(): int
+    {
+        return self::$mutationEpoch;
+    }
+
     /**
      * The table associated with the model.
      *
@@ -52,6 +59,9 @@ class BottlePresentation extends Model
             $model->capacity = self::CAPACITY_LITERS;
             $model->unit = self::UNIT_NAME;
         });
+
+        static::saved(fn () => self::$mutationEpoch++);
+        static::deleted(fn () => self::$mutationEpoch++);
 
         static::deleting(function (BottlePresentation $model) {
             throw new LogicException('El botellón de 20 litros es la base operativa del sistema y no puede eliminarse.');

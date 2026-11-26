@@ -1,9 +1,11 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import {
     AlertTriangle,
+    Camera,
     CheckCircle2,
     Plus,
     X,
@@ -37,6 +39,8 @@ const totalOpenIssues = computed(() => pendingIncidents.value.length + (totalUnl
 // Reporte unificado de incidencia
 const showIncidentModal = ref(false);
 const incidentPlace = ref('plant_empty');
+const photoPreviewUrl = ref(null);
+const previewModalUrl = ref(null);
 
 const incidentForm = useForm({
     bottle_type: 'cambio',
@@ -48,7 +52,25 @@ const incidentForm = useForm({
     location_status: 'separado',
     damage_type: 'rotura',
     notes: '',
+    photo: null,
 });
+
+const clearPhoto = () => {
+    incidentForm.photo = null;
+    if (photoPreviewUrl.value) {
+        URL.revokeObjectURL(photoPreviewUrl.value);
+        photoPreviewUrl.value = null;
+    }
+};
+
+const onPhotoChange = (event) => {
+    const file = event.target?.files?.[0] || null;
+    clearPhoto();
+    if (file) {
+        incidentForm.photo = file;
+        photoPreviewUrl.value = URL.createObjectURL(file);
+    }
+};
 
 const openIncidentModal = () => {
     incidentForm.clearErrors();
@@ -63,6 +85,7 @@ const openIncidentModal = () => {
     incidentForm.quantity = 1;
     incidentForm.damage_type = 'rotura';
     incidentForm.notes = '';
+    clearPhoto();
     showIncidentModal.value = true;
 };
 
@@ -99,10 +122,12 @@ const submitIncident = () => {
     if (incidentForm.processing) return;
     syncExchangePlace();
     incidentForm.post(route('planta.inventory.incidents.store'), {
+        forceFormData: true,
         preserveScroll: true,
         onSuccess: () => {
             showIncidentModal.value = false;
             incidentFilter.value = 'pendientes';
+            clearPhoto();
             incidentForm.reset();
         },
     });
@@ -151,35 +176,33 @@ const translateStage = (stage) => {
     <Head title="Incidencias - Puritronic" />
 
     <AuthenticatedLayout :wide="true">
-        <div class="bg-[#F5F4F8] min-h-full py-5 sm:py-7">
-            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 space-y-5">
-
-                <!-- ENCABEZADO -->
-                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                        <div class="h-10 w-10 rounded-xl bg-[#D99A27] text-white flex items-center justify-center shadow-sm">
-                            <AlertTriangle class="w-5 h-5" />
-                        </div>
-                        <div>
-                            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1E1545]">
-                                Incidencias
-                            </h1>
-                            <p class="text-xs sm:text-sm text-[#747181]">
-                                Reportes de botellones dañados o sin localizar
-                            </p>
-                        </div>
-                    </div>
-
+        <template #header>
+            <AdminPageHeader
+                title="Incidencias"
+                :icon-component="AlertTriangle"
+                accent="amber"
+                compact-mobile
+                :breadcrumbs="[
+                    { label: 'Planta', href: route('planta.dashboard') },
+                    { label: 'Incidencias' },
+                ]"
+            >
+                <template v-if="canReportIncident" #actions>
                     <button
-                        v-if="canReportIncident"
                         type="button"
                         @click="openIncidentModal"
-                        class="h-10 px-4 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm transition-colors cursor-pointer self-start sm:self-auto"
+                        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white font-semibold text-xs sm:text-sm shadow-2xs transition-colors cursor-pointer min-h-[40px]"
                     >
                         <Plus class="w-4 h-4" />
-                        <span>Reportar incidencia</span>
+                        <span class="sm:hidden">Reportar</span>
+                        <span class="hidden sm:inline">Reportar incidencia</span>
                     </button>
-                </header>
+                </template>
+            </AdminPageHeader>
+        </template>
+
+        <div class="bg-[#F5F4F8] min-h-full py-4 sm:py-7">
+            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
 
                 <!-- Errores globales -->
                 <div
@@ -193,8 +216,24 @@ const translateStage = (stage) => {
                     </div>
                 </div>
 
-                <!-- 3 KPIS COMPACTOS -->
-                <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- MÓVIL: TIRA COMPACTA DE 3 CIFRAS -->
+                <section class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-2xs">
+                    <div class="px-1">
+                        <span class="text-[11px] font-semibold text-[#747181] block">Pendientes</span>
+                        <span class="text-xl font-black tabular-nums" :class="totalOpenIssues > 0 ? 'text-[#D99A27]' : 'text-[#26845B]'">{{ totalOpenIssues }}</span>
+                    </div>
+                    <div class="px-1">
+                        <span class="text-[11px] font-semibold text-[#747181] block">Sin localizar</span>
+                        <span class="text-xl font-black text-[#1E1545] tabular-nums">{{ totalUnlocated }}</span>
+                    </div>
+                    <div class="px-1">
+                        <span class="text-[11px] font-semibold text-[#747181] block">Resueltas</span>
+                        <span class="text-xl font-black text-[#26845B] tabular-nums">{{ resolvedIncidents.length }}</span>
+                    </div>
+                </section>
+
+                <!-- 3 KPIS COMPACTOS EN ESCRITORIO -->
+                <section class="hidden sm:grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex items-center justify-between gap-3">
                         <div>
                             <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">Pendientes Admin</p>
@@ -302,6 +341,17 @@ const translateStage = (stage) => {
                                 </p>
 
                                 <p v-if="inc.notes" class="text-xs text-[#292638] leading-relaxed">{{ inc.notes }}</p>
+
+                                <div v-if="inc.photo_url" class="pt-1">
+                                    <button
+                                        type="button"
+                                        @click="previewModalUrl = inc.photo_url"
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E5F4FD] hover:bg-[#D1EBFC] text-[#0071BA] text-[11px] font-bold cursor-pointer transition"
+                                    >
+                                        <Camera class="w-3.5 h-3.5" />
+                                        <span>Ver evidencia fotográfica</span>
+                                    </button>
+                                </div>
 
                                 <p v-if="inc.status !== 'pendiente_resolucion' && inc.resolution_notes" class="text-xs text-[#26845B] font-medium">
                                     Resolución: {{ inc.resolution_notes }}
@@ -423,11 +473,45 @@ const translateStage = (stage) => {
                         <p v-if="incidentForm.errors.notes" class="text-xs text-[#E82147] mt-1">{{ incidentForm.errors.notes }}</p>
                     </div>
 
+                    <div v-if="incidentForm.location_status !== 'sin_localizar'">
+                        <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Evidencia fotográfica (opcional)</label>
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            @change="onPhotoChange"
+                            class="block w-full text-xs text-[#747181] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#F4F3F8] file:text-[#1E1545] hover:file:bg-[#E9E7F0] cursor-pointer"
+                        />
+                        <p v-if="incidentForm.errors.photo" class="text-xs text-[#E82147] mt-1">{{ incidentForm.errors.photo }}</p>
+                        <div v-if="photoPreviewUrl" class="mt-2 flex items-center gap-3">
+                            <img :src="photoPreviewUrl" alt="Vista previa de evidencia" class="h-16 w-16 object-cover rounded-xl border border-[#E9E7F0]" />
+                            <button type="button" @click="clearPhoto" class="text-xs font-bold text-[#E82147] hover:underline cursor-pointer">
+                                Quitar foto
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showIncidentModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
                         <button type="submit" :disabled="incidentForm.processing" class="h-10 px-5 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white text-xs font-bold cursor-pointer">Registrar incidencia</button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <!-- LIGHTBOX: EVIDENCIA FOTOGRÁFICA -->
+        <div
+            v-if="previewModalUrl"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/70 backdrop-blur-xs"
+            @click.self="previewModalUrl = null"
+        >
+            <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-xl border border-[#E9E7F0] space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-[#1E1545]">Evidencia fotográfica de incidencia</h3>
+                    <button type="button" @click="previewModalUrl = null" class="text-[#747181] hover:text-[#1E1545] cursor-pointer">
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
+                <img :src="previewModalUrl" alt="Evidencia fotográfica" class="w-full max-h-[70vh] object-contain rounded-xl bg-[#F5F4F8]" />
             </div>
         </div>
     </AuthenticatedLayout>

@@ -78,7 +78,7 @@ class AdminAndDriverRouteManagementTest extends TestCase
             'name' => 'María Pech',
             'nickname' => 'Doña Mari',
             'phone' => '9991234567',
-            'fixed_bottles_count' => 3,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 5,
         ]);
         CustomerAddress::create([
@@ -97,7 +97,7 @@ class AdminAndDriverRouteManagementTest extends TestCase
             'nickname' => 'Don Beto',
             'name' => null,
             'phone' => null,
-            'fixed_bottles_count' => 1,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 2,
         ]);
 
@@ -115,21 +115,19 @@ class AdminAndDriverRouteManagementTest extends TestCase
     }
 
     /**
-     * 1. Administrador puede ver el listado de hojas de ruta y acceder a la creación.
+     * 1. Repartidor puede consultar "Mi Ruta" y se resuelve el único repartidor activo.
      */
     public function test_admin_can_view_routes_index_and_create_screen(): void
     {
-        $response = $this->actingAs($this->adminUser)->get(route('admin.routes.index'));
+        $response = $this->actingAs($this->repartidorUser)->get(route('repartidor.route.index'));
         $response->assertOk();
-        $response->assertInertia(fn ($page) => $page->component('Admin/DeliveryRoutes/Index'));
-
-        $createResponse = $this->actingAs($this->adminUser)->get(route('admin.routes.create'));
-        $createResponse->assertOk();
-        $createResponse->assertInertia(fn ($page) => $page
-            ->component('Admin/DeliveryRoutes/Create')
+        $response->assertInertia(fn ($page) => $page
+            ->component('Repartidor/Route/Index')
             ->where('driver.id', $this->repartidorUser->id)
-            ->where('configError', null)
         );
+
+        $soleDriver = $this->routeService->resolveSoleActiveDriver();
+        $this->assertEquals($this->repartidorUser->id, $soleDriver->id);
     }
 
     /**
@@ -138,7 +136,6 @@ class AdminAndDriverRouteManagementTest extends TestCase
     public function test_admin_creates_route_with_manual_order_and_automatic_driver(): void
     {
         $order1 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order1, $this->adminUser);
 
         // Pedido directo de cliente solo con apodo
         $order2 = $this->routeService->registerDirectRouteOrder($this->repartidorUser, $this->customerNicknameOnly, [
@@ -148,15 +145,15 @@ class AdminAndDriverRouteManagementTest extends TestCase
         // Para que sea elegible, debe quedar confirmado o en proceso
         $order2->update(['status' => Order::STATUS_CONFIRMED]);
 
-        // Admin crea ruta especificando orden invertido [order2, order1]
-        $res = $this->actingAs($this->adminUser)->post(route('admin.routes.store'), [
-            'date' => now()->toDateString(),
-            'notes' => 'Ruta prueba con orden manual',
-            'order_ids' => [$order2->id, $order1->id],
-        ]);
+        // Crear ruta especificando orden invertido [order2, order1]
+        $route = $this->routeService->createRoute(
+            $this->adminUser,
+            null,
+            now()->toDateString(),
+            [$order2->id, $order1->id],
+            'Ruta prueba con orden manual'
+        );
 
-        $res->assertSessionHasNoErrors();
-        $route = DeliveryRoute::first();
         $this->assertNotNull($route);
         $this->assertEquals($this->repartidorUser->id, $route->driver_user_id);
         $this->assertEquals(DeliveryRoute::STATUS_ASSIGNED, $route->status);
@@ -176,7 +173,6 @@ class AdminAndDriverRouteManagementTest extends TestCase
     public function test_cannot_assign_order_already_in_active_route(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route1 = $this->routeService->createRoute($this->adminUser, null, now(), [$order->id]);
         $this->assertEquals(DeliveryRoute::STATUS_ASSIGNED, $route1->status);
@@ -193,9 +189,8 @@ class AdminAndDriverRouteManagementTest extends TestCase
     {
         // 1. Intercambio puro
         $orderEx = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($orderEx, $this->adminUser);
 
-        // 2. Mixto
+        // 2. Fijos
         $client2 = User::factory()->create();
         $client2->assignRole('Cliente');
         $cust2 = Customer::create([
@@ -203,7 +198,7 @@ class AdminAndDriverRouteManagementTest extends TestCase
             'code' => 'CLI-0003',
             'name' => 'Rosa Chan',
             'fixed_bottles_count' => 2,
-            'exchange_bottles_count' => 2,
+            'exchange_bottles_count' => 0,
         ]);
         CustomerAddress::create([
             'customer_id' => $cust2->id,
@@ -212,18 +207,16 @@ class AdminAndDriverRouteManagementTest extends TestCase
             'delivery_zone' => 'east',
             'is_default' => true,
         ]);
-        $orderMix = $this->orderService->createOrder($client2, [
-            'exchange_quantity' => 1,
+        $orderFixed = $this->orderService->createOrder($client2, [
             'fixed_quantity' => 1,
         ]);
-        $this->orderService->confirmOrder($orderMix, $this->adminUser);
 
         $eligible = $this->routeService->getEligibleOrdersForRoute();
         $itemEx = collect($eligible)->firstWhere('id', $orderEx->id);
-        $itemMix = collect($eligible)->firstWhere('id', $orderMix->id);
+        $itemFixed = collect($eligible)->firstWhere('id', $orderFixed->id);
 
         $this->assertEquals('intercambio', $itemEx['operation_type']);
-        $this->assertEquals('mixto', $itemMix['operation_type']);
+        $this->assertEquals('recoleccion_fijos', $itemFixed['operation_type']);
     }
 
     /**
@@ -232,7 +225,6 @@ class AdminAndDriverRouteManagementTest extends TestCase
     public function test_starting_route_does_not_announce_all_stops_as_en_camino(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, null, now(), [$order->id]);
         $stop = $route->stops->first();
@@ -256,7 +248,6 @@ class AdminAndDriverRouteManagementTest extends TestCase
     public function test_failed_stop_requires_reason_and_does_not_cancel_order(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, null, now(), [$order->id]);
         $this->routeService->startRoute($route, $this->repartidorUser);
@@ -286,7 +277,6 @@ class AdminAndDriverRouteManagementTest extends TestCase
     public function test_route_breakdown_and_resume_lifecycle(): void
     {
         $order1 = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order1, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, null, now(), [$order1->id]);
         $this->routeService->startRoute($route, $this->repartidorUser);
@@ -316,7 +306,6 @@ class AdminAndDriverRouteManagementTest extends TestCase
     public function test_cannot_complete_route_with_unresolved_pending_stops(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 1]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         $route = $this->routeService->createRoute($this->adminUser, null, now(), [$order->id]);
         $this->routeService->startRoute($route, $this->repartidorUser);
@@ -358,12 +347,10 @@ class AdminAndDriverRouteManagementTest extends TestCase
      */
     public function test_security_and_role_restrictions_on_routes(): void
     {
-        // Cliente no puede acceder a listado de rutas ni a "Mi Ruta"
-        $this->actingAs($this->clientUser)->get(route('admin.routes.index'))->assertForbidden();
+        // Cliente y Operador Planta no pueden acceder a "Mi Ruta" ni a Reparto
         $this->actingAs($this->clientUser)->get(route('repartidor.route.index'))->assertForbidden();
-
-        // Operador de Planta no puede crear rutas administrativas
-        $this->actingAs($this->plantaUser)->get(route('admin.routes.create'))->assertForbidden();
+        $this->actingAs($this->plantaUser)->get(route('repartidor.route.index'))->assertForbidden();
+        $this->actingAs($this->plantaUser)->post(route('repartidor.route.start-today'))->assertForbidden();
 
         // Administrador NO puede aceptar transferencias en "Mi Carga" en nombre del Repartidor
         $movement = $this->truckService->proposePlantToTruckTransfer($this->plantaUser, OrderItem::TYPE_EXCHANGE, 10);
@@ -379,7 +366,6 @@ class AdminAndDriverRouteManagementTest extends TestCase
     public function test_failed_stop_order_is_released_on_route_completion_for_rescheduling_without_data_duplication(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['exchange_quantity' => 2]);
-        $this->orderService->confirmOrder($order, $this->adminUser);
 
         // Crear y arrancar Ruta 1
         $route1 = $this->routeService->createRoute($this->adminUser, null, now(), [$order->id]);

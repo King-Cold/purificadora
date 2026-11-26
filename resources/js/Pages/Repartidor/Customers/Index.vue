@@ -1,8 +1,25 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import PaginationBar from '@/Components/PaginationBar.vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { buildWhatsappUrl } from '@/utils/whatsapp';
+import {
+    ChevronDown,
+    ChevronRight,
+    HandCoins,
+    MapPin,
+    MessageCircle,
+    Phone,
+    Plus,
+    Search,
+    SlidersHorizontal,
+    UserPlus,
+    Users,
+    X,
+} from 'lucide-vue-next';
 
 const props = defineProps({
     customers: {
@@ -11,23 +28,130 @@ const props = defineProps({
     },
     filters: {
         type: Object,
-        default: () => ({ search: '' }),
+        default: () => ({ search: '', zone: 'all', debt_only: false }),
     },
 });
 
+const page = usePage();
 const searchTerm = ref(props.filters.search || '');
+const selectedZone = ref(props.filters.zone || 'all');
+const debtOnly = ref(Boolean(props.filters.debt_only));
+const showFiltersDrawer = ref(Boolean(props.filters.debt_only) || (props.filters.zone && props.filters.zone !== 'all'));
+const activeCustomerSheet = ref(null);
 
-const handleSearch = () => {
+const openCustomerSheet = (customer) => {
+    activeCustomerSheet.value = customer;
+};
+
+const closeCustomerSheet = () => {
+    activeCustomerSheet.value = null;
+};
+
+const handleSheetEscape = (e) => {
+    if (e.key === 'Escape' && activeCustomerSheet.value) {
+        closeCustomerSheet();
+    }
+};
+
+onMounted(() => {
+    window.addEventListener('keydown', handleSheetEscape);
+});
+
+const zoneOptions = computed(() => {
+    const shared = page.props.deliveryZones;
+    const base = Array.isArray(shared) && shared.length > 0
+        ? shared.map((z) => ({ key: z.key, label: z.name }))
+        : [
+            { key: 'north', label: 'Norte' },
+            { key: 'south', label: 'Sur' },
+            { key: 'east', label: 'Este' },
+            { key: 'west', label: 'Oeste' },
+        ];
+    return [
+        { key: 'all', label: 'Todas' },
+        ...base,
+        { key: 'none', label: 'Sin zona' },
+    ];
+});
+
+let searchDebounceTimer = null;
+
+const applyFilters = () => {
     router.get(
         route('repartidor.customers.index'),
-        { search: searchTerm.value },
-        { preserveState: true, replace: true }
+        {
+            search: searchTerm.value?.trim() || undefined,
+            zone: selectedZone.value !== 'all' ? selectedZone.value : undefined,
+            debt_only: debtOnly.value ? 1 : undefined,
+        },
+        { preserveState: true, preserveScroll: true, replace: true }
     );
 };
 
+watch(searchTerm, (newVal) => {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+        if ((newVal || '').trim() !== (props.filters.search || '').trim()) {
+            applyFilters();
+        }
+    }, 300);
+});
+
+const selectZone = (zoneKey) => {
+    clearTimeout(searchDebounceTimer);
+    selectedZone.value = zoneKey;
+    applyFilters();
+};
+
+const toggleDebtOnly = () => {
+    clearTimeout(searchDebounceTimer);
+    debtOnly.value = !debtOnly.value;
+    applyFilters();
+};
+
+const handleSearch = () => {
+    clearTimeout(searchDebounceTimer);
+    applyFilters();
+};
+
 const clearSearch = () => {
+    clearTimeout(searchDebounceTimer);
     searchTerm.value = '';
-    handleSearch();
+    applyFilters();
+};
+
+onUnmounted(() => {
+    clearTimeout(searchDebounceTimer);
+    window.removeEventListener('keydown', handleSheetEscape);
+});
+
+const formatMoney = (val) => {
+    return Number(val || 0).toLocaleString('es-MX', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+    });
+};
+
+const trafficPillClass = (color) => {
+    if (color === 'green') return 'bg-[#E6F7EE] text-[#26845B] border-[#BBE4CE]';
+    if (color === 'yellow') return 'bg-[#FEF6E7] text-[#9A630C] border-[#F5DFB5]';
+    if (color === 'red') return 'bg-[#FCECEF] text-[#B91C3C] border-[#F6C8D2]';
+    return 'bg-[#F4F3F8] text-[#747181] border-[#E9E7F0]';
+};
+
+const trafficDotClass = (color) => {
+    if (color === 'green') return 'bg-[#26845B]';
+    if (color === 'yellow') return 'bg-[#D99A27]';
+    if (color === 'red') return 'bg-[#E82147]';
+    return 'bg-[#A6A3B2]';
+};
+
+const trafficShortLabel = (customer) => {
+    const color = customer.traffic_light?.color;
+    if (color === 'green') return 'Al día';
+    if (color === 'yellow') return `Debe $${formatMoney(customer.pending_debt_amount)}`;
+    if (color === 'red') return `Límite · $${formatMoney(customer.pending_debt_amount)}`;
+    return 'Sin fiado';
 };
 </script>
 
@@ -36,189 +160,258 @@ const clearSearch = () => {
 
     <AuthenticatedLayout wide>
         <template #header>
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-                        <i class="fa-solid fa-users text-blue-900"></i>
-                        <span>Directorio de Clientes</span>
-                    </h1>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                        Consulta clientes registrados, su semáforo de crédito y registra nuevos servicios.
+            <AdminPageHeader
+                title="Clientes"
+                subtitle="Consulta clientes, su estado de saldo y registra entregas o cobros."
+                icon="fa-solid fa-users"
+                accent="blue"
+                compact-mobile
+                :breadcrumbs="[
+                    { label: 'Reparto', href: route('repartidor.dashboard') },
+                    { label: 'Clientes' },
+                ]"
+            >
+                <template #actions>
+                    <Link
+                        :href="route('repartidor.customers.create')"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1E1545] text-white hover:bg-[#2B1F60] shadow-2xs transition min-h-[40px]"
+                    >
+                        <UserPlus class="w-4 h-4" />
+                        <span class="sm:hidden">Agregar</span>
+                        <span class="hidden sm:inline">Agregar cliente</span>
+                    </Link>
+                </template>
+            </AdminPageHeader>
+        </template>
+
+        <div class="bg-[#F4F3F8] min-h-full py-4 sm:py-6 pb-24 md:pb-14">
+            <div class="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 space-y-3.5">
+
+                <!-- Buscador minimalista + filtro desplegable -->
+                <section class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-3.5 sm:p-4 space-y-2.5">
+                    <form @submit.prevent="handleSearch" class="flex items-center gap-2">
+                        <div class="relative flex-1 min-w-0">
+                            <Search class="w-4 h-4 text-[#A6A3B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                v-model="searchTerm"
+                                type="text"
+                                placeholder="Buscar apodo, nombre o teléfono..."
+                                class="w-full h-11 pl-10 pr-9 rounded-xl border-[#E9E7F0] bg-[#F8F7FC] focus:bg-white text-sm text-[#1E1545] placeholder:text-[#747181] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                            />
+                            <button
+                                v-if="searchTerm"
+                                @click="clearSearch"
+                                type="button"
+                                aria-label="Limpiar búsqueda"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A6A3B2] hover:text-[#1E1545] p-1 cursor-pointer"
+                            >
+                                <X class="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="showFiltersDrawer = !showFiltersDrawer"
+                            class="h-11 px-3 rounded-xl text-xs font-bold border transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                            :class="(selectedZone !== 'all' || debtOnly || showFiltersDrawer)
+                                ? 'bg-[#1E1545] text-white border-[#1E1545]'
+                                : 'bg-[#F8F7FC] text-[#292638] border-[#E9E7F0] hover:bg-[#F4F3F8]'"
+                            aria-label="Filtrar clientes"
+                        >
+                            <SlidersHorizontal class="w-4 h-4" />
+                            <span class="hidden xs:inline">Filtros</span>
+                        </button>
+                    </form>
+
+                    <div v-if="showFiltersDrawer" class="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5 border-t border-[#F4F3F8]">
+                        <button
+                            type="button"
+                            @click="toggleDebtOnly"
+                            class="px-3 py-1.5 rounded-xl text-xs font-bold border transition shrink-0 cursor-pointer"
+                            :class="debtOnly
+                                ? 'bg-[#FEF6E7] text-[#9A630C] border-[#F5DFB5]'
+                                : 'bg-[#F8F7FC] text-[#4B475C] border-[#E9E7F0] hover:bg-[#F4F3F8]'"
+                        >
+                            Con adeudo
+                        </button>
+
+                        <button
+                            v-for="z in zoneOptions"
+                            :key="z.key"
+                            type="button"
+                            @click="selectZone(z.key)"
+                            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0 cursor-pointer"
+                            :class="selectedZone === z.key
+                                ? 'bg-[#1E1545] text-white border-[#1E1545]'
+                                : 'bg-white text-[#292638] border-[#E9E7F0] hover:bg-[#F4F3F8]'"
+                        >
+                            {{ z.label }}
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#747181] px-0.5">
+                        <span>{{ searchTerm || selectedZone !== 'all' || debtOnly ? 'Resultados filtrados' : 'Clientes registrados' }}</span>
+                        <span class="tabular-nums">{{ customers.total ?? customers.data.length }}</span>
+                    </div>
+                </section>
+
+                <!-- Estado vacío -->
+                <div
+                    v-if="customers.data.length === 0"
+                    class="bg-white rounded-2xl border border-[#E9E7F0] p-10 text-center space-y-2.5"
+                >
+                    <Users class="w-8 h-8 text-[#A6A3B2] mx-auto" />
+                    <p class="text-sm font-bold text-[#1E1545]">Sin clientes encontrados</p>
+                    <p class="text-xs text-[#747181]">
+                        {{ searchTerm ? 'No hay coincidencias con tu búsqueda.' : 'Aún no hay clientes registrados.' }}
+                    </p>
+                    <div class="pt-1">
+                        <Link
+                            :href="route('repartidor.customers.create')"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-[#1E1545] bg-[#EEEAF7] hover:bg-[#E2DCF3] transition"
+                        >
+                            <UserPlus class="w-3.5 h-3.5" />
+                            <span>Agregar cliente</span>
+                        </Link>
+                    </div>
+                </div>
+
+                <!-- Lista limpia tipo agenda (tocar fila abre Bottom Sheet) -->
+                <div v-else class="space-y-3.5">
+                    <div class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] divide-y divide-[#F4F3F8] overflow-hidden">
+                        <button
+                            v-for="customer in customers.data"
+                            :key="customer.id"
+                            type="button"
+                            @click="openCustomerSheet(customer)"
+                            class="w-full text-left px-4 py-3.5 hover:bg-[#F8F7FC] active:bg-[#F4F3F8] transition flex items-center justify-between gap-3 cursor-pointer group"
+                        >
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span
+                                    class="h-2.5 w-2.5 rounded-full shrink-0"
+                                    :class="trafficDotClass(customer.traffic_light?.color)"
+                                    :title="customer.traffic_light?.label || ''"
+                                ></span>
+
+                                <div class="min-w-0">
+                                    <p class="text-sm font-extrabold text-[#1E1545] truncate">
+                                        {{ customer.nickname || customer.name || customer.code }}
+                                    </p>
+                                    <p class="text-xs text-[#4B475C] truncate mt-0.5">
+                                        <span>{{ customer.zone }}</span><template v-if="customer.address_summary && customer.address_summary !== 'Sin dirección registrada'"> · {{ customer.address_summary }}</template>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span
+                                    v-if="customer.pending_debt_amount > 0"
+                                    class="text-xs font-extrabold tabular-nums px-2 py-0.5 rounded-full"
+                                    :class="customer.traffic_light?.color === 'red' ? 'bg-[#FCECEF] text-[#B91C3C]' : 'bg-[#FEF6E7] text-[#9A630C]'"
+                                >
+                                    ${{ formatMoney(customer.pending_debt_amount) }}
+                                </span>
+                                <span v-else class="text-[11px] font-semibold text-[#747181] hidden xs:inline">
+                                    Al día
+                                </span>
+                                <ChevronRight class="w-4 h-4 text-[#C8C2D6] group-hover:text-[#1E1545] transition" />
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-[#E9E7F0] px-4 pb-4">
+                        <PaginationBar :paginator="customers" item-label="clientes" />
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- HOJA INFERIOR (BOTTOM SHEET): ACCIONES RÁPIDAS DE CLIENTE -->
+        <div
+            v-if="activeCustomerSheet"
+            @click.self="closeCustomerSheet"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs sm:p-4"
+        >
+            <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full sm:max-w-md max-h-[85dvh] overflow-y-auto p-5 space-y-4 shadow-2xl border-t sm:border border-[#E9E7F0] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                <div class="w-10 h-1 rounded-full bg-[#D8D4E3] mx-auto sm:hidden"></div>
+
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <span
+                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border mb-1.5"
+                            :class="trafficPillClass(activeCustomerSheet.traffic_light?.color)"
+                        >
+                            <span class="h-1.5 w-1.5 rounded-full" :class="trafficDotClass(activeCustomerSheet.traffic_light?.color)"></span>
+                            <span>{{ trafficShortLabel(activeCustomerSheet) }}</span>
+                        </span>
+                        <h3 class="text-lg font-extrabold text-[#1E1545] break-words">
+                            {{ activeCustomerSheet.nickname || activeCustomerSheet.name || activeCustomerSheet.code }}
+                        </h3>
+                        <p v-if="activeCustomerSheet.name && activeCustomerSheet.nickname" class="text-xs text-[#747181]">
+                            {{ activeCustomerSheet.name }}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="closeCustomerSheet"
+                        class="h-9 w-9 rounded-xl bg-[#F4F3F8] hover:bg-[#E9E7F0] text-[#747181] flex items-center justify-center cursor-pointer shrink-0"
+                    >
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] text-xs space-y-1">
+                    <div class="flex items-center gap-1.5 font-bold text-[#1E1545]">
+                        <MapPin class="w-3.5 h-3.5 text-[#0071BA] shrink-0" />
+                        <span>{{ activeCustomerSheet.zone }}</span>
+                    </div>
+                    <p class="text-[#4B475C] leading-relaxed">
+                        {{ activeCustomerSheet.address_summary }}
                     </p>
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <Link
-                        :href="route('repartidor.customers.create')"
-                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-900 text-white hover:bg-blue-800 shadow-sm active:scale-95 transition min-h-[44px]"
+                <div v-if="activeCustomerSheet.phone" class="grid grid-cols-2 gap-2">
+                    <a
+                        :href="`tel:${activeCustomerSheet.phone}`"
+                        class="h-11 rounded-xl bg-[#E9F3F8] text-[#0071BA] font-bold text-xs inline-flex items-center justify-center gap-2"
                     >
-                        <i class="fa-solid fa-user-plus text-sky-400"></i>
-                        <span>Agregar cliente</span>
+                        <Phone class="w-4 h-4" />
+                        <span>Llamar</span>
+                    </a>
+                    <a
+                        v-if="buildWhatsappUrl(activeCustomerSheet.phone)"
+                        :href="buildWhatsappUrl(activeCustomerSheet.phone)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="h-11 rounded-xl bg-[#E8F2EC] text-[#26845B] font-bold text-xs inline-flex items-center justify-center gap-2"
+                    >
+                        <MessageCircle class="w-4 h-4" />
+                        <span>WhatsApp</span>
+                    </a>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <Link
+                        :href="route('repartidor.direct-service.create', { customer_id: activeCustomerSheet.id })"
+                        class="w-full h-12 px-4 rounded-xl text-sm font-extrabold bg-[#1E1545] hover:bg-[#2B1F60] text-white transition flex items-center justify-center gap-2 shadow-sm"
+                    >
+                        <Plus class="w-4 h-4" />
+                        <span>Registrar servicio al paso</span>
+                    </Link>
+
+                    <Link
+                        v-if="activeCustomerSheet.pending_debt_amount > 0"
+                        :href="route('repartidor.debt.index', { customer_id: activeCustomerSheet.id, q: activeCustomerSheet.nickname || activeCustomerSheet.name || activeCustomerSheet.code })"
+                        class="w-full h-11 px-4 rounded-xl text-xs font-bold bg-[#FEF6E7] hover:bg-[#F8E9C8] text-[#9A630C] border border-[#F5DFB5] transition flex items-center justify-center gap-2"
+                    >
+                        <HandCoins class="w-4 h-4" />
+                        <span>Cobrar ${{ formatMoney(activeCustomerSheet.pending_debt_amount) }}</span>
                     </Link>
                 </div>
             </div>
-        </template>
-
-        <div class="py-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 pb-24 md:pb-8">
-
-            <!-- Buscador -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-2xs">
-                <form @submit.prevent="handleSearch" class="flex gap-2">
-                    <div class="relative flex-1">
-                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                            <i class="fa-solid fa-magnifying-glass text-sm"></i>
-                        </div>
-                        <input
-                            v-model="searchTerm"
-                            type="text"
-                            placeholder="Buscar por apodo, nombre o teléfono..."
-                            class="w-full pl-10 pr-10 py-2.5 rounded-xl border-slate-200 text-xs sm:text-sm focus:border-blue-900 focus:ring-blue-900 transition"
-                        />
-                        <button
-                            v-if="searchTerm"
-                            @click="clearSearch"
-                            type="button"
-                            class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
-                        >
-                            <i class="fa-solid fa-circle-xmark text-sm"></i>
-                        </button>
-                    </div>
-                    <button
-                        type="submit"
-                        class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-                    >
-                        Buscar
-                    </button>
-                </form>
-            </div>
-
-            <!-- Listado de Clientes -->
-            <div v-if="customers.data.length === 0" class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center shadow-2xs space-y-3">
-                <div class="h-14 w-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl">
-                    <i class="fa-solid fa-user-slash"></i>
-                </div>
-                <h3 class="text-base font-bold text-slate-800">No se encontraron clientes</h3>
-                <p class="text-xs text-slate-500 max-w-md mx-auto">
-                    {{ searchTerm ? 'No hay resultados que coincidan con tu búsqueda.' : 'Aún no hay clientes registrados.' }}
-                </p>
-                <div class="pt-2">
-                    <Link
-                        :href="route('repartidor.customers.create')"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition"
-                    >
-                        <i class="fa-solid fa-user-plus"></i>
-                        <span>Agregar cliente ahora</span>
-                    </Link>
-                </div>
-            </div>
-
-            <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div
-                    v-for="customer in customers.data"
-                    :key="customer.id"
-                    class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-sm hover:border-slate-300 transition flex flex-col justify-between space-y-3.5"
-                >
-                    <!-- Encabezado Cliente -->
-                    <div class="space-y-1.5">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <h3 class="text-base font-extrabold text-slate-900">
-                                    {{ customer.nickname }}
-                                </h3>
-                                <p v-if="customer.name" class="text-xs text-slate-500">
-                                    {{ customer.name }}
-                                </p>
-                            </div>
-
-                            <!-- Semáforo de Crédito -->
-                            <div class="shrink-0">
-                                <span
-                                    v-if="customer.traffic_light?.color === 'green'"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                >
-                                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                                    <span>Al corriente</span>
-                                </span>
-                                <span
-                                    v-else-if="customer.traffic_light?.color === 'yellow'"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
-                                >
-                                    <span class="h-2 w-2 rounded-full bg-amber-500"></span>
-                                    <span>Con deuda (${{ customer.pending_debt_amount }} · {{ customer.pending_debt_bottles }}/5)</span>
-                                </span>
-                                <span
-                                    v-else-if="customer.traffic_light?.color === 'red'"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200"
-                                >
-                                    <span class="h-2 w-2 rounded-full bg-rose-500"></span>
-                                    <span>Límite (${{ customer.pending_debt_amount }})</span>
-                                </span>
-                                <span
-                                    v-else
-                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600"
-                                >
-                                    {{ customer.traffic_light?.label || 'Fiado deshabilitado' }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Dirección y Zona -->
-                        <div class="text-xs text-slate-600 flex items-start gap-1.5 pt-1">
-                            <i class="fa-solid fa-location-dot text-slate-400 mt-0.5 shrink-0"></i>
-                            <div class="truncate">
-                                <span class="font-semibold text-slate-800">{{ customer.zone }}:</span>
-                                <span class="text-slate-500 ml-1">{{ customer.address_summary }}</span>
-                            </div>
-                        </div>
-
-                        <div v-if="customer.phone" class="text-xs text-slate-600 flex items-center gap-1.5">
-                            <i class="fa-solid fa-phone text-slate-400 shrink-0"></i>
-                            <span class="font-mono text-slate-700">{{ customer.phone }}</span>
-                        </div>
-                    </div>
-
-                    <!-- Acciones del Cliente -->
-                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
-                        <Link
-                            :href="route('repartidor.direct-service.create', { customer_id: customer.id })"
-                            class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-blue-900 text-white hover:bg-blue-800 transition min-h-[44px]"
-                        >
-                            <i class="fa-solid fa-plus text-sky-400 text-[11px]"></i>
-                            <span>Registrar servicio</span>
-                        </Link>
-
-                        <Link
-                            v-if="customer.pending_debt_amount > 0"
-                            :href="route('repartidor.debt.index', { search: customer.nickname })"
-                            class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition min-h-[44px]"
-                            title="Cobrar adeudo"
-                        >
-                            <i class="fa-solid fa-hand-holding-dollar text-amber-600"></i>
-                            <span>Cobrar</span>
-                        </Link>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Paginación si existe -->
-            <div v-if="customers.links && customers.links.length > 3" class="flex justify-center gap-1 pt-4">
-                <Link
-                    v-for="(link, idx) in customers.links"
-                    :key="idx"
-                    :href="link.url || '#'"
-                    :class="[
-                        'px-3 py-1.5 rounded-lg text-xs font-semibold transition',
-                        link.active ? 'bg-blue-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50',
-                        !link.url ? 'opacity-40 pointer-events-none' : ''
-                    ]"
-                    v-html="link.label"
-                />
-            </div>
-
         </div>
 
-        <!-- Barra inferior de navegación móvil para Repartidor -->
         <RepartidorBottomNav />
     </AuthenticatedLayout>
 </template>
-

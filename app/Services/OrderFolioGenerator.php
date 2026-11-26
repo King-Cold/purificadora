@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class OrderFolioGenerator
@@ -19,25 +20,34 @@ class OrderFolioGenerator
 
     /**
      * Genera el siguiente folio consecutivo de forma atómica y segura contra concurrencia.
-     * Ejemplo: 'PED-0001', 'PED-0002', ..., 'PED-9999', 'PED-10000'.
+     * Combina un lock distribuido en caché con bloqueo pesimista en base de datos y
+     * ordenamiento numérico real (seguro más allá de 9,999 pedidos).
      */
     public static function generate(): string
     {
-        if (DB::transactionLevel() === 0) {
-            return DB::transaction(fn () => self::getNextFolio());
-        }
+        $callback = function (): string {
+            if (DB::transactionLevel() === 0) {
+                return DB::transaction(fn () => self::getNextFolio());
+            }
 
-        return self::getNextFolio();
+            return self::getNextFolio();
+        };
+
+        try {
+            return Cache::lock('order_folio_sequence_lock', 5)->block(3, $callback);
+        } catch (\Throwable) {
+            return $callback();
+        }
     }
 
     /**
-     * Obtiene el siguiente folio aplicando bloqueo pesimista.
+     * Obtiene el siguiente folio aplicando bloqueo pesimista y ordenamiento por magnitud.
      */
     private static function getNextFolio(): string
     {
         $lastOrder = Order::lockForUpdate()
             ->where('folio', 'LIKE', self::PREFIX . '%')
-            ->orderBy('id', 'desc')
+            ->orderByRaw('LENGTH(folio) DESC, folio DESC')
             ->first();
 
         $nextNumber = 1;

@@ -439,14 +439,14 @@ class FixedBottlesFullCycleTest extends TestCase
         $this->assertEquals(2, $fresh->prepared_quantity);
         $this->assertEquals(OrderItem::STATUS_READY_FOR_DELIVERY, $fresh->status);
 
-        // 2. El repartidor lo ve directamente dentro de Reparto -> Por entregar (ready_state = in_plant)
-        $respReparto = $this->actingAs($this->driver)->get(route('repartidor.reparto', ['tab' => 'por_entregar']));
+        // 2. El repartidor lo ve directamente dentro de Reparto -> Por subir (por_recoger_planta)
+        $respReparto = $this->actingAs($this->driver)->get(route('repartidor.reparto', ['tab' => 'por_recoger_planta']));
         $respReparto->assertOk();
         $respReparto->assertInertia(fn ($page) =>
             $page->has('items', 1)
                 ->where('items.0.id', $order->id)
-                ->where('items.0.ready_state', 'in_plant')
                 ->where('items.0.fixed_ready_to_load', 2)
+                ->where('tabCounts.por_recoger_planta', 1)
                 ->where('tabCounts.ready_in_plant_bottles', 2)
         );
     }

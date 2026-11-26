@@ -77,7 +77,7 @@ class PlantReceptionTest extends TestCase
             'name' => 'Doña Sofía',
             'nickname' => 'Doña Sofía',
             'fixed_bottles_count' => 5,
-            'exchange_bottles_count' => 2,
+            'exchange_bottles_count' => 0,
         ]);
 
         CustomerAddress::create([

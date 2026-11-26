@@ -37,6 +37,8 @@ class BottleIncident extends Model
 
     protected $table = 'bottle_incidents';
 
+    protected $appends = ['photo_url'];
+
     protected $fillable = [
         'customer_id',
         'order_id',
@@ -49,6 +51,7 @@ class BottleIncident extends Model
         'damage_type',
         'status',
         'notes',
+        'photo_path',
         'resolved_by_user_id',
         'resolved_at',
         'resolution_notes',
@@ -60,6 +63,11 @@ class BottleIncident extends Model
             'quantity' => 'integer',
             'resolved_at' => 'datetime',
         ];
+    }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return $this->photo_path ? '/storage/' . ltrim((string) $this->photo_path, '/') : null;
     }
 
     public function customer(): BelongsTo

@@ -66,7 +66,7 @@ class ClientToDriverDirectFlowTest extends TestCase
             'name' => 'María Pérez',
             'nickname' => 'Doña Mari',
             'phone' => '9991234567',
-            'fixed_bottles_count' => 5,
+            'fixed_bottles_count' => 0,
             'exchange_bottles_count' => 5,
         ]);
 
@@ -88,20 +88,20 @@ class ClientToDriverDirectFlowTest extends TestCase
      */
     public function test_client_order_starts_pending_and_appears_directly_in_repartidor_reparto(): void
     {
-        // El cliente registra su pedido
+        // El cliente registra su pedido (se autoriza automáticamente en confirmed)
         $order = $this->orderService->createOrder($this->clientUser, [
             'exchange_quantity' => 2,
         ]);
 
-        $this->assertEquals(Order::STATUS_PENDING, $order->status);
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
 
-        // El repartidor accede a la pantalla unificada de Reparto
-        $response = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto'));
+        // El repartidor accede a la pantalla unificada de Reparto en la pestaña Por entregar
+        $response = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto', ['tab' => 'por_entregar']));
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Repartidor/Reparto/Index')
-            ->where('tabCounts.pendientes', 1)
+            ->where('tabCounts.por_entregar', 1)
             ->where('zoneCounts.all', 1)
             ->where('zoneCounts.north', 1)
             ->has('items', 1)
@@ -240,12 +240,12 @@ class ClientToDriverDirectFlowTest extends TestCase
      */
     public function test_reparto_tabs_and_zones_filtering(): void
     {
-        // Crear cliente en zona Sur
+        // Crear cliente en zona Sur (sin cuenta, libre de tope fijo)
         $custSouth = Customer::create([
             'code' => 'CLI-0002',
             'nickname' => 'Don Pepe',
-            'fixed_bottles_count' => 3,
-            'exchange_bottles_count' => 3,
+            'fixed_bottles_count' => 0,
+            'exchange_bottles_count' => 0,
         ]);
         CustomerAddress::create([
             'customer_id' => $custSouth->id,

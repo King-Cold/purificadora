@@ -1,7 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { alertWarning, confirmAction } from '@/utils/swal';
 import {
     AlertTriangle,
@@ -9,6 +11,7 @@ import {
     CheckCheck,
     Droplets,
     Factory,
+    MoreHorizontal,
     PackageCheck,
     SlidersHorizontal,
     Sparkles,
@@ -330,12 +333,64 @@ const submitFillIncident = () => {
         onSuccess: () => closeFillIncidentModal(),
     });
 };
+
+const actionSheetState = ref({ open: false, tab: 'por-recibir', item: null });
+
+const openRowSheet = (item, tab) => {
+    actionSheetState.value = { open: true, tab, item };
+};
+
+const closeRowSheet = () => {
+    actionSheetState.value = { open: false, tab: 'por-recibir', item: null };
+};
+
+const handleFijosEscape = (e) => {
+    if (e.key !== 'Escape') return;
+    if (actionSheetState.value.open) closeRowSheet();
+    else if (showFillModal.value) closeFillModal();
+    else if (showFillIncidentModal.value) closeFillIncidentModal();
+    else if (showReceptionIncidentModal.value) closeReceptionIncidentModal();
+};
+
+onMounted(() => {
+    window.addEventListener('keydown', handleFijosEscape);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('keydown', handleFijosEscape);
+});
+
+useAutoRefreshOnFocus(
+    ['fixedPending', 'fixedPendingCount', 'fixedToFill', 'fixedToFillCount'],
+    {
+        shouldSkip: () =>
+            actionSheetState.value.open ||
+            showFillModal.value ||
+            showFillIncidentModal.value ||
+            showReceptionIncidentModal.value ||
+            batchProcessing.value ||
+            Object.values(submittingItem.value).some(Boolean),
+    }
+);
 </script>
 
 <template>
     <Head title="Fijos planta" />
 
     <AuthenticatedLayout wide>
+        <template #header>
+            <AdminPageHeader
+                title="Fijos en Planta"
+                :icon-component="Factory"
+                accent="purple"
+                compact-mobile
+                :breadcrumbs="[
+                    { label: 'Planta', href: route('planta.dashboard') },
+                    { label: 'Fijos' },
+                ]"
+            />
+        </template>
+
         <div class="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 pb-24 md:pb-12">
 
             <div
@@ -346,35 +401,18 @@ const submitFillIncident = () => {
                 <div class="font-semibold">{{ formError }}</div>
             </div>
 
-            <!-- Encabezado y navegación de pestañas -->
-            <div class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_2px_rgba(30,21,69,0.04)] p-4 sm:p-5 space-y-3.5">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-[#EEEAF7] text-[#1E1545] flex items-center justify-center shrink-0">
-                            <Factory class="w-5 h-5" />
-                        </div>
-                        <div>
-                            <h1 class="text-xl sm:text-2xl font-bold text-[#292638] tracking-tight">
-                                Fijos en Planta
-                            </h1>
-                            <p class="text-xs text-[#747181]">
-                                Recibe los envases del repartidor y déjalos llenos en un toque.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 2 pestañas claras -->
-                <div class="flex items-center gap-2 border-t border-[#E9E7F0] pt-3">
+            <!-- 2 pestañas claras -->
+            <div class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_2px_rgba(30,21,69,0.04)] p-3 sm:p-4">
+                <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
                     <button
                         @click="setTab('por-recibir')"
                         type="button"
-                        class="px-4 py-2 rounded-xl text-xs font-bold transition min-h-[42px] inline-flex items-center gap-2 border cursor-pointer"
+                        class="px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition min-h-[42px] inline-flex items-center justify-center gap-2 border cursor-pointer"
                         :class="currentTab === 'por-recibir'
                             ? 'bg-[#1E1545] text-white border-[#1E1545]'
                             : 'bg-[#F4F3F8] text-[#292638] border-[#E9E7F0] hover:bg-[#EEEAF7]'"
                     >
-                        <PackageCheck class="w-4 h-4" />
+                        <PackageCheck class="w-4 h-4 shrink-0" />
                         <span>Por recibir</span>
                         <span
                             class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
@@ -387,12 +425,12 @@ const submitFillIncident = () => {
                     <button
                         @click="setTab('por-llenar')"
                         type="button"
-                        class="px-4 py-2 rounded-xl text-xs font-bold transition min-h-[42px] inline-flex items-center gap-2 border cursor-pointer"
+                        class="px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition min-h-[42px] inline-flex items-center justify-center gap-2 border cursor-pointer"
                         :class="currentTab === 'por-llenar'
                             ? 'bg-[#0071BA] text-white border-[#0071BA]'
                             : 'bg-[#F4F3F8] text-[#292638] border-[#E9E7F0] hover:bg-[#E9F3F8]'"
                     >
-                        <Droplets class="w-4 h-4" />
+                        <Droplets class="w-4 h-4 shrink-0" />
                         <span>Por llenar</span>
                         <span
                             class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
@@ -473,23 +511,23 @@ const submitFillIncident = () => {
                                 </div>
                             </div>
 
-                            <!-- Acciones directas y claras -->
-                            <div class="flex items-center justify-end gap-2 shrink-0">
+                            <!-- Acciones: 1 acción principal + menú secundario limpio en móvil -->
+                            <div class="flex items-center gap-2 shrink-0">
                                 <button
                                     @click="openReceptionIncidentModal(item)"
                                     type="button"
-                                    class="h-10 px-3 rounded-xl flex items-center gap-1.5 text-xs font-semibold text-[#9A670E] bg-[#FEF5E6] hover:bg-[#FDEBC8] border border-[#F5DFB5] transition cursor-pointer"
+                                    class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-semibold text-[#9A670E] bg-[#FEF5E6] hover:bg-[#FDEBC8] border border-[#F5DFB5] transition cursor-pointer"
                                     title="Reportar faltantes o envase dañado"
                                 >
                                     <AlertTriangle class="w-3.5 h-3.5" />
-                                    <span class="hidden sm:inline">Incidencia</span>
+                                    <span>Incidencia</span>
                                 </button>
 
                                 <button
                                     @click="handleReceiveOnlySingle(item)"
                                     :disabled="Boolean(submittingItem[item.order_item_id])"
                                     type="button"
-                                    class="h-10 px-3 rounded-xl flex items-center gap-1.5 text-xs font-semibold text-[#0071BA] bg-[#E9F3F8] hover:bg-[#D5EAF5] border border-[#BDDDF0] transition cursor-pointer disabled:opacity-50"
+                                    class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-semibold text-[#0071BA] bg-[#E9F3F8] hover:bg-[#D5EAF5] border border-[#BDDDF0] transition cursor-pointer disabled:opacity-50"
                                     title="Recibir y dejar en 'Por llenar'"
                                 >
                                     <Check class="w-3.5 h-3.5" />
@@ -500,11 +538,20 @@ const submitFillIncident = () => {
                                     @click="handleReceiveAndFillSingle(item)"
                                     :disabled="Boolean(submittingItem[item.order_item_id])"
                                     type="button"
-                                    class="h-10 px-3.5 rounded-xl flex items-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer disabled:opacity-50 shadow-2xs"
+                                    class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer disabled:opacity-50 shadow-2xs"
                                     title="Recibir y marcar llenados en un paso"
                                 >
                                     <Sparkles class="w-3.5 h-3.5" />
                                     <span>{{ submittingItem[item.order_item_id] === 'both' ? 'Guardando...' : 'Recibir y llenar' }}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    @click="openRowSheet(item, 'por-recibir')"
+                                    class="sm:hidden h-10 w-10 rounded-xl flex items-center justify-center text-[#4B475C] bg-[#F4F3F8] hover:bg-[#E9E7F0] border border-[#E9E7F0] transition cursor-pointer shrink-0"
+                                    aria-label="Más opciones"
+                                >
+                                    <MoreHorizontal class="w-4 h-4" />
                                 </button>
                             </div>
                         </div>
@@ -565,22 +612,22 @@ const submitFillIncident = () => {
                                 </p>
                             </div>
 
-                            <div class="flex items-center justify-end gap-2 shrink-0">
+                            <div class="flex items-center gap-2 shrink-0">
                                 <button
                                     @click="openFillIncidentModal(item)"
                                     type="button"
-                                    class="h-10 px-3 rounded-xl flex items-center gap-1.5 text-xs font-semibold text-[#9A670E] bg-[#FEF5E6] hover:bg-[#FDEBC8] border border-[#F5DFB5] transition cursor-pointer"
+                                    class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-semibold text-[#9A670E] bg-[#FEF5E6] hover:bg-[#FDEBC8] border border-[#F5DFB5] transition cursor-pointer"
                                     title="Reportar envase dañado en lavado/llenado"
                                 >
                                     <AlertTriangle class="w-3.5 h-3.5" />
-                                    <span class="hidden sm:inline">Incidencia</span>
+                                    <span>Incidencia</span>
                                 </button>
 
                                 <button
                                     v-if="item.pending_quantity > 1"
                                     @click="openFillModal(item)"
                                     type="button"
-                                    class="h-10 px-3 rounded-xl flex items-center gap-1.5 text-xs font-semibold text-[#292638] bg-[#F4F3F8] hover:bg-[#E9E7F0] border border-[#E9E7F0] transition cursor-pointer"
+                                    class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-semibold text-[#292638] bg-[#F4F3F8] hover:bg-[#E9E7F0] border border-[#E9E7F0] transition cursor-pointer"
                                     title="Llenar cantidad parcial"
                                 >
                                     <SlidersHorizontal class="w-3.5 h-3.5" />
@@ -591,10 +638,19 @@ const submitFillIncident = () => {
                                     @click="handleFillSingleDirect(item)"
                                     :disabled="Boolean(submittingItem[item.order_item_id])"
                                     type="button"
-                                    class="h-10 px-3.5 rounded-xl flex items-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer disabled:opacity-50 shadow-2xs"
+                                    class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer disabled:opacity-50 shadow-2xs"
                                 >
                                     <Check class="w-3.5 h-3.5" />
                                     <span>{{ submittingItem[item.order_item_id] === 'fill' ? 'Guardando...' : `Llenar (${item.pending_quantity})` }}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    @click="openRowSheet(item, 'por-llenar')"
+                                    class="sm:hidden h-10 w-10 rounded-xl flex items-center justify-center text-[#4B475C] bg-[#F4F3F8] hover:bg-[#E9E7F0] border border-[#E9E7F0] transition cursor-pointer shrink-0"
+                                    aria-label="Más opciones"
+                                >
+                                    <MoreHorizontal class="w-4 h-4" />
                                 </button>
                             </div>
                         </div>
@@ -830,6 +886,73 @@ const submitFillIncident = () => {
                     >
                         {{ fillIncidentForm.processing ? 'Registrando...' : 'Registrar daño' }}
                     </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- HOJA INFERIOR (BOTTOM SHEET): ACCIONES SECUNDARIAS DE FIJOS EN MÓVIL -->
+        <div
+            v-if="actionSheetState.open && actionSheetState.item"
+            @click.self="closeRowSheet"
+            class="fixed inset-0 z-50 flex items-end justify-center bg-[#1E1545]/50 backdrop-blur-xs sm:hidden"
+        >
+            <div class="bg-white rounded-t-3xl w-full p-5 space-y-3 shadow-2xl border-t border-[#E9E7F0] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                <div class="w-10 h-1 rounded-full bg-[#D8D4E3] mx-auto"></div>
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-[11px] font-mono font-bold text-[#747181] block">{{ actionSheetState.item.order_folio }}</span>
+                        <h3 class="text-base font-extrabold text-[#1E1545] truncate">
+                            {{ actionSheetState.item.customer_nickname || actionSheetState.item.customer_name || 'Cliente' }}
+                        </h3>
+                    </div>
+                    <button
+                        type="button"
+                        @click="closeRowSheet"
+                        class="h-8 w-8 rounded-xl bg-[#F4F3F8] text-[#747181] flex items-center justify-center cursor-pointer shrink-0"
+                    >
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <template v-if="actionSheetState.tab === 'por-recibir'">
+                        <button
+                            type="button"
+                            @click="() => { const it = actionSheetState.item; closeRowSheet(); handleReceiveOnlySingle(it); }"
+                            class="w-full h-11 px-4 rounded-xl bg-[#E9F3F8] border border-[#BDDDF0] text-[#0071BA] text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                        >
+                            <Check class="w-4 h-4" />
+                            <span>Solo recibir (lavar después)</span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="() => { const it = actionSheetState.item; closeRowSheet(); openReceptionIncidentModal(it); }"
+                            class="w-full h-11 px-4 rounded-xl bg-[#FEF5E6] border border-[#F5DFB5] text-[#9A670E] text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                        >
+                            <AlertTriangle class="w-4 h-4" />
+                            <span>Reportar faltante o daño</span>
+                        </button>
+                    </template>
+
+                    <template v-else>
+                        <button
+                            v-if="actionSheetState.item.pending_quantity > 1"
+                            type="button"
+                            @click="() => { const it = actionSheetState.item; closeRowSheet(); openFillModal(it); }"
+                            class="w-full h-11 px-4 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] text-[#1E1545] text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                        >
+                            <SlidersHorizontal class="w-4 h-4 text-[#747181]" />
+                            <span>Llenar cantidad parcial</span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="() => { const it = actionSheetState.item; closeRowSheet(); openFillIncidentModal(it); }"
+                            class="w-full h-11 px-4 rounded-xl bg-[#FEF5E6] border border-[#F5DFB5] text-[#9A670E] text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                        >
+                            <AlertTriangle class="w-4 h-4" />
+                            <span>Reportar daño en lavado/llenado</span>
+                        </button>
+                    </template>
                 </div>
             </div>
         </div>
