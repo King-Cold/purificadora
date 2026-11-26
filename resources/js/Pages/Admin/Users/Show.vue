@@ -103,7 +103,7 @@ const handleToggleStatus = async () => {
                 <template #actions>
                     <Link
                         :href="route('admin.users.index')"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-2xs"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-sm"
                     >
                         <i class="fa-solid fa-arrow-left text-xs"></i>
                         <span>Volver</span>
@@ -125,7 +125,7 @@ const handleToggleStatus = async () => {
                         type="button"
                         :disabled="isSelf"
                         :title="isSelf ? 'No puedes desactivar tu propia cuenta' : (user.is_active ? 'Desactivar cuenta de usuario' : 'Activar cuenta de usuario')"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition duration-150 shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition duration-150 shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         :class="user.is_active ? 'text-[#B91C3C] bg-[#FDECF3] border-[#F6C8DB] hover:bg-[#FADCE8]' : 'text-[#26845B] bg-[#E8F5EE] border-[#BBE4CE] hover:bg-[#D9EFE2]'"
                     >
                         <i :class="user.is_active ? 'fa-solid fa-ban' : 'fa-solid fa-circle-check'" class="text-xs"></i>
@@ -142,7 +142,7 @@ const handleToggleStatus = async () => {
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                     <!-- Cabecera de Ficha -->
                     <div class="p-6 sm:p-8 bg-slate-900 text-white flex flex-col sm:flex-row items-center gap-5">
-                        <div class="h-20 w-20 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center font-bold text-2xl tracking-wider text-white shadow-xs shrink-0">
+                        <div class="h-20 w-20 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center font-bold text-2xl tracking-wider text-white shadow-sm shrink-0">
                             {{ getInitials(user.name) }}
                         </div>
                         <div class="text-center sm:text-left flex-1">
@@ -264,21 +264,21 @@ const handleToggleStatus = async () => {
                         </div>
 
                         <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                            <div class="bg-white p-3 rounded-lg border border-sky-100 shadow-2xs">
+                            <div class="bg-white p-3 rounded-lg border border-sky-100 shadow-sm">
                                 <dt class="text-gray-500 font-medium">Apodo / Alias</dt>
                                 <dd class="mt-1 font-semibold text-gray-900">
                                     {{ user.customer.nickname ? `"${user.customer.nickname}"` : 'Sin apodo registrado' }}
                                 </dd>
                             </div>
 
-                            <div class="bg-white p-3 rounded-lg border border-sky-100 shadow-2xs">
+                            <div class="bg-white p-3 rounded-lg border border-sky-100 shadow-sm">
                                 <dt class="text-gray-500 font-medium">Teléfono Registrado</dt>
                                 <dd class="mt-1 font-semibold text-gray-900">
                                     {{ user.customer.phone || 'No registrado' }}
                                 </dd>
                             </div>
 
-                            <div class="bg-white p-3 rounded-lg border border-sky-100 shadow-2xs">
+                            <div class="bg-white p-3 rounded-lg border border-sky-100 shadow-sm">
                                 <dt class="text-gray-500 font-medium">Domicilio de Entrega</dt>
                                 <dd class="mt-1 font-semibold text-gray-900">
                                     {{ user.customer.has_address ? 'Domicilio registrado' : 'Sin domicilio registrado' }}
@@ -301,7 +301,7 @@ const handleToggleStatus = async () => {
                                     <span class="text-[10px] uppercase font-bold text-sky-900 block">Cambio (20L)</span>
                                     <span class="text-lg font-mono font-bold text-sky-950">{{ user.customer.exchange_bottles_count }}</span>
                                 </div>
-                                <div class="bg-slate-900 text-white p-2.5 rounded-xl shadow-xs">
+                                <div class="bg-slate-900 text-white p-2.5 rounded-xl shadow-sm">
                                     <span class="text-[10px] uppercase font-bold text-sky-200 block">Total (20L)</span>
                                     <span class="text-lg font-mono font-bold text-white">{{ user.customer.total_bottles }}</span>
                                 </div>

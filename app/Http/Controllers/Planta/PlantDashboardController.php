@@ -70,7 +70,8 @@ class PlantDashboardController extends Controller
             ]);
 
         // 2. Botellones Fijos en ciclo de Planta
-        $pendingReceptionItems = OrderItem::where('type', OrderItem::TYPE_FIXED)
+        $pendingReceptionItems = OrderItem::with('incidents')
+            ->where('type', OrderItem::TYPE_FIXED)
             ->where('collected_quantity', '>', 0)
             ->whereColumn('collected_quantity', '>', 'received_at_plant_quantity')
             ->get();
@@ -78,39 +79,39 @@ class PlantDashboardController extends Controller
         $pendingReceptionBottles = 0;
         $pendingReceptionOrders = 0;
         foreach ($pendingReceptionItems as $item) {
-            $qty = max(0, (int) $item->collected_quantity - (int) $item->received_at_plant_quantity - (int) $item->damaged_quantity);
+            $qty = $item->getPendingToReceiveQuantity();
             if ($qty > 0) {
                 $pendingReceptionBottles += $qty;
                 $pendingReceptionOrders++;
             }
         }
 
-        $pendingFillItems = OrderItem::where('type', OrderItem::TYPE_FIXED)
+        $pendingFillItems = OrderItem::with('incidents')
+            ->where('type', OrderItem::TYPE_FIXED)
             ->where('received_at_plant_quantity', '>', 0)
-            ->whereRaw('(received_at_plant_quantity - prepared_quantity - damaged_quantity) > 0')
             ->whereHas('order', fn ($q) => $q->whereNotIn('status', [Order::STATUS_CANCELLED, Order::STATUS_DELIVERED]))
             ->get();
 
         $pendingFillBottles = 0;
         $pendingFillOrders = 0;
         foreach ($pendingFillItems as $item) {
-            $qty = max(0, (int) $item->received_at_plant_quantity - (int) $item->prepared_quantity - (int) $item->damaged_quantity);
+            $qty = $item->getPendingToFillQuantity();
             if ($qty > 0) {
                 $pendingFillBottles += $qty;
                 $pendingFillOrders++;
             }
         }
 
-        $readyForTruckItems = OrderItem::where('type', OrderItem::TYPE_FIXED)
+        $readyForTruckItems = OrderItem::with('incidents')
+            ->where('type', OrderItem::TYPE_FIXED)
             ->where('prepared_quantity', '>', 0)
-            ->whereRaw('(prepared_quantity - loaded_quantity - damaged_quantity) > 0')
             ->whereHas('order', fn ($q) => $q->whereNotIn('status', [Order::STATUS_CANCELLED, Order::STATUS_DELIVERED]))
             ->get();
 
         $readyForTruckBottles = 0;
         $readyForTruckOrders = 0;
         foreach ($readyForTruckItems as $item) {
-            $qty = max(0, (int) $item->prepared_quantity - (int) $item->loaded_quantity - (int) $item->damaged_quantity);
+            $qty = $item->getReadyToLoadQuantity();
             if ($qty > 0) {
                 $readyForTruckBottles += $qty;
                 $readyForTruckOrders++;

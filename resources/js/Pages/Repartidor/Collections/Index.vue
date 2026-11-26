@@ -159,7 +159,7 @@ const submitCancelOrder = () => {
                 <template #actions>
                     <Link
                         :href="route('repartidor.ready-to-load.index')"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-[#F5F4F8] text-[#211B35] border border-[#E7E4ED] transition shadow-2xs"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-[#F5F4F8] text-[#211B35] border border-[#E7E4ED] transition shadow-sm"
                     >
                         <i class="fa-solid fa-dolly text-xs text-[#0071BA]"></i>
                         <span>Listos para cargar →</span>
@@ -172,14 +172,14 @@ const submitCancelOrder = () => {
 
             <div
                 v-if="formError"
-                class="p-3.5 sm:p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex items-start gap-3 shadow-2xs"
+                class="p-3.5 sm:p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex items-start gap-3 shadow-sm"
             >
                 <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base mt-0.5 shrink-0"></i>
                 <div class="flex-1 font-semibold leading-relaxed">{{ formError }}</div>
             </div>
 
             <!-- Filtro por Zona -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
                 <div class="flex items-center gap-2 overflow-x-auto">
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 hidden sm:inline">Zona:</span>
                     <button
@@ -189,7 +189,7 @@ const submitCancelOrder = () => {
                         type="button"
                         class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition shrink-0 inline-flex items-center gap-1.5 border min-h-[44px]"
                         :class="selectedZone === tab.key
-                            ? 'bg-blue-900 text-white border-blue-900 shadow-2xs'
+                            ? 'bg-blue-900 text-white border-blue-900 shadow-sm'
                             : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
                     >
                         <span>{{ tab.label }}</span>
@@ -206,7 +206,7 @@ const submitCancelOrder = () => {
             <!-- ========================================================================= -->
             <!-- 2. TABLA COMPACTA: CLIENTE, CANTIDAD Y ACCIONES                            -->
             <!-- ========================================================================= -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
                 <div v-if="filteredOrders.length === 0" class="p-12 text-center space-y-2">
                     <div class="h-12 w-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-xl">
                         <i class="fa-solid fa-inbox"></i>
@@ -273,7 +273,7 @@ const submitCancelOrder = () => {
                             <button
                                 @click="openCollectModal(order, false)"
                                 type="button"
-                                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-blue-900 hover:bg-blue-800 text-white active:scale-95 transition shadow-2xs min-h-[44px]"
+                                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-blue-900 hover:bg-blue-800 text-white active:scale-95 transition shadow-sm min-h-[44px]"
                             >
                                 <i class="fa-solid fa-check text-xs"></i>
                                 <span>Confirmar recogida</span>
@@ -283,7 +283,7 @@ const submitCancelOrder = () => {
                             <button
                                 @click="openCollectModal(order, true)"
                                 type="button"
-                                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-600 text-white active:scale-95 transition shadow-2xs min-h-[44px]"
+                                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-600 text-white active:scale-95 transition shadow-sm min-h-[44px]"
                                 title="Confirmar recogida y registrar pago inmediato"
                             >
                                 <i class="fa-solid fa-hand-holding-dollar text-xs"></i>
@@ -312,7 +312,7 @@ const submitCancelOrder = () => {
         <!-- ========================================================================= -->
         <div
             v-if="showDetailModal && selectedOrder"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95">
                 <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
@@ -353,7 +353,7 @@ const submitCancelOrder = () => {
                         </div>
                         <a
                             :href="`tel:${selectedOrder.customer.phone}`"
-                            class="h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-2xs"
+                            class="h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm"
                         >
                             <i class="fa-solid fa-phone"></i> Llamar
                         </a>
@@ -377,7 +377,7 @@ const submitCancelOrder = () => {
         <!-- ========================================================================= -->
         <div
             v-if="showCollectModal && orderToCollect"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95">
                 <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
@@ -408,7 +408,7 @@ const submitCancelOrder = () => {
                                 @click="decrementQuantity"
                                 :disabled="collectForm.quantity <= 1"
                                 type="button"
-                                class="h-12 w-12 rounded-2xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-lg font-bold shadow-2xs"
+                                class="h-12 w-12 rounded-2xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-lg font-bold shadow-sm"
                             >
                                 <i class="fa-solid fa-minus"></i>
                             </button>
@@ -419,7 +419,7 @@ const submitCancelOrder = () => {
                                 @click="incrementQuantity"
                                 :disabled="collectForm.quantity >= orderToCollect.fixed_quantity_pending"
                                 type="button"
-                                class="h-12 w-12 rounded-2xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-lg font-bold shadow-2xs"
+                                class="h-12 w-12 rounded-2xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-lg font-bold shadow-sm"
                             >
                                 <i class="fa-solid fa-plus"></i>
                             </button>
@@ -468,7 +468,7 @@ const submitCancelOrder = () => {
                         @click="submitCollection"
                         :disabled="collectForm.processing"
                         type="button"
-                        class="px-5 py-2.5 rounded-xl text-xs font-black text-white active:scale-95 transition shadow-2xs min-h-[44px] inline-flex items-center gap-1.5"
+                        class="px-5 py-2.5 rounded-xl text-xs font-black text-white active:scale-95 transition shadow-sm min-h-[44px] inline-flex items-center gap-1.5"
                         :class="isAdvancePaymentMode ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-900 hover:bg-blue-800'"
                     >
                         <i class="fa-solid fa-check"></i>
@@ -483,7 +483,7 @@ const submitCancelOrder = () => {
         <!-- ========================================================================= -->
         <div
             v-if="showCancelModal && orderToCancel"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-rose-200 space-y-4 animate-in fade-in zoom-in-95">
                 <div class="flex items-center gap-3 text-rose-600 border-b border-rose-100 pb-3">

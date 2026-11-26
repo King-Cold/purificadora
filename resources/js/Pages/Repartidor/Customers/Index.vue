@@ -174,7 +174,7 @@ const trafficShortLabel = (customer) => {
                 <template #actions>
                     <Link
                         :href="route('repartidor.customers.create')"
-                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1E1545] text-white hover:bg-[#2B1F60] shadow-2xs transition min-h-[40px]"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1E1545] text-white hover:bg-[#2B1F60] shadow-sm transition min-h-[40px]"
                     >
                         <UserPlus class="w-4 h-4" />
                         <span class="sm:hidden">Agregar</span>
@@ -331,7 +331,7 @@ const trafficShortLabel = (customer) => {
         <div
             v-if="activeCustomerSheet"
             @click.self="closeCustomerSheet"
-            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs sm:p-4"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] sm:p-4"
         >
             <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full sm:max-w-md max-h-[85dvh] overflow-y-auto p-5 space-y-4 shadow-2xl border-t sm:border border-[#E9E7F0] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                 <div class="w-10 h-1 rounded-full bg-[#D8D4E3] mx-auto sm:hidden"></div>

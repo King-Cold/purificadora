@@ -180,7 +180,7 @@ const submitInitialCount = () => {
 const showRecountModal = ref(false);
 const recountForm = useForm({
     empty_count: props.balances.exchange_empty_available ?? 0,
-    washing_count: 0,
+    washing_count: props.balances.exchange_washing_filling ?? 0,
     full_count: props.balances.exchange_full_ready ?? 0,
     truck_full_count: props.truckSummary.exchange_full_available ?? 0,
     truck_empty_count: props.truckSummary.exchange_empty_collected ?? 0,
@@ -191,7 +191,7 @@ const recountForm = useForm({
 
 const openRecountModal = () => {
     recountForm.empty_count = Number(props.balances.exchange_empty_available ?? 0);
-    recountForm.washing_count = 0;
+    recountForm.washing_count = Number(props.balances.exchange_washing_filling ?? 0);
     recountForm.full_count = Number(props.balances.exchange_full_ready ?? 0);
     recountForm.truck_full_count = Number(props.truckSummary.exchange_full_available ?? 0);
     recountForm.truck_empty_count = Number(props.truckSummary.exchange_empty_collected ?? 0);
@@ -214,6 +214,7 @@ const resetRecountToZero = () => {
 const recountPlantTotal = computed(() => {
     return (
         Math.max(0, Number(recountForm.empty_count || 0)) +
+        Math.max(0, Number(recountForm.washing_count || 0)) +
         Math.max(0, Number(recountForm.full_count || 0)) +
         Number(props.balances.exchange_full_reserved || 0)
     );
@@ -375,7 +376,7 @@ useAutoRefreshOnFocus(
                     <button
                         type="button"
                         @click="openInconvenienceModal"
-                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#FEF6E7] hover:bg-[#FDEBC8] text-[#9A670E] border border-[#F5DFB5] text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-2xs"
+                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#FEF6E7] hover:bg-[#FDEBC8] text-[#9A670E] border border-[#F5DFB5] text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-sm"
                     >
                         <AlertTriangle class="w-3.5 h-3.5" />
                         <span>Reportar dañado / perdido</span>
@@ -384,7 +385,7 @@ useAutoRefreshOnFocus(
                     <button
                         type="button"
                         @click="openRecountModal"
-                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-2xs"
+                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-sm"
                     >
                         <Pencil class="w-3.5 h-3.5 text-[#0071BA]" />
                         <span>Ajustar / Reiniciar</span>
@@ -394,7 +395,7 @@ useAutoRefreshOnFocus(
                         v-if="isAdmin"
                         type="button"
                         @click="openNewBottlesModal"
-                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-2xs"
+                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-sm"
                     >
                         <Plus class="w-3.5 h-3.5" />
                         <span>Sumar nuevos</span>
@@ -478,7 +479,7 @@ useAutoRefreshOnFocus(
             <!-- 1. RESUMEN COMPACTO EN MÓVIL + 3 TARJETAS EN ESCRITORIO               -->
             <!-- ===================================================================== -->
             <!-- Móvil: 1 sola barra compacta de 3 cifras -->
-            <div class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-2xs">
+            <div class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-sm">
                 <div class="px-1">
                     <span class="text-[11px] font-semibold text-[#747181] block">Vacíos Planta</span>
                     <span class="text-xl font-black text-[#1E1545] tabular-nums">{{ balances.exchange_empty_available }}</span>
@@ -610,12 +611,12 @@ useAutoRefreshOnFocus(
             <!-- 2. FLUJO EN 3 PASOS: PESTAÑAS EN MÓVIL · 3 COLUMNAS EN DESKTOP        -->
             <!-- ===================================================================== -->
             <!-- Pestañas segmentadas para operar 1 paso a la vez en celular -->
-            <div class="lg:hidden bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-2xs grid grid-cols-3 gap-1.5">
+            <div class="lg:hidden bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-sm grid grid-cols-3 gap-1.5">
                 <button
                     type="button"
                     @click="activeMobileStep = 'receive'"
                     class="py-2 px-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
-                    :class="activeMobileStep === 'receive' ? 'bg-[#0071BA] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    :class="activeMobileStep === 'receive' ? 'bg-[#0071BA] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                 >
                     <span class="truncate">1. Recibir</span>
                     <span
@@ -630,7 +631,7 @@ useAutoRefreshOnFocus(
                     type="button"
                     @click="activeMobileStep = 'fill'"
                     class="py-2 px-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
-                    :class="activeMobileStep === 'fill' ? 'bg-[#26845B] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    :class="activeMobileStep === 'fill' ? 'bg-[#26845B] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                 >
                     <span class="truncate">2. Llenar</span>
                     <span
@@ -645,7 +646,7 @@ useAutoRefreshOnFocus(
                     type="button"
                     @click="activeMobileStep = 'load'"
                     class="py-2 px-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
-                    :class="activeMobileStep === 'load' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    :class="activeMobileStep === 'load' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                 >
                     <span class="truncate">3. Subir</span>
                     <span
@@ -751,7 +752,7 @@ useAutoRefreshOnFocus(
                         <button
                             type="submit"
                             :disabled="receiveForm.processing || truckSummary.exchange_empty_collected <= 0"
-                            class="w-full min-h-[46px] px-4 rounded-xl bg-[#0071BA] hover:bg-[#005E9B] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
+                            class="w-full min-h-[46px] px-4 rounded-xl bg-[#0071BA] hover:bg-[#005E9B] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
                         >
                             <Loader2 v-if="receiveForm.processing" class="w-4 h-4 animate-spin" />
                             <ArrowDownToLine v-else class="w-4 h-4" />
@@ -869,7 +870,7 @@ useAutoRefreshOnFocus(
                         <button
                             type="submit"
                             :disabled="fillForm.processing || balances.exchange_empty_available <= 0"
-                            class="w-full min-h-[46px] px-4 rounded-xl bg-[#26845B] hover:bg-[#1F6D4B] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
+                            class="w-full min-h-[46px] px-4 rounded-xl bg-[#26845B] hover:bg-[#1F6D4B] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
                         >
                             <Loader2 v-if="fillForm.processing" class="w-4 h-4 animate-spin" />
                             <Droplets v-else class="w-4 h-4" />
@@ -987,7 +988,7 @@ useAutoRefreshOnFocus(
                         <button
                             type="submit"
                             :disabled="loadForm.processing || balances.exchange_full_ready <= 0"
-                            class="w-full min-h-[46px] px-4 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
+                            class="w-full min-h-[46px] px-4 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
                         >
                             <Loader2 v-if="loadForm.processing" class="w-4 h-4 animate-spin" />
                             <ArrowUpFromLine v-else class="w-4 h-4" />
@@ -1207,7 +1208,7 @@ useAutoRefreshOnFocus(
         <!-- Modal: Ajustar / Reiniciar conteo (Planta y Camión) -->
         <div
             v-if="showRecountModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]"
             @click.self="showRecountModal = false"
         >
             <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-[#E9E7F0] space-y-4">
@@ -1234,10 +1235,14 @@ useAutoRefreshOnFocus(
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="p-3 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] space-y-2.5">
                             <p class="text-[11px] font-bold uppercase tracking-wider text-[#0071BA]">En Planta</p>
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-3 gap-2">
                                 <div>
                                     <label class="block text-[10px] font-bold uppercase text-[#747181] mb-1">Vacíos *</label>
                                     <input v-model.number="recountForm.empty_count" type="number" min="0" max="10000" required class="w-full h-10 text-base font-bold text-[#1E1545] rounded-xl border-[#E9E7F0]" />
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-[#747181] mb-1">Lavado</label>
+                                    <input v-model.number="recountForm.washing_count" type="number" min="0" max="10000" required class="w-full h-10 text-base font-bold text-[#1E1545] rounded-xl border-[#E9E7F0]" />
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold uppercase text-[#747181] mb-1">Llenos *</label>
@@ -1311,7 +1316,7 @@ useAutoRefreshOnFocus(
         <!-- Modal: Sumar botellones nuevos (Solo Administrador) -->
         <div
             v-if="showNewBottlesModal && isAdmin"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]"
             @click.self="showNewBottlesModal = false"
         >
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
@@ -1386,7 +1391,7 @@ useAutoRefreshOnFocus(
         <div
             v-if="showActionsSheet"
             @click.self="showActionsSheet = false"
-            class="fixed inset-0 z-50 flex items-end justify-center bg-[#1E1545]/50 backdrop-blur-xs sm:hidden"
+            class="fixed inset-0 z-50 flex items-end justify-center bg-[#1E1545]/50 backdrop-blur-[2px] sm:hidden"
         >
             <div class="bg-white rounded-t-3xl w-full p-5 space-y-3 shadow-2xl border-t border-[#E9E7F0] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                 <div class="w-10 h-1 rounded-full bg-[#D8D4E3] mx-auto"></div>

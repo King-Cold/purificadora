@@ -288,23 +288,53 @@ class UserController extends Controller
 
             // Mantener consistencia de datos personales con Customer
             if ($user->customer) {
+                $customer = $user->customer;
                 $customerUpdate = [
                     'name' => $targetName,
                     'email' => $validated['email'],
                 ];
+
+                $wantsBottleChange = false;
                 if (isset($validated['bottle_type'])) {
                     $qty = max(0, (int) ($validated['bottles_count'] ?? 0));
-                    $customerUpdate['fixed_bottles_count'] = $validated['bottle_type'] === 'fixed' ? $qty : 0;
-                    $customerUpdate['exchange_bottles_count'] = $validated['bottle_type'] === 'exchange' ? $qty : 0;
+                    $newFixed = $validated['bottle_type'] === 'fixed' ? $qty : 0;
+                    $newExchange = $validated['bottle_type'] === 'exchange' ? $qty : 0;
+                    $wantsBottleChange = ($newFixed !== (int) $customer->fixed_bottles_count || $newExchange !== (int) $customer->exchange_bottles_count);
+                    $customerUpdate['fixed_bottles_count'] = $newFixed;
+                    $customerUpdate['exchange_bottles_count'] = $newExchange;
                 } else {
                     if ($request->has('fixed_bottles_count')) {
-                        $customerUpdate['fixed_bottles_count'] = (int) $request->input('fixed_bottles_count');
+                        $newFixed = (int) $request->input('fixed_bottles_count');
+                        if ($newFixed !== (int) $customer->fixed_bottles_count) {
+                            $wantsBottleChange = true;
+                        }
+                        $customerUpdate['fixed_bottles_count'] = $newFixed;
                     }
                     if ($request->has('exchange_bottles_count')) {
-                        $customerUpdate['exchange_bottles_count'] = (int) $request->input('exchange_bottles_count');
+                        $newExchange = (int) $request->input('exchange_bottles_count');
+                        if ($newExchange !== (int) $customer->exchange_bottles_count) {
+                            $wantsBottleChange = true;
+                        }
+                        $customerUpdate['exchange_bottles_count'] = $newExchange;
                     }
                 }
-                $user->customer->update($customerUpdate);
+
+                if ($wantsBottleChange) {
+                    $hasActiveOrder = $customer->orders()->whereIn('status', [
+                        \App\Models\Order::STATUS_PENDING,
+                        \App\Models\Order::STATUS_CONFIRMED,
+                        \App\Models\Order::STATUS_IN_ROUTE,
+                        \App\Models\Order::STATUS_IN_PROCESS,
+                    ])->exists();
+
+                    if ($hasActiveOrder) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'bottle_type' => 'No se pueden modificar los envases mientras el cliente tenga un pedido activo en curso.',
+                        ]);
+                    }
+                }
+
+                $customer->update($customerUpdate);
             }
         });
 

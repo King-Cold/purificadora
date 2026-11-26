@@ -261,7 +261,7 @@ const formatCurrency = (val) => {
 </script>
 
 <template>
-    <div class="py-4 sm:py-7 pb-24 lg:pb-8 bg-[#F5F4F8]">
+    <div class="py-4 sm:py-7 pb-6 lg:pb-8 bg-[#F5F4F8]">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-5">
             <!-- ========================================== -->
             <!-- 1. HERO MORADO DE CUENTA                   -->

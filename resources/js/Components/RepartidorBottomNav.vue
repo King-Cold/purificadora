@@ -14,6 +14,9 @@ const isCurrent = (name) => {
         }
         if (name === 'reparto') {
             return route().current('repartidor.reparto') ||
+                   route().current('repartidor.stops.*') ||
+                   route().current('repartidor.direct-service.*') ||
+                   route().current('repartidor.ready-to-load.*') ||
                    route().current('repartidor.route.*') ||
                    route().current('repartidor.collections.*') ||
                    route().current('repartidor.deliveries.*');
@@ -86,7 +89,7 @@ const isCurrent = (name) => {
                     <i class="fa-solid fa-boxes-stacked text-base"></i>
                     <span
                         v-if="pendingTransfersCount > 0"
-                        class="absolute -top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#E82147] text-white text-[10px] font-black leading-none flex items-center justify-center tabular-nums shadow-xs"
+                        class="absolute -top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#E82147] text-white text-[10px] font-black leading-none flex items-center justify-center tabular-nums shadow-sm"
                         :title="`${pendingTransfersCount} cargas por confirmar`"
                     >
                         {{ pendingTransfersCount > 9 ? '9+' : pendingTransfersCount }}

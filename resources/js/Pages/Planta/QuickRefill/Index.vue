@@ -143,12 +143,12 @@ const deleteRefill = () => {
         <div class="py-4 sm:py-7 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-4 sm:gap-5">
 
             <!-- Pestañas enfocadas en móvil: Cobrar | Turno hoy -->
-            <div class="lg:hidden bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-2xs grid grid-cols-2 gap-1.5">
+            <div class="lg:hidden bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-sm grid grid-cols-2 gap-1.5">
                 <button
                     type="button"
                     @click="mobileTab = 'cobrar'"
                     class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer"
-                    :class="mobileTab === 'cobrar' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    :class="mobileTab === 'cobrar' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                 >
                     Cobrar llenado
                 </button>
@@ -156,7 +156,7 @@ const deleteRefill = () => {
                     type="button"
                     @click="mobileTab = 'historial'"
                     class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
-                    :class="mobileTab === 'historial' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    :class="mobileTab === 'historial' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                 >
                     <span>Turno hoy</span>
                     <span
@@ -172,7 +172,7 @@ const deleteRefill = () => {
             <!-- 1. RESUMEN COMPACTO EN MÓVIL (SOLO EN TURNO HOY) + 3 CARDS EN DESKTOP -->
             <!-- ===================================================================== -->
             <div
-                class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-2xs"
+                class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-sm"
                 :class="mobileTab === 'historial' ? 'grid' : 'hidden'"
             >
                 <div class="px-1">
@@ -346,7 +346,7 @@ const deleteRefill = () => {
                                         :class="[
                                             'min-h-[40px] rounded-xl text-xs font-semibold transition-all duration-150 cursor-pointer tabular-nums border focus:outline-none focus:ring-2 focus:ring-[#0071BA]/25',
                                             form.quantity === n
-                                                ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-xs'
+                                                ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-sm'
                                                 : 'bg-white text-[#747181] border-[#E9E7F0] hover:border-[#0071BA]/45 hover:text-[#0071BA] hover:bg-[#E9F3F8]/60'
                                         ]"
                                     >

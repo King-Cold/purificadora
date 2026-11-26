@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     RefreshCw,
     Truck,
@@ -39,9 +40,13 @@ const props = defineProps({
 const selectedStatus = ref(props.filters.status || 'all');
 const isRefreshing = ref(false);
 
+useAutoRefreshOnFocus(['orders', 'activeOrder', 'last_updated_at']);
+
 const filterTabs = [
     { key: 'all', label: 'Todos', activeClass: 'bg-[#1E1545] text-white shadow-sm' },
-    { key: 'pending', label: 'Pendientes', activeClass: 'bg-amber-600 text-white shadow-sm' },
+    { key: 'confirmed', label: 'Confirmados', activeClass: 'bg-[#0071BA] text-white shadow-sm' },
+    { key: 'in_process', label: 'En proceso', activeClass: 'bg-amber-600 text-white shadow-sm' },
+    { key: 'in_route', label: 'En ruta', activeClass: 'bg-sky-600 text-white shadow-sm' },
     { key: 'delivered', label: 'Entregados', activeClass: 'bg-emerald-600 text-white shadow-sm' },
     { key: 'cancelled', label: 'Cancelados', activeClass: 'bg-rose-600 text-white shadow-sm' },
 ];

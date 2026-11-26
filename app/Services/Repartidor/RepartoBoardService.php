@@ -195,7 +195,13 @@ class RepartoBoardService
             ->count();
 
         $readyInPlantCount = Order::whereIn('status', $activeStatuses)
-            ->whereHas('items', fn ($q) => $q->where('type', OrderItem::TYPE_FIXED)->whereRaw('(prepared_quantity - loaded_quantity - damaged_quantity) > 0'))
+            ->with(['items' => fn ($q) => $q->where('type', OrderItem::TYPE_FIXED)])
+            ->whereHas('items', fn ($q) => $q->where('type', OrderItem::TYPE_FIXED)->where('prepared_quantity', '>', 0))
+            ->get()
+            ->filter(function (Order $ord) {
+                $fixed = $ord->items->firstWhere('type', OrderItem::TYPE_FIXED);
+                return $fixed && $fixed->getReadyToLoadQuantity() > 0;
+            })
             ->count();
 
         $deliveriesCount = Order::whereIn('status', $activeStatuses)
@@ -204,6 +210,52 @@ class RepartoBoardService
                     ->orWhereHas('items', fn ($sub) => $sub->where('type', OrderItem::TYPE_FIXED)->whereRaw('(loaded_quantity - delivered_quantity) > 0'));
             })
             ->count();
+
+        // Resumen vivo de pedidos pendientes por zona (sin depender de hoja de ruta formal)
+        $configuredZones = $this->settingService->getDeliveryZones();
+        $activeOrdersForZones = Order::with(['customer.address', 'items'])
+            ->whereIn('status', $activeStatuses)
+            ->get()
+            ->filter(function (Order $ord) {
+                $exchange = $ord->items->firstWhere('type', OrderItem::TYPE_EXCHANGE);
+                $fixed = $ord->items->firstWhere('type', OrderItem::TYPE_FIXED);
+                $hasExchange = $exchange && ((int) $exchange->quantity - (int) $exchange->delivered_quantity - (int) $exchange->cancelled_quantity) > 0;
+                $hasFixedPending = $fixed && (
+                    ((int) $fixed->quantity - (int) $fixed->collected_quantity - (int) $fixed->cancelled_quantity) > 0 ||
+                    $fixed->getReadyToLoadQuantity() > 0 ||
+                    $fixed->getInTruckQuantity() > 0
+                );
+                return $hasExchange || $hasFixedPending;
+            });
+
+        $pendingByZone = [];
+        foreach ($configuredZones as $zone) {
+            $zKey = $zone['key'];
+            $zLabel = $zone['name'];
+            $countInZone = $activeOrdersForZones->filter(function (Order $ord) use ($zKey) {
+                $raw = $ord->delivery_zone ?: ($ord->customer?->address?->delivery_zone ?? '');
+                return $this->settingService->normalizeDeliveryZoneKey($raw) === $zKey;
+            })->count();
+
+            if ($countInZone > 0) {
+                $pendingByZone[] = [
+                    'key' => $zKey,
+                    'label' => $zLabel,
+                    'pending' => $countInZone,
+                ];
+            }
+        }
+        $noZonePendingCount = $activeOrdersForZones->filter(function (Order $ord) {
+            $raw = $ord->delivery_zone ?: ($ord->customer?->address?->delivery_zone ?? '');
+            return $this->settingService->normalizeDeliveryZoneKey($raw) === 'none';
+        })->count();
+        if ($noZonePendingCount > 0) {
+            $pendingByZone[] = [
+                'key' => 'none',
+                'label' => 'Sin zona',
+                'pending' => $noZonePendingCount,
+            ];
+        }
 
         $pendingDebtCount = OrderCharge::whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
             ->distinct('customer_id')
@@ -239,6 +291,7 @@ class RepartoBoardService
                 'cobrar_pendientes' => $pendingDebtCount,
                 'transferencias_pendientes' => $pendingTransfersCount,
             ],
+            'pendingByZone' => $pendingByZone,
             'todaySummary' => [
                 'delivered_orders' => $deliveredTodayCount,
                 'collected_amount' => $collectedTodayAmount,
@@ -324,11 +377,6 @@ class RepartoBoardService
         $fixedTransporting = (int) ($truckState['truck_inventory']['fixed_empty_collected_total'] ?? $truckState['fixed_transporting_to_plant'] ?? 0);
 
         $pendingStopMap = $activeRoute ? $activeRoute->stops->where('status', RouteStop::STATUS_PENDING)->keyBy('order_id') : collect();
-        $handledOrderIds = $activeRoute ? $activeRoute->stops->whereIn('status', [RouteStop::STATUS_COMPLETED, RouteStop::STATUS_FAILED])->pluck('order_id')->all() : [];
-        if ($completedTodayRoute) {
-            $handledOrderIds = array_merge($handledOrderIds, $completedTodayRoute->stops->whereIn('status', [RouteStop::STATUS_COMPLETED, RouteStop::STATUS_FAILED])->pluck('order_id')->all());
-        }
-        $handledOrderIds = array_unique($handledOrderIds);
 
         $allowedStatuses = $this->settingService->requiresConfirmedOrderForRoute()
             ? [Order::STATUS_CONFIRMED, Order::STATUS_IN_PROCESS, Order::STATUS_IN_ROUTE]
@@ -340,12 +388,11 @@ class RepartoBoardService
                 OrderCharge::STATUS_PENDING,
                 OrderCharge::STATUS_PARTIALLY_PAID,
             ]),
-            'items',
+            'items.incidents',
             'charges',
             'payments',
         ])
             ->whereIn('status', $allowedStatuses)
-            ->whereNotIn('id', $handledOrderIds)
             ->orderBy('id', 'asc')
             ->get();
 
@@ -385,14 +432,18 @@ class RepartoBoardService
 
             $exchangeQty = (int) ($exchangeItem?->quantity ?? 0);
             $exchangeDelivered = (int) ($exchangeItem?->delivered_quantity ?? 0);
-            $exchangePending = max(0, $exchangeQty - $exchangeDelivered);
+            $exchangeCancelled = (int) ($exchangeItem?->cancelled_quantity ?? 0);
+            $exchangePending = max(0, $exchangeQty - $exchangeDelivered - $exchangeCancelled);
 
             $fixedQty = (int) ($fixedItem?->quantity ?? 0);
             $fixedCollected = (int) ($fixedItem?->collected_quantity ?? 0);
+            $fixedCancelled = (int) ($fixedItem?->cancelled_quantity ?? 0);
+            $fixedDamaged = (int) ($fixedItem?->damaged_quantity ?? 0);
             $fixedPrepared = (int) ($fixedItem?->prepared_quantity ?? 0);
             $fixedDelivered = (int) ($fixedItem?->delivered_quantity ?? 0);
-            $fixedToCollect = max(0, $fixedQty - $fixedCollected);
-            $fixedToDeliver = max(0, min($fixedQty, $fixedPrepared) - $fixedDelivered);
+            $fixedToCollect = max(0, $fixedQty - $fixedCollected - $fixedCancelled);
+            $fixedEffectiveTarget = max(0, $fixedQty - $fixedCancelled - $fixedDamaged);
+            $fixedToDeliver = max(0, min($fixedEffectiveTarget, $fixedPrepared) - $fixedDelivered);
 
             $customerId = $order->customer_id;
             $custLoaded = (int) ($loadedFixedByCustomer[$customerId] ?? 0);
@@ -400,13 +451,11 @@ class RepartoBoardService
             $fixedAvailableOnTruck = max(0, $custLoaded - $custDelivered);
             $fixedProposedOnTruck = (int) ($proposedFixedByCustomer[$customerId] ?? 0);
 
-            $fixedInTruck = $fixedItem ? max(0, (int) $fixedItem->loaded_quantity - (int) $fixedItem->delivered_quantity) : 0;
-            if ($fixedInTruck === 0 && $fixedAvailableOnTruck > 0) {
+            $fixedInTruck = $fixedItem ? $fixedItem->getInTruckQuantity() : 0;
+            if ($fixedInTruck === 0 && $fixedItem && (int) $fixedItem->loaded_quantity === 0 && $fixedPrepared > 0 && $fixedAvailableOnTruck > 0) {
                 $fixedInTruck = min($fixedToDeliver, $fixedAvailableOnTruck);
             }
-            $fixedReadyToLoad = $fixedItem
-                ? max(0, (int) $fixedItem->prepared_quantity - (int) $fixedItem->loaded_quantity - (int) $fixedItem->damaged_quantity)
-                : 0;
+            $fixedReadyToLoad = $fixedItem ? $fixedItem->getReadyToLoadQuantity() : 0;
 
             $advancePaidBottles = (int) $order->payments->sum('bottles_covered_count');
             $paidChargesBottles = (int) $order->charges->where('status', OrderCharge::STATUS_PAID)->sum('quantity_delivered');
@@ -564,33 +613,28 @@ class RepartoBoardService
 
         $porRecogerList = $allOrders->filter(function (Order $order) {
             $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
-            return $fixedItem && ($fixedItem->quantity > $fixedItem->collected_quantity);
+            return $fixedItem && ((int) $fixedItem->quantity - (int) $fixedItem->collected_quantity - (int) $fixedItem->cancelled_quantity) > 0;
         })->map(fn (Order $order) => $formatOrderCard($order, $pendingStopMap->get($order->id)))->values();
 
         $porRecogerPlantaList = $allOrders->filter(function (Order $order) {
             $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
-            if (!$fixedItem) {
-                return false;
-            }
-            $readyToLoad = max(0, (int) $fixedItem->prepared_quantity - (int) $fixedItem->loaded_quantity - (int) $fixedItem->damaged_quantity);
-            return $readyToLoad > 0;
+            return $fixedItem && $fixedItem->getReadyToLoadQuantity() > 0;
         })->map(function (Order $order) use ($formatOrderCard, $pendingStopMap) {
             $card = $formatOrderCard($order, $pendingStopMap->get($order->id));
             $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
-            $readyToLoad = max(0, (int) $fixedItem->prepared_quantity - (int) $fixedItem->loaded_quantity - (int) $fixedItem->damaged_quantity);
+            $readyToLoad = $fixedItem->getReadyToLoadQuantity();
             $card['fixed_ready_to_load'] = $readyToLoad;
             $card['fixed_quantity'] = $readyToLoad;
             $card['order_item_id'] = $fixedItem->id;
             return $card;
         })->values();
 
-        $porEntregarList = $allOrders->filter(function (Order $order) use ($loadedFixedByCustomer, $deliveredFixedByCustomer) {
+        $porEntregarList = $allOrders->filter(function (Order $order) {
             $exchangeItem = $order->items->firstWhere('type', OrderItem::TYPE_EXCHANGE);
             $fixedItem = $order->items->firstWhere('type', OrderItem::TYPE_FIXED);
-            $hasExchange = $exchangeItem && ($exchangeItem->quantity > $exchangeItem->delivered_quantity);
-            $fixedInTruck = $fixedItem ? max(0, (int) $fixedItem->loaded_quantity - (int) $fixedItem->delivered_quantity) : 0;
-            $custAvail = max(0, (int) ($loadedFixedByCustomer[$order->customer_id] ?? 0) - (int) ($deliveredFixedByCustomer[$order->customer_id] ?? 0));
-            return $hasExchange || ($fixedInTruck > 0) || ($custAvail > 0);
+            $hasExchange = $exchangeItem && ((int) $exchangeItem->quantity - (int) $exchangeItem->delivered_quantity - (int) $exchangeItem->cancelled_quantity) > 0;
+            $fixedInTruck = $fixedItem ? $fixedItem->getInTruckQuantity() : 0;
+            return $hasExchange || ($fixedInTruck > 0);
         })->map(fn (Order $order) => $formatOrderCard($order, $pendingStopMap->get($order->id)))->values();
 
         $tabCounts = [

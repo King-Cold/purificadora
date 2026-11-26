@@ -112,7 +112,7 @@ const submit = () => {
                 <template #actions>
                     <Link
                         :href="route('admin.users.show', user.id)"
-                        class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-2xs"
+                        class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-sm"
                     >
                         <i class="fa-solid fa-arrow-left text-xs"></i>
                         <span>Cancelar</span>
@@ -144,7 +144,7 @@ const submit = () => {
                         <div class="flex items-center gap-2 flex-wrap">
                             <!-- Badge de Rol Permanente -->
                             <span
-                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border font-semibold text-xs shadow-2xs"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border font-semibold text-xs shadow-sm"
                                 :class="getRoleBadge(user.role).bg"
                             >
                                 <i :class="`fa-solid ${getRoleBadge(user.role).icon} text-xs`"></i>
@@ -359,7 +359,7 @@ const submit = () => {
                         <div class="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-6 border-t border-slate-200">
                             <Link
                                 :href="route('admin.users.show', user.id)"
-                                class="w-full sm:w-auto text-center px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition shadow-xs"
+                                class="w-full sm:w-auto text-center px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition shadow-sm"
                             >
                                 Cancelar
                             </Link>

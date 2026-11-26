@@ -15,6 +15,7 @@ class BottleIncident extends Model
     public const STAGE_EMPTY_STORAGE = 'almacen_vacio';
     public const STAGE_WASHING = 'lavado';
     public const STAGE_FILLING = 'llenado';
+    public const STAGE_PRODUCTION = 'produccion';
     public const STAGE_STORAGE = 'almacen';
     public const STAGE_PLANT_STORAGE = 'almacen_planta';
     public const STAGE_PREPARED = 'preparado';
@@ -22,6 +23,7 @@ class BottleIncident extends Model
     public const STAGE_TRUCK_LOADING = 'carga_camion';
     public const STAGE_ON_TRUCK = 'en_camion';
     public const STAGE_ROUTE = 'ruta';
+    public const STAGE_DELIVERY = 'entrega';
 
     // Damage types
     public const DAMAGE_BROKEN = 'rotura';

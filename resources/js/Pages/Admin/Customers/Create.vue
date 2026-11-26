@@ -37,7 +37,7 @@ const submit = () => {
                 <template #actions>
                     <Link
                         :href="route('admin.customers.index')"
-                        class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-2xs"
+                        class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-sm"
                     >
                         <i class="fa-solid fa-arrow-left text-xs"></i>
                         <span>Volver al directorio</span>
@@ -49,7 +49,7 @@ const submit = () => {
         <div class="py-8">
             <div class="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8">
                 <!-- Tarjeta Principal de Registro -->
-                <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     
                     <!-- Encabezado simple -->
                     <div class="bg-slate-50 border-b border-slate-200 px-6 sm:px-8 py-4">
@@ -160,7 +160,7 @@ const submit = () => {
                         <div class="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-200">
                             <Link
                                 :href="route('admin.customers.index')"
-                                class="w-full sm:w-auto text-center px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition shadow-xs"
+                                class="w-full sm:w-auto text-center px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition shadow-sm"
                             >
                                 Cancelar
                             </Link>
@@ -168,7 +168,7 @@ const submit = () => {
                             <button
                                 type="submit"
                                 :disabled="form.processing"
-                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-900 hover:bg-blue-800 active:bg-blue-950 border border-transparent rounded-xl font-bold text-sm text-white shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-900 focus:ring-offset-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-900 hover:bg-blue-800 active:bg-blue-950 border border-transparent rounded-xl font-bold text-sm text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-900 focus:ring-offset-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <i v-if="!form.processing" class="fa-solid fa-floppy-disk text-xs"></i>
                                 <span>{{ form.processing ? 'Guardando cliente...' : 'Guardar cliente' }}</span>

@@ -377,7 +377,7 @@ const isPlantaOnly = computed(() => {
                 v-if="!isOnline"
                 role="status"
                 aria-live="polite"
-                class="bg-amber-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs"
+                class="bg-amber-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-sm"
             >
                 <i class="fa-solid fa-wifi text-xs opacity-90"></i>
                 <span>Sin conexión a internet — verifica tu señal antes de registrar entregas o cobros.</span>
@@ -386,7 +386,7 @@ const isPlantaOnly = computed(() => {
                 v-else-if="justReconnected"
                 role="status"
                 aria-live="polite"
-                class="bg-emerald-600 text-white px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs"
+                class="bg-emerald-600 text-white px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-sm"
             >
                 <i class="fa-solid fa-rotate text-xs fa-spin"></i>
                 <span>Conexión restablecida — sincronizando datos actualizados.</span>

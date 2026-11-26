@@ -108,26 +108,11 @@ class RouteExecutionController extends Controller
                     ? ($order->delivery_street . ($order->delivery_exterior_number ? ' #' . $order->delivery_exterior_number : '') . ($order->delivery_neighborhood ? ', ' . $order->delivery_neighborhood : ''))
                     : 'Sin ubicación registrada';
 
-                // Normalización de zona de reparto (Norte, Sur, Este, Oeste o Sin zona)
+                // Normalización dinámica de zona de reparto desde SettingService
                 $rawZone = $order?->delivery_zone;
-                $zoneKey = 'none';
-                $zoneLabel = 'Sin zona';
-                if (!empty($rawZone)) {
-                    $norm = strtolower(trim($rawZone));
-                    if (in_array($norm, ['north', 'norte'])) {
-                        $zoneKey = 'north';
-                        $zoneLabel = 'Norte';
-                    } elseif (in_array($norm, ['south', 'sur'])) {
-                        $zoneKey = 'south';
-                        $zoneLabel = 'Sur';
-                    } elseif (in_array($norm, ['east', 'este'])) {
-                        $zoneKey = 'east';
-                        $zoneLabel = 'Este';
-                    } elseif (in_array($norm, ['west', 'oeste'])) {
-                        $zoneKey = 'west';
-                        $zoneLabel = 'Oeste';
-                    }
-                }
+                $zoneKey = $this->settingService->normalizeDeliveryZoneKey($rawZone ?: '');
+                $zonesMap = $this->settingService->getDeliveryZonesMap();
+                $zoneLabel = $zonesMap[$zoneKey] ?? 'Sin zona';
 
                 // Semáforo de deuda con límite configurable
                 $limit = $this->settingService->getMaxPendingPaymentBottles();
@@ -211,13 +196,24 @@ class RouteExecutionController extends Controller
         ]);
     }
 
+    private function assertRouteAccess(DeliveryRoute $route, \App\Models\User $user): void
+    {
+        if ($route->driver_user_id !== $user->id && !$user->hasRole(['Administrador', 'Super Admin'])) {
+            abort(403, 'No tienes autorización para operar sobre esta hoja de ruta.');
+        }
+    }
+
     /**
      * Inicia la ruta formalmente.
      */
     public function start(DeliveryRoute $route, Request $request): RedirectResponse
     {
+        $user = $request->user();
+        $this->assertRouteAccess($route, $user);
+
         try {
-            $this->routeService->startRoute($route, $request->user());
+            $driver = $this->routeService->resolveActiveDriver($user->hasRole('Repartidor') ? $user : ($route->driver ?? null));
+            $this->routeService->startRoute($route, $driver);
             return back()->with('success', 'Ruta iniciada correctamente. ¡Buen viaje!');
         } catch (OrderBusinessRuleException $e) {
             return back()->withErrors(['route' => $e->getMessage()]);
@@ -229,12 +225,15 @@ class RouteExecutionController extends Controller
      */
     public function recordBreakdown(DeliveryRoute $route, Request $request): RedirectResponse
     {
+        $user = $request->user();
+        $this->assertRouteAccess($route, $user);
+
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
         try {
-            $this->routeService->recordRouteBreakdown($route, $validated['reason'], $request->user());
+            $this->routeService->recordRouteBreakdown($route, $validated['reason'], $user);
             return back()->with('success', 'Avería / Incidencia registrada. Las paradas pendientes se conservaron para su reanudación.');
         } catch (OrderBusinessRuleException $e) {
             return back()->withErrors(['route' => $e->getMessage()]);
@@ -246,8 +245,11 @@ class RouteExecutionController extends Controller
      */
     public function resume(DeliveryRoute $route, Request $request): RedirectResponse
     {
+        $user = $request->user();
+        $this->assertRouteAccess($route, $user);
+
         try {
-            $this->routeService->resumeRoute($route, $request->user(), $request->input('notes'));
+            $this->routeService->resumeRoute($route, $user, $request->input('notes'));
             return back()->with('success', 'Ruta reanudada exitosamente.');
         } catch (OrderBusinessRuleException $e) {
             return back()->withErrors(['route' => $e->getMessage()]);
@@ -259,8 +261,12 @@ class RouteExecutionController extends Controller
      */
     public function complete(DeliveryRoute $route, Request $request): RedirectResponse
     {
+        $user = $request->user();
+        $this->assertRouteAccess($route, $user);
+
         try {
-            $this->routeService->completeRoute($route, $request->user());
+            $driver = $this->routeService->resolveActiveDriver($user->hasRole('Repartidor') ? $user : ($route->driver ?? null));
+            $this->routeService->completeRoute($route, $driver);
             return back()->with('success', 'Hoja de ruta completada con éxito.');
         } catch (OrderBusinessRuleException $e) {
             return back()->withErrors(['route' => $e->getMessage()]);
@@ -273,6 +279,12 @@ class RouteExecutionController extends Controller
      */
     public function failStop(RouteStop $stop, Request $request): RedirectResponse
     {
+        $user = $request->user();
+        $stop->loadMissing('deliveryRoute');
+        if ($stop->deliveryRoute) {
+            $this->assertRouteAccess($stop->deliveryRoute, $user);
+        }
+
         $validated = $request->validate([
             'failure_reason' => ['required', 'string', 'min:3', 'max:255'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -283,7 +295,7 @@ class RouteExecutionController extends Controller
                 $stop,
                 $validated['failure_reason'],
                 $validated['notes'] ?? null,
-                $request->user()
+                $user
             );
 
             return back()->with('success', 'Parada registrada como visita fallida. El pedido no ha sido cancelado.');
@@ -434,6 +446,13 @@ class RouteExecutionController extends Controller
      */
     public function processServe(RouteStop $stop, Request $request): RedirectResponse
     {
+        $user = $request->user();
+        $stop->loadMissing('deliveryRoute.driver');
+        $route = $stop->deliveryRoute;
+        if ($route) {
+            $this->assertRouteAccess($route, $user);
+        }
+
         $validated = $request->validate([
             'exchange_delivered' => ['nullable', 'integer', 'min:0'],
             'exchange_empty_received' => ['nullable', 'integer', 'min:0'],
@@ -447,7 +466,8 @@ class RouteExecutionController extends Controller
         ]);
 
         try {
-            $this->routeService->recordStopCompleted($stop, $validated, $request->user());
+            $driver = $this->routeService->resolveActiveDriver($user->hasRole('Repartidor') ? $user : ($route?->driver ?? null));
+            $this->routeService->recordStopCompleted($stop, $validated, $driver);
 
             if ($request->filled('return_tab') || $request->filled('return_zone')) {
                 return redirect()->route('repartidor.reparto', [
@@ -557,12 +577,23 @@ class RouteExecutionController extends Controller
         $user = $request->user();
         $customerId = $request->input('customer_id');
 
+        $orderInput = $request->validate([
+            'exchange_quantity' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'fixed_quantity' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'exchange_empty_received' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'units_paid_cash' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'cash_tendered' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
         try {
+            $driver = $this->routeService->resolveActiveDriver($user->hasRole('Repartidor') ? $user : null);
+
             if ($customerId) {
                 $customer = Customer::findOrFail($customerId);
 
-                $exchangeQty = max(0, (int) $request->input('exchange_quantity', 0));
-                $fixedQty = max(0, (int) $request->input('fixed_quantity', 0));
+                $exchangeQty = (int) ($orderInput['exchange_quantity'] ?? 0);
+                $fixedQty = (int) ($orderInput['fixed_quantity'] ?? 0);
 
                 if ($fixedQty > 0 && $exchangeQty > 0) {
                     return back()->withErrors(['direct' => 'No se permiten servicios combinados de botellones fijos y de cambio.']);
@@ -603,15 +634,15 @@ class RouteExecutionController extends Controller
                 $custValidated['exchange_bottles_count'] = 0;
                 $custValidated['fixed_bottles_count'] = 0;
 
-                $customer = $this->routeService->registerDirectRouteCustomer($user, $custValidated);
+                $customer = $this->routeService->registerDirectRouteCustomer($driver, $custValidated);
             }
 
-            $activeRoute = DeliveryRoute::where('driver_user_id', $user->id)
+            $activeRoute = DeliveryRoute::where('driver_user_id', $driver->id)
                 ->where('status', DeliveryRoute::STATUS_IN_PROGRESS)
                 ->orderBy('id', 'desc')
                 ->first();
 
-            $order = $this->routeService->registerDirectRouteOrder($user, $customer, $request->all(), $activeRoute);
+            $order = $this->routeService->registerDirectRouteOrder($driver, $customer, array_merge($request->all(), $orderInput), $activeRoute);
 
             return redirect()->route('repartidor.reparto')->with('success', "Servicio directo registrado exitosamente (Folio {$order->folio}).");
         } catch (OrderBusinessRuleException $e) {
@@ -736,20 +767,26 @@ class RouteExecutionController extends Controller
     public function collectFixed(Order $order, Request $request): RedirectResponse
     {
         $user = $request->user();
+        if ($order->isCancelled() || $order->isDelivered()) {
+            return back()->withErrors(['collect' => "El pedido {$order->folio} ya se encuentra cerrado o cancelado."]);
+        }
+
         if ($this->settingService->requiresConfirmedOrderForRoute() && $order->isPending()) {
             return back()->withErrors(['order' => "El pedido {$order->folio} requiere confirmación administrativa antes de recolectar."]);
         }
 
         $fixedItem = $order->items()->where('type', OrderItem::TYPE_FIXED)->firstOrFail();
         $pendingToCollect = max(0, (int) $fixedItem->quantity - (int) $fixedItem->collected_quantity - (int) $fixedItem->cancelled_quantity);
-        $customerFixedMax = max($pendingToCollect, (int) ($order->customer?->fixed_bottles_count ?? $pendingToCollect));
+        if ($pendingToCollect <= 0) {
+            return back()->withErrors(['collect' => 'Este pedido no tiene envases fijos pendientes por recoger.']);
+        }
 
         if (!$request->has('quantity') && $request->has('collected_quantity')) {
             $request->merge(['quantity' => $request->input('collected_quantity')]);
         }
 
         $validated = $request->validate([
-            'quantity' => ['required', 'integer', 'min:1', "max:{$customerFixedMax}"],
+            'quantity' => ['required', 'integer', 'min:1', "max:{$pendingToCollect}"],
             'is_advance_payment' => ['nullable', 'boolean'],
             'cash_tendered' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -764,7 +801,7 @@ class RouteExecutionController extends Controller
 
         try {
             \Illuminate\Support\Facades\DB::transaction(function () use ($order, $fixedItem, $quantity, $isAdvance, $validated, $refillPrice, $user, $notes) {
-                // 1. Recolección física en custodia
+                // 1. Recolección física en custodia (sin cerrar la parada de ruta para no ocultar el pedido de Por subir / Por entregar)
                 $this->custodyService->recordFixedBottlesCollected(
                     $order,
                     $quantity,
@@ -781,7 +818,7 @@ class RouteExecutionController extends Controller
                         throw new OrderBusinessRuleException("El efectivo recibido (\${$cashTendered}) es menor al total requerido (\${$exactAmount}).", 'cash_tendered', 422);
                     }
 
-                    $charge = OrderCharge::create([
+                    OrderCharge::create([
                         'order_id' => $order->id,
                         'order_item_id' => $fixedItem->id,
                         'customer_id' => $order->customer_id,
@@ -801,33 +838,6 @@ class RouteExecutionController extends Controller
                         "Pago anticipado por {$quantity} botellones fijos de 20 L",
                         $quantity
                     );
-                }
-
-                // Parada de ruta activa si existiera
-                $activeRoute = DeliveryRoute::where('driver_user_id', $user->id)
-                    ->where('status', DeliveryRoute::STATUS_IN_PROGRESS)
-                    ->orderBy('id', 'desc')
-                    ->first();
-
-                if ($activeRoute) {
-                    $stop = RouteStop::where('delivery_route_id', $activeRoute->id)
-                        ->where('order_id', $order->id)
-                        ->where('status', RouteStop::STATUS_PENDING)
-                        ->first();
-
-                    if ($stop) {
-                        $hasPendingExchange = $order->items()->where('type', OrderItem::TYPE_EXCHANGE)
-                            ->whereRaw('(quantity - delivered_quantity - cancelled_quantity) > 0')
-                            ->exists();
-
-                        if (!$hasPendingExchange) {
-                            $stop->update([
-                                'status' => RouteStop::STATUS_COMPLETED,
-                                'completed_at' => now(),
-                                'notes' => 'Recolección de fijos concluida exitosamente',
-                            ]);
-                        }
-                    }
                 }
             });
 
@@ -924,14 +934,15 @@ class RouteExecutionController extends Controller
     {
         $user = $request->user();
 
-        $items = OrderItem::with(['order.customer.address'])
+        $items = OrderItem::with(['order.customer.address', 'incidents'])
             ->where('type', OrderItem::TYPE_FIXED)
             ->where('prepared_quantity', '>', 0)
-            ->whereRaw('(prepared_quantity - loaded_quantity - damaged_quantity) > 0')
             ->whereHas('order', function ($q) {
                 $q->whereNotIn('status', [Order::STATUS_CANCELLED, Order::STATUS_DELIVERED]);
             })
-            ->get();
+            ->get()
+            ->filter(fn (OrderItem $item) => $item->getReadyToLoadQuantity() > 0)
+            ->values();
 
         $formattedReady = $items->map(function ($item) {
             $order = $item->order;
@@ -1066,7 +1077,6 @@ class RouteExecutionController extends Controller
         $items = OrderItem::with('order')
             ->where('type', OrderItem::TYPE_FIXED)
             ->where('prepared_quantity', '>', 0)
-            ->whereRaw('(prepared_quantity - loaded_quantity - damaged_quantity) > 0')
             ->whereHas('order', function ($q) {
                 $q->whereNotIn('status', [Order::STATUS_CANCELLED, Order::STATUS_DELIVERED]);
             })
@@ -1077,11 +1087,17 @@ class RouteExecutionController extends Controller
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($items, $request, &$confirmedOrders, &$confirmedBottles) {
             foreach ($items as $item) {
-                $ready = $item->getReadyToLoadQuantity();
-                if ($ready <= 0) continue;
+                $lockedItem = OrderItem::lockForUpdate()->find($item->id);
+                if (!$lockedItem) {
+                    continue;
+                }
+                $ready = $lockedItem->getReadyToLoadQuantity();
+                if ($ready <= 0) {
+                    continue;
+                }
 
                 $this->custodyService->recordFixedBottlesLoadedOnTruck(
-                    $item->order,
+                    $lockedItem->order,
                     $ready,
                     $request->user(),
                     'Carga masiva física al camión'
@@ -1100,11 +1116,8 @@ class RouteExecutionController extends Controller
     public function deliverFixed(Order $order, Request $request): RedirectResponse
     {
         $user = $request->user();
-        $item = $order->items()->where('type', OrderItem::TYPE_FIXED)->firstOrFail();
-        $inTruck = max(0, (int)$item->loaded_quantity - (int)$item->delivered_quantity);
-
         $validated = $request->validate([
-            'quantity_delivered' => ['required', 'integer', 'min:1', "max:{$inTruck}"],
+            'quantity_delivered' => ['required', 'integer', 'min:1'],
             'payment_action' => ['required', 'string', 'in:already_paid,full_cash,partial_cash,defer'],
             'cash_tendered' => ['nullable', 'numeric', 'min:0'],
             'units_paid_cash' => ['nullable', 'integer', 'min:0'],
@@ -1116,12 +1129,29 @@ class RouteExecutionController extends Controller
         $refillPrice = $this->settingService->getCurrentRefillPrice();
 
         try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($order, $item, $delivered, $action, $validated, $refillPrice, $user) {
-                $customer = $order->customer;
+            \Illuminate\Support\Facades\DB::transaction(function () use ($order, $delivered, $action, $validated, $refillPrice, $user) {
+                $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
+                if ($lockedOrder->isCancelled() || $lockedOrder->isDelivered()) {
+                    throw new OrderBusinessRuleException("El pedido {$lockedOrder->folio} ya fue entregado o cancelado.", 'deliver', 422);
+                }
+
+                $item = $lockedOrder->items()->where('type', OrderItem::TYPE_FIXED)->lockForUpdate()->firstOrFail();
+                $customer = Customer::lockForUpdate()->findOrFail($lockedOrder->customer_id);
+                $inTruck = $item->getInTruckQuantity();
+
+                if ($delivered > $inTruck) {
+                    throw new OrderBusinessRuleException(
+                        "No se pueden entregar {$delivered} botellón(es) fijo(s). Disponibles en camión: {$inTruck}.",
+                        'quantity_delivered',
+                        422
+                    );
+                }
+
+                $previousOrderStatus = $lockedOrder->status;
 
                 // 1. Movimiento de custodia de entrega
                 BottleCustodyMovement::create([
-                    'order_id' => $order->id,
+                    'order_id' => $lockedOrder->id,
                     'order_item_id' => $item->id,
                     'customer_id' => $customer->id,
                     'user_id' => $user->id,
@@ -1136,70 +1166,116 @@ class RouteExecutionController extends Controller
                     'created_at' => now(),
                 ]);
 
-                // 2. Cobros / Pagos
+                // 2. Cobros, validación de anticipos y promoción semanal 9+1
+                $advancePaidBottles = (int) $lockedOrder->payments()->sum('bottles_covered_count');
+                $alreadyDeliveredBefore = (int) $item->delivered_quantity;
+                $coveredRemainingByAdvance = max(0, $advancePaidBottles - $alreadyDeliveredBefore);
+                $unpaidBottles = max(0, $delivered - $coveredRemainingByAdvance);
+
                 if ($action === 'already_paid') {
-                    // Ya liquidado por anticipado; no crear nuevo cargo
-                } elseif ($action === 'full_cash') {
-                    $charge = $this->debtService->recordCharge($order, $item, $delivered, $refillPrice, false);
-                    $cash = isset($validated['cash_tendered']) ? (float) $validated['cash_tendered'] : round($delivered * $refillPrice, 2);
-                    $this->debtService->recordPayment(
-                        $customer,
-                        $cash,
-                        $user,
-                        $order,
-                        "Cobro de {$delivered} fijos al entregar",
-                        $delivered
-                    );
-                } elseif ($action === 'partial_cash') {
-                    $paidUnits = min($delivered, max(0, (int) ($validated['units_paid_cash'] ?? 0)));
-                    $deferUnits = $delivered - $paidUnits;
-
-                    if ($deferUnits > 0 && !$this->debtService->canChargeDebt($customer, $deferUnits)) {
-                        $limit = $this->settingService->getMaxPendingPaymentBottles();
-                        $pending = $this->debtService->getPendingDebtBottles($customer);
-                        throw new OrderBusinessRuleException("No se pueden fiar {$deferUnits} botellones. El cliente cuenta con {$pending} pendientes y el límite es {$limit}.", 'debt_limit', 422);
-                    }
-
-                    $charge = $this->debtService->recordCharge($order, $item, $delivered, $refillPrice, false);
-                    if ($paidUnits > 0) {
-                        $cash = isset($validated['cash_tendered']) ? (float) $validated['cash_tendered'] : round($paidUnits * $refillPrice, 2);
-                        $this->debtService->recordPayment(
-                            $customer,
-                            $cash,
-                            $user,
-                            $order,
-                            "Pago parcial de {$paidUnits} fijos en efectivo al entregar",
-                            $paidUnits
+                    if ($unpaidBottles > 0) {
+                        throw new OrderBusinessRuleException(
+                            "Faltan {$unpaidBottles} botellón(es) por cobrar; el anticipo registrado no cubre toda esta entrega.",
+                            'deliver',
+                            422
                         );
                     }
-                } elseif ($action === 'defer') {
-                    if (!$this->debtService->canChargeDebt($customer, $delivered)) {
-                        $limit = $this->settingService->getMaxPendingPaymentBottles();
-                        $pending = $this->debtService->getPendingDebtBottles($customer);
-                        throw new OrderBusinessRuleException("No se pueden fiar {$delivered} botellones. El cliente cuenta con {$pending} pendientes y el límite es {$limit}.", 'debt_limit', 422);
+                } elseif ($unpaidBottles > 0) {
+                    $unitsToCharge = $unpaidBottles;
+                    $promo = $this->promotionService->checkOrGenerateWeeklyPromotion($customer);
+                    if ($promo && $promo->isAvailable() && $unitsToCharge > 0) {
+                        $this->promotionService->redeemPromotion($promo, $lockedOrder, $item);
+                        $this->debtService->recordCharge($lockedOrder, $item, 1, $refillPrice, true);
+                        $unitsToCharge -= 1;
                     }
-                    $this->debtService->recordCharge($order, $item, $delivered, $refillPrice, false);
+
+                    if ($unitsToCharge > 0) {
+                        $paidUnits = match ($action) {
+                            'full_cash' => $unitsToCharge,
+                            'partial_cash' => min($unitsToCharge, max(0, (int) ($validated['units_paid_cash'] ?? 0))),
+                            default => 0,
+                        };
+                        $deferUnits = $unitsToCharge - $paidUnits;
+
+                        if ($deferUnits > 0 && !$this->debtService->canChargeDebt($customer, $deferUnits)) {
+                            $limit = $this->settingService->getMaxPendingPaymentBottles();
+                            $pending = $this->debtService->getPendingDebtBottles($customer);
+                            throw new OrderBusinessRuleException("No se pueden fiar {$deferUnits} botellones. El cliente cuenta con {$pending} pendientes y el límite es {$limit}.", 'debt_limit', 422);
+                        }
+
+                        $charge = $this->debtService->recordCharge($lockedOrder, $item, $unitsToCharge, $refillPrice, false);
+                        if ($paidUnits > 0) {
+                            $cash = isset($validated['cash_tendered']) ? (float) $validated['cash_tendered'] : round($paidUnits * $refillPrice, 2);
+                            $this->debtService->recordPayment(
+                                $customer,
+                                $cash,
+                                $user,
+                                $lockedOrder,
+                                $action === 'partial_cash'
+                                    ? "Pago parcial de {$paidUnits} fijos en efectivo al entregar"
+                                    : "Cobro de {$paidUnits} fijos al entregar",
+                                $paidUnits
+                            );
+
+                            if ($deferUnits > 0) {
+                                $newPromo = $this->promotionService->checkOrGenerateWeeklyPromotion($customer);
+                                if ($newPromo && $newPromo->isAvailable()) {
+                                    $this->promotionService->redeemPromotion($newPromo, $lockedOrder, $item);
+                                    $this->debtService->recordCharge($lockedOrder, $item, 1, $refillPrice, true);
+                                    $charge->refresh();
+                                    $remainingUnits = $unitsToCharge - 1;
+                                    $charge->update([
+                                        'quantity_delivered' => $remainingUnits,
+                                        'total_amount' => round($remainingUnits * $refillPrice, 2),
+                                        'status' => ($charge->paid_amount >= round($remainingUnits * $refillPrice, 2))
+                                            ? OrderCharge::STATUS_PAID
+                                            : OrderCharge::STATUS_PARTIALLY_PAID,
+                                    ]);
+                                }
+                            }
+                        }
+                    }
                 }
 
-                // 3. Actualizar Item y Pedido
-                $newDelivered = (int) $item->delivered_quantity + $delivered;
-                $allDelivered = ($newDelivered + (int)$item->cancelled_quantity) >= (int)$item->quantity;
+                // 3. Actualizar Item, Pedido y posible parada pendiente
+                $newDelivered = $alreadyDeliveredBefore + $delivered;
+                $resolvedUnits = $newDelivered + (int) $item->cancelled_quantity + (int) $item->damaged_quantity;
+                $allDelivered = $resolvedUnits >= (int) $item->quantity;
 
                 $item->update([
                     'delivered_quantity' => $newDelivered,
+                    'unit_price' => $refillPrice,
                     'status' => $allDelivered ? OrderItem::STATUS_DELIVERED : OrderItem::STATUS_OUT_FOR_DELIVERY,
                 ]);
 
-                if ($allDelivered) {
-                    $order->update(['status' => Order::STATUS_DELIVERED]);
+                $lockedOrder->refresh();
+                $orderCompleted = true;
+                foreach ($lockedOrder->items as $it) {
+                    $itResolved = (int) $it->delivered_quantity + (int) $it->cancelled_quantity + (int) $it->damaged_quantity;
+                    if ($itResolved < (int) $it->quantity) {
+                        $orderCompleted = false;
+                        break;
+                    }
+                }
+
+                if ($orderCompleted && !$lockedOrder->hasCollectedFixedCustody()) {
+                    $lockedOrder->update(['status' => Order::STATUS_DELIVERED]);
                     OrderStatusHistory::create([
-                        'order_id' => $order->id,
-                        'previous_status' => $order->status,
+                        'order_id' => $lockedOrder->id,
+                        'previous_status' => $previousOrderStatus,
                         'new_status' => Order::STATUS_DELIVERED,
                         'user_id' => $user->id,
                         'reason' => "Entrega de {$delivered} fijos concluida exitosamente",
                         'created_at' => now(),
                     ]);
+
+                    RouteStop::where('order_id', $lockedOrder->id)
+                        ->where('status', RouteStop::STATUS_PENDING)
+                        ->update([
+                            'status' => RouteStop::STATUS_COMPLETED,
+                            'completed_at' => now(),
+                            'notes' => 'Entrega de fijos concluida desde Reparto',
+                        ]);
                 }
             });
 
@@ -1478,7 +1554,8 @@ class RouteExecutionController extends Controller
 
         if (!$activeRoute) {
             try {
-                $activeRoute = $this->routeService->startOrCreateSoleDriverRoute($user);
+                // Solo crea el contenedor operativo del día sin arrastrar ni bloquear los demás pedidos pendientes.
+                $activeRoute = $this->routeService->startOrCreateSoleDriverRoute($user, false);
             } catch (OrderBusinessRuleException $e) {
                 return back()->withErrors(['route' => $e->getMessage()]);
             }
@@ -1508,7 +1585,8 @@ class RouteExecutionController extends Controller
 
         if (!$activeRoute) {
             try {
-                $activeRoute = $this->routeService->startOrCreateSoleDriverRoute($user);
+                // Solo crea el contenedor operativo del día sin arrastrar ni bloquear los demás pedidos pendientes.
+                $activeRoute = $this->routeService->startOrCreateSoleDriverRoute($user, false);
             } catch (OrderBusinessRuleException $e) {
                 return back()->withErrors(['route' => $e->getMessage()]);
             }

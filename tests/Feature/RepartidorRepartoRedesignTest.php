@@ -174,8 +174,8 @@ class RepartidorRepartoRedesignTest extends TestCase
         );
 
         $this->assertEquals(Order::STATUS_DELIVERED, $order2->fresh()->status);
-        $this->assertEquals(Order::STATUS_IN_ROUTE, $order1->fresh()->status);
-        $this->assertNotNull(RouteStop::where('order_id', $order1->id)->where('status', RouteStop::STATUS_PENDING)->first());
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order1->fresh()->status);
+        $this->assertNull(RouteStop::where('order_id', $order1->id)->first());
     }
 
     /**

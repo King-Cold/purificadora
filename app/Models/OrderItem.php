@@ -105,6 +105,23 @@ class OrderItem extends Model
     }
 
     /**
+     * Cantidad de botellones fijos dañados al momento de la recepción física en planta
+     * (estos no se suman a received_at_plant_quantity).
+     */
+    public function getDamagedAtReceptionQuantity(): int
+    {
+        return (int) $this->incidents()->where('stage', BottleIncident::STAGE_RECEPTION)->sum('quantity');
+    }
+
+    /**
+     * Cantidad de botellones fijos aún pendientes por recibir físicamente en planta.
+     */
+    public function getPendingToReceiveQuantity(): int
+    {
+        return max(0, (int) $this->collected_quantity - (int) $this->received_at_plant_quantity - $this->getDamagedAtReceptionQuantity());
+    }
+
+    /**
      * Cantidad de botellones fijos dañados tras recepción física y antes de iniciar lavado (en almacén vacío).
      */
     public function getDamagedBeforeWashQuantity(): int
@@ -125,7 +142,24 @@ class OrderItem extends Model
      */
     public function getDamagedInWashingQuantity(): int
     {
-        return (int) $this->incidents()->whereIn('stage', ['lavado', 'llenado'])->sum('quantity');
+        return (int) $this->incidents()->whereIn('stage', ['lavado', 'llenado', BottleIncident::STAGE_PRODUCTION])->sum('quantity');
+    }
+
+    /**
+     * Cantidad de botellones fijos recibidos aptos que faltan por marcar como llenados en Planta.
+     * Excluye únicamente daños posteriores a la recepción para no restar dos veces los dañados en recepción.
+     */
+    public function getPendingToFillQuantity(): int
+    {
+        $damagedAfterReception = max(
+            0,
+            (int) $this->damaged_quantity
+                - $this->getDamagedAtReceptionQuantity()
+                - $this->getDamagedAfterPrepQuantity()
+                - $this->getDamagedInTruckQuantity()
+        );
+
+        return max(0, (int) $this->received_at_plant_quantity - (int) $this->prepared_quantity - $damagedAfterReception);
     }
 
     /**
@@ -141,7 +175,7 @@ class OrderItem extends Model
      */
     public function getDamagedAfterPrepQuantity(): int
     {
-        return (int) $this->incidents()->whereIn('stage', ['preparado', 'almacen_planta', 'carga_camion', 'carga'])->sum('quantity');
+        return (int) $this->incidents()->whereIn('stage', ['preparado', 'almacen_planta', 'carga_camion', 'carga', BottleIncident::STAGE_DELIVERY])->sum('quantity');
     }
 
     /**

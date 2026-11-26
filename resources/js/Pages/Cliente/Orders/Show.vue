@@ -88,6 +88,7 @@ const closeCancelModal = () => {
 };
 
 const submitCancellation = () => {
+    if (cancelForm.processing) return;
     cancelForm.post(route('cliente.orders.cancel', props.order.id), {
         preserveScroll: true,
         onSuccess: () => {
@@ -246,7 +247,7 @@ const hasBilling = computed(() => {
     <Head :title="`Pedido ${order.folio}`" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F5F4F8] py-4 sm:py-7 pb-24 lg:pb-8">
+        <div class="bg-[#F5F4F8] py-4 sm:py-7 pb-6 lg:pb-8">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
                 <!-- ========================================== -->
                 <!-- 1. HERO COMPACTO DEL PEDIDO                -->

@@ -22,7 +22,7 @@ const submit = () => {
         <Head title="Confirmar" />
 
         <div class="text-center mb-6">
-            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shadow-xs">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shadow-sm">
                 <i class="fa-solid fa-shield-halved"></i>
             </div>
             <h1 class="text-xl font-bold text-slate-900 tracking-tight">

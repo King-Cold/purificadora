@@ -943,8 +943,9 @@ class TruckInventoryService
             ]);
 
             // Descontar del camión del chofer responsable
-            if ($lockedMovement->user_id) {
-                $driverUser = User::find($lockedMovement->user_id);
+            $driverId = $lockedMovement->driver_user_id ?: $lockedMovement->user_id;
+            if ($driverId) {
+                $driverUser = User::find($driverId);
                 if ($driverUser) {
                     $truckInv = TruckInventory::lockForUpdate()->firstOrCreate(
                         ['driver_user_id' => $driverUser->id],
@@ -958,7 +959,14 @@ class TruckInventoryService
 
                     if ($lockedMovement->bottle_type === OrderItem::TYPE_EXCHANGE) {
                         if ($lockedMovement->bottle_condition === BottleCustodyMovement::CONDITION_EMPTY) {
-                            $truckInv->decrement('exchange_empty_collected', min($finalQty, $truckInv->exchange_empty_collected));
+                            if ($finalQty > $truckInv->exchange_empty_collected) {
+                                throw new OrderBusinessRuleException(
+                                    "El camión solo cuenta con {$truckInv->exchange_empty_collected} vacío(s) de cambio disponibles para recibir; verifica si ya fueron ingresados.",
+                                    'confirmed_quantity',
+                                    422
+                                );
+                            }
+                            $truckInv->decrement('exchange_empty_collected', $finalQty);
                             app(PlantInventoryService::class)->receiveExchangeEmptyFromTruck($finalQty);
                         } elseif ($lockedMovement->bottle_condition === BottleCustodyMovement::CONDITION_FULL) {
                             $truckInv->decrement('exchange_full_available', min($finalQty, $truckInv->exchange_full_available));

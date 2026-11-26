@@ -33,7 +33,18 @@ class OrderService
      */
     public function createOrder(User $creator, array $data, $atDateTime = null): Order
     {
-        // 1. REGLA DE HORARIO: La creación de pedidos debe respetar el horario configurado en StoreScheduleService
+        // 1. REGLA DE HORARIO Y DISPONIBILIDAD A DOMICILIO
+        if ($creator->hasRole('Cliente')) {
+            $presentation = \App\Models\BottlePresentation::active()->orderBy('capacity', 'desc')->first();
+            if ($presentation && !$presentation->is_available_for_delivery) {
+                throw new OrderBusinessRuleException(
+                    'El servicio de pedidos a domicilio está pausado temporalmente.',
+                    'delivery_unavailable',
+                    422
+                );
+            }
+        }
+
         $scheduleCheck = $this->scheduleService->checkOrderReception($atDateTime);
         if (!$scheduleCheck['can_receive']) {
             throw new OrderBusinessRuleException($scheduleCheck['message'], 'schedule', 422);

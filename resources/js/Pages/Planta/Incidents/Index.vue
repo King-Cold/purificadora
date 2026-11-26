@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { computed, ref, watch } from 'vue';
 import {
     AlertTriangle,
@@ -19,6 +20,8 @@ const props = defineProps({
 
 const page = usePage();
 const incidentFilter = ref('pendientes'); // 'pendientes' | 'resueltas' | 'todas'
+
+useAutoRefreshOnFocus(['inventoryState', 'customersWithFixed']);
 
 const allIncidents = computed(() => props.inventoryState?.incidents || []);
 const pendingIncidents = computed(() =>
@@ -191,7 +194,7 @@ const translateStage = (stage) => {
                     <button
                         type="button"
                         @click="openIncidentModal"
-                        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white font-semibold text-xs sm:text-sm shadow-2xs transition-colors cursor-pointer min-h-[40px]"
+                        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer min-h-[40px]"
                     >
                         <Plus class="w-4 h-4" />
                         <span class="sm:hidden">Reportar</span>
@@ -217,7 +220,7 @@ const translateStage = (stage) => {
                 </div>
 
                 <!-- MÓVIL: TIRA COMPACTA DE 3 CIFRAS -->
-                <section class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-2xs">
+                <section class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-sm">
                     <div class="px-1">
                         <span class="text-[11px] font-semibold text-[#747181] block">Pendientes</span>
                         <span class="text-xl font-black tabular-nums" :class="totalOpenIssues > 0 ? 'text-[#D99A27]' : 'text-[#26845B]'">{{ totalOpenIssues }}</span>
@@ -276,7 +279,7 @@ const translateStage = (stage) => {
                                 type="button"
                                 @click="incidentFilter = 'pendientes'"
                                 class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'pendientes' ? 'bg-white text-[#1E1545] shadow-2xs' : 'text-[#747181] hover:text-[#1E1545]'"
+                                :class="incidentFilter === 'pendientes' ? 'bg-white text-[#1E1545] shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
                             >
                                 Pendientes ({{ pendingIncidents.length }})
                             </button>
@@ -284,7 +287,7 @@ const translateStage = (stage) => {
                                 type="button"
                                 @click="incidentFilter = 'resueltas'"
                                 class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'resueltas' ? 'bg-white text-[#1E1545] shadow-2xs' : 'text-[#747181] hover:text-[#1E1545]'"
+                                :class="incidentFilter === 'resueltas' ? 'bg-white text-[#1E1545] shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
                             >
                                 Resueltas ({{ resolvedIncidents.length }})
                             </button>
@@ -292,7 +295,7 @@ const translateStage = (stage) => {
                                 type="button"
                                 @click="incidentFilter = 'todas'"
                                 class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'todas' ? 'bg-white text-[#1E1545] shadow-2xs' : 'text-[#747181] hover:text-[#1E1545]'"
+                                :class="incidentFilter === 'todas' ? 'bg-white text-[#1E1545] shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
                             >
                                 Todas
                             </button>
@@ -379,7 +382,7 @@ const translateStage = (stage) => {
         </div>
 
         <!-- MODAL: REPORTAR INCIDENCIA -->
-        <div v-if="showIncidentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs" @click.self="showIncidentModal = false">
+        <div v-if="showIncidentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]" @click.self="showIncidentModal = false">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>
@@ -501,7 +504,7 @@ const translateStage = (stage) => {
         <!-- LIGHTBOX: EVIDENCIA FOTOGRÁFICA -->
         <div
             v-if="previewModalUrl"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/70 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/70 backdrop-blur-[2px]"
             @click.self="previewModalUrl = null"
         >
             <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-xl border border-[#E9E7F0] space-y-3">

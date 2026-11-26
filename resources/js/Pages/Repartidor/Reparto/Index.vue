@@ -570,6 +570,7 @@ const handleDeliverAction = (item) => {
                 zone: props.activeZone,
             },
             {
+                preserveScroll: true,
                 onFinish: () => {
                     deliveringSingle.value[item.id] = false;
                 },
@@ -658,7 +659,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                 <template #actions>
                     <Link
                         :href="route('repartidor.direct-service.create')"
-                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1E1545] text-white hover:bg-[#2B1F60] shadow-2xs transition min-h-[40px] shrink-0"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1E1545] text-white hover:bg-[#2B1F60] shadow-sm transition min-h-[40px] shrink-0"
                     >
                         <Plus class="w-4 h-4" />
                         <span class="sm:hidden">Al paso</span>
@@ -910,7 +911,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                                 v-if="currentTab === 'por_recoger'"
                                 @click="openCollectModal(item)"
                                 type="button"
-                                class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer shadow-2xs"
+                                class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer shadow-sm"
                             >
                                 <Check class="w-4 h-4" />
                                 <span>Recoger ({{ item.fixed_to_collect || item.fixed_quantity }})</span>
@@ -932,7 +933,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                                 @click="handleDeliverAction(item)"
                                 :disabled="!!deliveringSingle[item.id]"
                                 type="button"
-                                class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer shadow-2xs disabled:opacity-60"
+                                class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer shadow-sm disabled:opacity-60"
                             >
                                 <CheckCircle2 class="w-4 h-4" />
                                 <span>{{ deliveringSingle[item.id] ? 'Abriendo...' : 'Entregar' }}</span>
@@ -957,7 +958,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showActionSheet && actionSheetItem"
             @click.self="closeActionSheet"
-            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs sm:p-4"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] sm:p-4"
         >
             <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full sm:max-w-md max-h-[85dvh] overflow-y-auto p-5 space-y-4 shadow-2xl border-t sm:border border-[#E9E7F0] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                 <div class="w-10 h-1 rounded-full bg-[#D8D4E3] mx-auto sm:hidden"></div>
@@ -1048,7 +1049,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showDetailModal && selectedDetailItem"
             @click.self="closeDetailModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">
@@ -1113,7 +1114,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showCollectModal && itemToCollect"
             @click.self="closeCollectModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">
@@ -1194,7 +1195,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showCancelModal && itemToCancel"
             @click.self="closeCancelModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#F6C8D2] space-y-4">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">
@@ -1248,7 +1249,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showIncidentModal && itemForIncident"
             @click.self="closeIncidentModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#F5DFB5] space-y-4">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">
@@ -1316,7 +1317,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showDeliverModal && itemToDeliver"
             @click.self="closeDeliverModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4 max-h-[90dvh] overflow-y-auto">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">
@@ -1448,7 +1449,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showPlantLoadModal && itemToPlantLoad"
             @click.self="closePlantLoadModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-sm w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">
@@ -1520,7 +1521,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showPlantIncidentModal && itemForPlantIncident"
             @click.self="closePlantLoadIncidentModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#F5DFB5] space-y-4">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">

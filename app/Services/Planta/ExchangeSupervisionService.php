@@ -5,8 +5,11 @@ namespace App\Services\Planta;
 use App\Exceptions\OrderBusinessRuleException;
 use App\Models\BottleCustodyMovement;
 use App\Models\BottleIncident;
+use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderStatusHistory;
 use App\Models\PlantInventory;
+use App\Models\RouteStop;
 use App\Models\TruckInventory;
 use App\Models\User;
 use App\Services\PlantInventoryService;
@@ -438,7 +441,7 @@ class ExchangeSupervisionService
     public function reconcilePhysicalCount(
         User $actor,
         int $emptyCount,
-        int $washingCount,
+        ?int $washingCount,
         int $fullCount,
         string $reason,
         ?string $notes = null,
@@ -449,7 +452,7 @@ class ExchangeSupervisionService
         if ($emptyCount < 0) {
             throw new OrderBusinessRuleException('La cantidad de botellones vacíos en Planta no puede ser negativa.', 'empty_count', 422);
         }
-        if ($washingCount < 0) {
+        if ($washingCount !== null && $washingCount < 0) {
             throw new OrderBusinessRuleException('La cantidad de botellones en lavado no puede ser negativa.', 'washing_count', 422);
         }
         if ($fullCount < 0) {
@@ -484,13 +487,14 @@ class ExchangeSupervisionService
             $prevWashing = (int) $inv->exchange_washing_filling;
             $prevFull = (int) $inv->exchange_full_available;
             $prevReserved = (int) $inv->exchange_full_reserved;
+            $finalWashingCount = $washingCount ?? $prevWashing;
 
             $prevPlantTotal = $prevEmpty + $prevWashing + $prevFull + $prevReserved;
             $activeBefore = $this->getActiveExchangeCount($inv);
 
             $updateData = [
                 'exchange_empty_available' => $emptyCount,
-                'exchange_washing_filling' => $washingCount,
+                'exchange_washing_filling' => $finalWashingCount,
                 'exchange_full_available' => $fullCount,
             ];
 
@@ -514,7 +518,15 @@ class ExchangeSupervisionService
                     ?? User::role('Repartidor')->orderBy('id')->first();
 
                 if ($soleDriver) {
-                    $truckInv = app(TruckInventoryService::class)->getOrCreateTruckInventory($soleDriver);
+                    $truckInv = TruckInventory::lockForUpdate()->firstOrCreate(
+                        ['driver_user_id' => $soleDriver->id],
+                        [
+                            'exchange_full_available' => 0,
+                            'exchange_full_initial' => 0,
+                            'exchange_full_delivered' => 0,
+                            'exchange_empty_collected' => 0,
+                        ]
+                    );
                     $prevTruckFull = (int) $truckInv->exchange_full_available;
                     $prevTruckEmpty = (int) $truckInv->exchange_empty_collected;
 
@@ -536,7 +548,7 @@ class ExchangeSupervisionService
                 }
             }
 
-            $newPlantTotal = $emptyCount + $washingCount + $fullCount + $prevReserved;
+            $newPlantTotal = $emptyCount + $finalWashingCount + $fullCount + $prevReserved;
             $activeAfter = $this->getActiveExchangeCount($inv);
             $delta = $activeAfter - $activeBefore;
 
@@ -744,6 +756,41 @@ class ExchangeSupervisionService
                 'notes' => "Incidencia fija #{$lockedIncident->id} resuelta ({$resolutionText}).",
                 'created_at' => now(),
             ]);
+
+            // Si tras resolver la incidencia ya no quedan unidades pendientes ni fijos bajo custodia, cerrar el pedido para no bloquear al cliente.
+            if ($lockedIncident->order_id) {
+                $lockedOrder = Order::with('items')->lockForUpdate()->find($lockedIncident->order_id);
+                if ($lockedOrder && $lockedOrder->isActive() && !$lockedOrder->hasCollectedFixedCustody()) {
+                    $allResolved = $lockedOrder->items->every(function (OrderItem $it) {
+                        $resolved = (int) $it->delivered_quantity + (int) $it->cancelled_quantity + (int) $it->damaged_quantity;
+                        return $resolved >= (int) $it->quantity;
+                    });
+
+                    if ($allResolved) {
+                        $totalDelivered = (int) $lockedOrder->items->sum('delivered_quantity');
+                        $newOrderStatus = $totalDelivered > 0 ? Order::STATUS_DELIVERED : Order::STATUS_CANCELLED;
+                        $prevOrderStatus = $lockedOrder->status;
+                        $lockedOrder->update(['status' => $newOrderStatus]);
+
+                        OrderStatusHistory::create([
+                            'order_id' => $lockedOrder->id,
+                            'previous_status' => $prevOrderStatus,
+                            'new_status' => $newOrderStatus,
+                            'user_id' => $admin->id,
+                            'reason' => "Pedido cerrado al resolver incidencia fija (#{$lockedIncident->id}): {$prefix}",
+                            'created_at' => now(),
+                        ]);
+
+                        RouteStop::where('order_id', $lockedOrder->id)
+                            ->where('status', RouteStop::STATUS_PENDING)
+                            ->update([
+                                'status' => RouteStop::STATUS_COMPLETED,
+                                'completed_at' => now(),
+                                'notes' => "Cerrado por resolución de incidencia #{$lockedIncident->id}",
+                            ]);
+                    }
+                }
+            }
 
             return $lockedIncident->fresh(['customer', 'order', 'reportedByUser', 'resolvedByUser']);
         });

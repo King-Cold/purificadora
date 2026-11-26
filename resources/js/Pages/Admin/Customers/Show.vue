@@ -106,7 +106,7 @@ const getInitials = (name) => {
                     <button
                         type="button"
                         @click="deleteCustomer"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#B91C3C] bg-[#FDECF3] border border-[#F6C8DB] rounded-xl hover:bg-[#FADCE8] transition duration-150 shadow-2xs cursor-pointer"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#B91C3C] bg-[#FDECF3] border border-[#F6C8DB] rounded-xl hover:bg-[#FADCE8] transition duration-150 shadow-sm cursor-pointer"
                         title="Borrar este cliente"
                     >
                         <i class="fa-solid fa-trash-can text-xs"></i>
@@ -124,7 +124,7 @@ const getInitials = (name) => {
 
                     <Link
                         :href="route('admin.customers.index')"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-2xs"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-sm"
                     >
                         <i class="fa-solid fa-arrow-left text-xs"></i>
                         <span>Volver al directorio</span>
@@ -141,7 +141,7 @@ const getInitials = (name) => {
                 <!-- ============================================================== -->
                 <template v-if="customer.has_account">
                     <!-- 1. Datos del Cliente con cuenta -->
-                    <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                         <div class="p-6 bg-slate-900 text-white flex flex-col sm:flex-row items-center gap-5">
                             <div class="h-16 w-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center font-bold text-xl text-white shrink-0">
                                 {{ getInitials(customer.name) }}
@@ -200,7 +200,7 @@ const getInitials = (name) => {
                     </div>
 
                     <!-- 2. Domicilio de entrega (Consultar únicamente, NO editar ni eliminar) -->
-                    <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4 mb-5">
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold text-sm shrink-0 border border-blue-200">
@@ -273,7 +273,7 @@ const getInitials = (name) => {
                     </div>
 
                     <!-- 3. Botellones (Modalidad Exclusiva) -->
-                    <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                         <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-5">
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold text-sm shrink-0 border border-blue-200">
@@ -355,7 +355,7 @@ const getInitials = (name) => {
                 <!-- ============================================================== -->
                 <template v-else>
                     <!-- 1. Datos del Cliente sin cuenta (Solo Nombre, Apodo, Código) -->
-                    <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                         <div class="p-6 bg-slate-900 text-white flex flex-col sm:flex-row items-center gap-5">
                             <div class="h-16 w-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center font-bold text-xl text-white shrink-0">
                                 {{ getInitials(customer.name) }}
@@ -402,7 +402,7 @@ const getInitials = (name) => {
                     </div>
 
                     <!-- 2. Modalidad libre + Observaciones o notas de reparto -->
-                    <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                         <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-5">
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center font-bold text-sm shrink-0 border border-blue-200">
@@ -434,7 +434,7 @@ const getInitials = (name) => {
                     </div>
 
                     <!-- 3. Domicilio de entrega (Opcional, administrable para clientes sin cuenta) -->
-                    <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4 mb-5">
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center font-bold text-sm shrink-0 border border-emerald-200">
@@ -453,7 +453,7 @@ const getInitials = (name) => {
                             <div v-if="!customer.address && canEdit" class="self-start sm:self-auto">
                                 <Link
                                     :href="route('admin.customers.addresses.create', customer.id)"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-900 hover:bg-blue-800 rounded-lg transition shadow-xs"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-900 hover:bg-blue-800 rounded-lg transition shadow-sm"
                                 >
                                     <i class="fa-solid fa-plus text-xs"></i>
                                     <span>Registrar domicilio</span>
@@ -476,7 +476,7 @@ const getInitials = (name) => {
                                 <div v-if="canEdit" class="flex items-center gap-2 self-start sm:self-auto">
                                     <Link
                                         :href="route('admin.customers.addresses.edit', [customer.id, customer.address.id])"
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition shadow-2xs"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition shadow-sm"
                                     >
                                         <i class="fa-solid fa-pen-to-square text-xs text-slate-500"></i>
                                         <span>Editar</span>
@@ -535,7 +535,7 @@ const getInitials = (name) => {
                 <!-- ============================================================== -->
                 <!-- ESTADO DE CUENTA Y ADEUDOS DEL CLIENTE (GENERAL)               -->
                 <!-- ============================================================== -->
-                <div v-if="debtSummary" class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 space-y-4">
+                <div v-if="debtSummary" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
                         <div class="flex items-center gap-3">
                             <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-sm shrink-0 border border-amber-200">
@@ -564,7 +564,7 @@ const getInitials = (name) => {
                             <Link
                                 v-if="debtSummary.pending_bottles > 0"
                                 :href="route('admin.debt.index', { customer_id: customer.id, q: customer.nickname || customer.name || customer.code })"
-                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition"
                             >
                                 <i class="fa-solid fa-coins"></i>
                                 <span>Cobrar adeudo</span>

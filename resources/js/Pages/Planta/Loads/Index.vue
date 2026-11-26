@@ -169,7 +169,7 @@ const getStatusBadge = (status) => {
                 <!-- BANNER DE SUPERVISIÓN PARA ADMINISTRADOR -->
                 <div
                     v-if="isAdmin && !isOperator"
-                    class="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs sm:text-sm text-amber-900 flex items-start gap-3 shadow-2xs"
+                    class="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs sm:text-sm text-amber-900 flex items-start gap-3 shadow-sm"
                 >
                     <i class="fa-solid fa-circle-info text-amber-600 text-base mt-0.5 shrink-0"></i>
                     <div>
@@ -179,7 +179,7 @@ const getStatusBadge = (status) => {
 
                 <!-- RESUMEN DE SALDOS Y PROPUESTAS -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div class="bg-white rounded-2xl p-4 border border-emerald-200 bg-emerald-50/20 shadow-2xs">
+                    <div class="bg-white rounded-2xl p-4 border border-emerald-200 bg-emerald-50/20 shadow-sm">
                         <div class="text-xs font-bold text-emerald-800 uppercase tracking-wider">Cambios Llenos Libres</div>
                         <div class="text-2xl font-extrabold text-emerald-700 mt-1">
                             {{ balances.exchange_full_available }}
@@ -187,7 +187,7 @@ const getStatusBadge = (status) => {
                         <div class="text-[11px] text-emerald-600 mt-0.5">Disponibles para proponer</div>
                     </div>
 
-                    <div class="bg-white rounded-2xl p-4 border border-indigo-200 bg-indigo-50/20 shadow-2xs">
+                    <div class="bg-white rounded-2xl p-4 border border-indigo-200 bg-indigo-50/20 shadow-sm">
                         <div class="text-xs font-bold text-indigo-800 uppercase tracking-wider">Cambios Reservados</div>
                         <div class="text-2xl font-extrabold text-indigo-700 mt-1">
                             {{ balances.exchange_full_reserved }}
@@ -195,7 +195,7 @@ const getStatusBadge = (status) => {
                         <div class="text-[11px] text-indigo-600 mt-0.5">En propuestas pendientes</div>
                     </div>
 
-                    <div class="bg-white rounded-2xl p-4 border border-purple-200 bg-purple-50/20 shadow-2xs">
+                    <div class="bg-white rounded-2xl p-4 border border-purple-200 bg-purple-50/20 shadow-sm">
                         <div class="text-xs font-bold text-purple-800 uppercase tracking-wider">Fijos Preparados</div>
                         <div class="text-2xl font-extrabold text-purple-700 mt-1">
                             {{ totalFixedReady }}
@@ -203,7 +203,7 @@ const getStatusBadge = (status) => {
                         <div class="text-[11px] text-purple-600 mt-0.5">Listos para devolución</div>
                     </div>
 
-                    <div class="bg-white rounded-2xl p-4 border border-amber-200 bg-amber-50/20 shadow-2xs">
+                    <div class="bg-white rounded-2xl p-4 border border-amber-200 bg-amber-50/20 shadow-sm">
                         <div class="text-xs font-bold text-amber-800 uppercase tracking-wider">Propuestas Activas</div>
                         <div class="text-2xl font-extrabold text-amber-700 mt-1">
                             {{ pending_proposals.length }}
@@ -220,7 +220,7 @@ const getStatusBadge = (status) => {
                         :class="[
                             'px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer',
                             activeTab === 'ready'
-                                ? 'bg-indigo-700 text-white shadow-2xs'
+                                ? 'bg-indigo-700 text-white shadow-sm'
                                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                         ]"
                     >
@@ -233,7 +233,7 @@ const getStatusBadge = (status) => {
                         :class="[
                             'px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer',
                             activeTab === 'pending'
-                                ? 'bg-indigo-700 text-white shadow-2xs'
+                                ? 'bg-indigo-700 text-white shadow-sm'
                                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                         ]"
                     >
@@ -246,7 +246,7 @@ const getStatusBadge = (status) => {
                         :class="[
                             'px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer',
                             activeTab === 'history'
-                                ? 'bg-indigo-700 text-white shadow-2xs'
+                                ? 'bg-indigo-700 text-white shadow-sm'
                                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                         ]"
                     >
@@ -260,7 +260,7 @@ const getStatusBadge = (status) => {
                 <!-- ========================================== -->
                 <div v-if="activeTab === 'ready'" class="space-y-6">
                     <!-- 1.1 Botellones de Cambio -->
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                             <div class="flex items-center gap-3">
                                 <div class="h-10 w-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-lg font-bold">
@@ -282,7 +282,7 @@ const getStatusBadge = (status) => {
                                     :class="[
                                         'px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer',
                                         isOperator && balances.exchange_full_available > 0
-                                            ? 'bg-blue-700 hover:bg-blue-800 text-white shadow-2xs'
+                                            ? 'bg-blue-700 hover:bg-blue-800 text-white shadow-sm'
                                             : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                                     ]"
                                     :title="!isOperator ? 'Solo el Operador de Planta puede proponer cargas' : 'Proponer carga de cambios'"
@@ -304,7 +304,7 @@ const getStatusBadge = (status) => {
                     </div>
 
                     <!-- 1.2 Botellones Fijos Preparados por Cliente -->
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                             <div class="flex items-center gap-3">
                                 <div class="h-10 w-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center text-lg font-bold">
@@ -363,7 +363,7 @@ const getStatusBadge = (status) => {
                                         :class="[
                                             'px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer',
                                             isOperator
-                                                ? 'bg-purple-700 hover:bg-purple-800 text-white shadow-2xs'
+                                                ? 'bg-purple-700 hover:bg-purple-800 text-white shadow-sm'
                                                 : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                                         ]"
                                         :title="!isOperator ? 'Solo el Operador de Planta puede proponer cargas' : 'Proponer carga al repartidor'"
@@ -381,7 +381,7 @@ const getStatusBadge = (status) => {
                 <!-- PESTAÑA 2: PROPUESTAS PENDIENTES           -->
                 <!-- ========================================== -->
                 <div v-if="activeTab === 'pending'" class="space-y-4">
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                             <div>
                                 <h3 class="text-base font-bold text-slate-800">Transferencias Propuestas en Espera</h3>
@@ -457,7 +457,7 @@ const getStatusBadge = (status) => {
                 <!-- PESTAÑA 3: HISTORIAL DE TRANSFERENCIAS     -->
                 <!-- ========================================== -->
                 <div v-if="activeTab === 'history'" class="space-y-4">
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                         <div class="border-b border-slate-100 pb-3 mb-4">
                             <h3 class="text-base font-bold text-slate-800">Bitácora de Cargas Despachadas</h3>
                             <p class="text-xs text-slate-400">
@@ -523,7 +523,7 @@ const getStatusBadge = (status) => {
         <!-- ========================================== -->
         <!-- MODAL: PROPONER CARGA DE CAMBIOS           -->
         <!-- ========================================== -->
-        <div v-if="showExchangeModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div v-if="showExchangeModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -586,7 +586,7 @@ const getStatusBadge = (status) => {
                         <button
                             type="submit"
                             :disabled="exchangeForm.processing"
-                            class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-2xs transition-colors cursor-pointer"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-sm transition-colors cursor-pointer"
                         >
                             Enviar Propuesta
                         </button>
@@ -598,7 +598,7 @@ const getStatusBadge = (status) => {
         <!-- Modal de Retiro de Propuesta con Desglose Físico -->
         <div
             v-if="withdrawModalOpen"
-            class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+            class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
         >
             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -711,7 +711,7 @@ const getStatusBadge = (status) => {
                         <button
                             type="submit"
                             :disabled="withdrawForm.processing"
-                            class="px-5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors cursor-pointer"
                         >
                             Confirmar Retiro
                         </button>
@@ -723,7 +723,7 @@ const getStatusBadge = (status) => {
         <!-- ========================================== -->
         <!-- MODAL: PROPONER CARGA DE FIJOS             -->
         <!-- ========================================== -->
-        <div v-if="showFixedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div v-if="showFixedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -785,7 +785,7 @@ const getStatusBadge = (status) => {
                         <button
                             type="submit"
                             :disabled="fixedForm.processing"
-                            class="px-5 py-2 rounded-xl text-xs font-bold bg-purple-700 hover:bg-purple-800 text-white shadow-2xs transition-colors cursor-pointer"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-purple-700 hover:bg-purple-800 text-white shadow-sm transition-colors cursor-pointer"
                         >
                             Enviar Propuesta
                         </button>

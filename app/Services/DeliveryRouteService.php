@@ -86,7 +86,7 @@ class DeliveryRouteService
      * - Si tiene una ruta en pausa por avería, la reanuda.
      * - Si no tiene ninguna ruta activa para hoy, crea la ruta de hoy y la inicia automáticamente sin exigir asignación previa.
      */
-    public function startOrCreateSoleDriverRoute(User $user): DeliveryRoute
+    public function startOrCreateSoleDriverRoute(User $user, bool $includeEligibleOrders = true): DeliveryRoute
     {
         $driver = $this->resolveActiveDriver($user->hasRole('Repartidor') ? $user : null);
 
@@ -117,11 +117,12 @@ class DeliveryRouteService
             return $this->resumeRoute($incident, $driver);
         }
 
-        // 4. Crear nueva ruta de hoy con pedidos confirmados disponibles y arrancar
-        $eligibleData = $this->getEligibleOrdersForRoute();
-        $orderIds = array_column($eligibleData, 'id');
+        // 4. Crear nueva ruta operativa de hoy (con pedidos elegibles solo si se solicitó ruta formal)
+        $orderIds = $includeEligibleOrders
+            ? array_column($this->getEligibleOrdersForRoute(), 'id')
+            : [];
 
-        $newRoute = $this->createRoute($user, $driver, now(), $orderIds, 'Jornada iniciada directamente por repartidor');
+        $newRoute = $this->createRoute($user, $driver, now(), $orderIds, 'Jornada operativa del repartidor');
         return $this->startRoute($newRoute, $driver);
     }
 
@@ -567,9 +568,11 @@ class DeliveryRouteService
 
             // 3. DETERMINACIÓN DEL ESTADO FINAL DEL PEDIDO
             $order->refresh();
+            $previousOrderStatus = $order->status;
             $allUnitsResolved = true;
             foreach ($order->items as $it) {
-                if ($it->quantity !== ($it->delivered_quantity + $it->cancelled_quantity)) {
+                $resolvedCount = (int) $it->delivered_quantity + (int) $it->cancelled_quantity + (int) $it->damaged_quantity;
+                if ($resolvedCount < (int) $it->quantity) {
                     $allUnitsResolved = false;
                     break;
                 }
@@ -579,29 +582,30 @@ class DeliveryRouteService
             if ($allUnitsResolved && !$order->hasCollectedFixedCustody()) {
                 $totalDelivered = (int) $order->items->sum('delivered_quantity');
                 $totalCancelled = (int) $order->items->sum('cancelled_quantity');
+                $totalDamaged = (int) $order->items->sum('damaged_quantity');
                 $totalQuantity = (int) $order->items->sum('quantity');
 
-                if ($totalDelivered === 0 && $totalCancelled === $totalQuantity) {
-                    // Si todas las unidades se cancelan y no hubo entrega ni custodia pendiente: CANCELADO
+                if ($totalDelivered === 0 && ($totalCancelled + $totalDamaged) >= $totalQuantity) {
+                    // Si todas las unidades se cancelaron/dañaron y no hubo entrega ni custodia pendiente: CANCELADO
                     $order->update(['status' => Order::STATUS_CANCELLED]);
                     OrderStatusHistory::create([
                         'order_id' => $order->id,
-                        'previous_status' => Order::STATUS_IN_ROUTE,
+                        'previous_status' => $previousOrderStatus,
                         'new_status' => Order::STATUS_CANCELLED,
                         'user_id' => $driver->id,
-                        'reason' => 'Pedido cancelado al no concretarse entregas en la parada',
+                        'reason' => 'Pedido cerrado sin entregas al concluir la parada',
                         'created_at' => now(),
                     ]);
                 } else {
-                    // Si hubo entrega (completa o parcial con resto cancelado): ENTREGADO
+                    // Si hubo entrega (completa o parcial con resto cancelado/dañado): ENTREGADO
                     $order->update(['status' => Order::STATUS_DELIVERED]);
                     OrderStatusHistory::create([
                         'order_id' => $order->id,
-                        'previous_status' => Order::STATUS_IN_ROUTE,
+                        'previous_status' => $previousOrderStatus,
                         'new_status' => Order::STATUS_DELIVERED,
                         'user_id' => $driver->id,
-                        'reason' => $totalCancelled > 0 
-                            ? "Pedido completado con entrega parcial ({$totalDelivered} u. entregadas, {$totalCancelled} u. canceladas)"
+                        'reason' => ($totalCancelled > 0 || $totalDamaged > 0)
+                            ? "Pedido completado ({$totalDelivered} u. entregadas, {$totalCancelled} canceladas, {$totalDamaged} dañadas)"
                             : 'Pedido completado y entregado al 100%',
                         'created_at' => now(),
                     ]);

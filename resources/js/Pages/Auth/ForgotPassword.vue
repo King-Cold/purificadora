@@ -26,7 +26,7 @@ const submit = () => {
         <Head title="Recuperar clave" />
 
         <div class="text-center mb-6">
-            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-blue-50 text-[#0084ff] flex items-center justify-center text-xl shadow-xs">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-blue-50 text-[#0084ff] flex items-center justify-center text-xl shadow-sm">
                 <i class="fa-solid fa-key"></i>
             </div>
             <h1 class="text-xl font-bold text-slate-900 tracking-tight">

@@ -17,8 +17,6 @@ class SettingService
     public const DEFAULT_EXCHANGE_BOTTLES_TARGET = 40;
 
     public const KEY_DELIVERY_ZONES = 'delivery_zones';
-    public const KEY_AUTO_CONFIRM_ORDERS = 'auto_confirm_orders';
-    public const KEY_REQUIRE_CONFIRMED_FOR_ROUTE = 'require_confirmed_for_route';
     public const BASE_ZONE_KEYS = ['north', 'south', 'east', 'west'];
 
     public const DEFAULT_DELIVERY_ZONES = [
@@ -158,20 +156,6 @@ class SettingService
     public function requiresConfirmedOrderForRoute(): bool
     {
         return false;
-    }
-
-    public function setOrderWorkflowSettings(bool $autoConfirm, bool $requireConfirmedForRoute): void
-    {
-        AppSetting::set(
-            self::KEY_AUTO_CONFIRM_ORDERS,
-            $autoConfirm ? '1' : '0',
-            'Auto-confirma los pedidos creados dentro de horario comercial.'
-        );
-        AppSetting::set(
-            self::KEY_REQUIRE_CONFIRMED_FOR_ROUTE,
-            $requireConfirmedForRoute ? '1' : '0',
-            'Exige confirmación administrativa antes de atender un pedido en ruta.'
-        );
     }
 
     /**

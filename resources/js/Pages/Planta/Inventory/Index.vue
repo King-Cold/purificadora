@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { computed, ref } from 'vue';
 import { alertWarning } from '@/utils/swal';
 import {
@@ -26,6 +27,8 @@ const props = defineProps({
 
 const page = usePage();
 const mobileSection = ref('cambios'); // 'cambios' | 'fijos'
+
+useAutoRefreshOnFocus(['inventoryState', 'customersWithFixed']);
 
 // ----------------------------------------------------
 // Conteo Inicial Físico (solo si está pendiente)
@@ -182,7 +185,7 @@ const submitFixedIncident = () => {
                 <template #actions>
                     <Link
                         :href="route('planta.incidents.index')"
-                        class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FEF6E7] text-[#9A630C] border border-[#E7E4ED] font-semibold text-xs sm:text-sm transition-colors shadow-2xs"
+                        class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FEF6E7] text-[#9A630C] border border-[#E7E4ED] font-semibold text-xs sm:text-sm transition-colors shadow-sm"
                     >
                         <AlertTriangle class="w-4 h-4 text-[#D99A27]" />
                         <span>Incidencias</span>
@@ -192,7 +195,7 @@ const submitFixedIncident = () => {
                         v-if="canRecordInitialCount && !inventoryState.initial_count_pending"
                         type="button"
                         @click="openRecountModal"
-                        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-semibold text-xs sm:text-sm shadow-2xs transition-colors cursor-pointer min-h-[40px]"
+                        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer min-h-[40px]"
                     >
                         <Pencil class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         <span class="sm:hidden">Ajustar</span>
@@ -218,7 +221,7 @@ const submitFixedIncident = () => {
                 </div>
 
                 <!-- 2. TIRA COMPACTA EN MÓVIL + 3 KPIS EN ESCRITORIO -->
-                <section class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-2xs">
+                <section class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-sm">
                     <div class="px-1">
                         <span class="text-[11px] font-semibold text-[#747181] block">Circuito</span>
                         <span class="text-xl font-black text-[#1E1545] tabular-nums">{{ inventoryState.balances.circuit_active_total ?? inventoryState.balances.plant_active_exchange ?? 0 }}</span>
@@ -319,12 +322,12 @@ const submitFixedIncident = () => {
                 </section>
 
                 <!-- Pestañas limpias en móvil: Cambios | Fijos en custodia -->
-                <div class="lg:hidden bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-2xs grid grid-cols-2 gap-1.5">
+                <div class="lg:hidden bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-sm grid grid-cols-2 gap-1.5">
                     <button
                         type="button"
                         @click="mobileSection = 'cambios'"
                         class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer"
-                        :class="mobileSection === 'cambios' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                        :class="mobileSection === 'cambios' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                     >
                         Cambios (Planta / Camión)
                     </button>
@@ -332,7 +335,7 @@ const submitFixedIncident = () => {
                         type="button"
                         @click="mobileSection = 'fijos'"
                         class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
-                        :class="mobileSection === 'fijos' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                        :class="mobileSection === 'fijos' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                     >
                         <span>Fijos en custodia</span>
                         <span
@@ -464,7 +467,7 @@ const submitFixedIncident = () => {
         </div>
 
         <!-- MODAL: CONFIRMAR CONTEO INICIAL -->
-        <div v-if="showInitialCountConfirmModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs">
+        <div v-if="showInitialCountConfirmModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <h3 class="text-base font-bold text-[#1E1545]">Confirmar conteo inicial</h3>
                 <div class="rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] p-4 text-xs space-y-1.5 tabular-nums">
@@ -483,7 +486,7 @@ const submitFixedIncident = () => {
         </div>
 
         <!-- MODAL: AJUSTAR / REINICIAR CONTEO (PLANTA Y CAMIÓN) -->
-        <div v-if="showRecountModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs" @click.self="showRecountModal = false">
+        <div v-if="showRecountModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]" @click.self="showRecountModal = false">
             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>
@@ -568,7 +571,7 @@ const submitFixedIncident = () => {
         </div>
 
         <!-- MODAL: REPORTAR DAÑO EN FIJO -->
-        <div v-if="showFixedIncidentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs" @click.self="showFixedIncidentModal = false">
+        <div v-if="showFixedIncidentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]" @click.self="showFixedIncidentModal = false">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>

@@ -44,7 +44,7 @@ class PlantFixedBottlesController extends Controller
         }
 
         // 1. Datos para "Por recibir": fijos recogidos en camión pendientes de recepcionar
-        $fixedPendingItems = OrderItem::with(['order.customer', 'order.deliveryRoute.driver'])
+        $fixedPendingItems = OrderItem::with(['order.customer', 'order.deliveryRoute.driver', 'incidents'])
             ->where('type', OrderItem::TYPE_FIXED)
             ->where('collected_quantity', '>', 0)
             ->whereColumn('collected_quantity', '>', 'received_at_plant_quantity')
@@ -58,7 +58,7 @@ class PlantFixedBottlesController extends Controller
                 continue;
             }
 
-            $pendingToReceive = max(0, (int)$item->collected_quantity - (int)$item->received_at_plant_quantity - (int)$item->damaged_quantity);
+            $pendingToReceive = $item->getPendingToReceiveQuantity();
             if ($pendingToReceive <= 0) {
                 continue;
             }
@@ -82,10 +82,9 @@ class PlantFixedBottlesController extends Controller
         }
 
         // 2. Datos para "Por llenar": fijos recibidos aptos en planta pendientes de llenarse
-        $fixedToFillItems = OrderItem::with(['order.customer'])
+        $fixedToFillItems = OrderItem::with(['order.customer', 'incidents'])
             ->where('type', OrderItem::TYPE_FIXED)
             ->where('received_at_plant_quantity', '>', 0)
-            ->whereRaw('(received_at_plant_quantity - prepared_quantity - damaged_quantity) > 0')
             ->whereHas('order', function ($q) {
                 $q->whereNotIn('status', [Order::STATUS_CANCELLED, Order::STATUS_DELIVERED]);
             })
@@ -99,7 +98,7 @@ class PlantFixedBottlesController extends Controller
                 continue;
             }
 
-            $pendingToFill = max(0, (int)$item->received_at_plant_quantity - (int)$item->prepared_quantity - (int)$item->damaged_quantity);
+            $pendingToFill = $item->getPendingToFillQuantity();
             if ($pendingToFill <= 0) {
                 continue;
             }
@@ -145,24 +144,33 @@ class PlantFixedBottlesController extends Controller
             'quantity' => ['required', 'integer', 'min:1'],
         ]);
 
-        $item = OrderItem::findOrFail($validated['order_item_id']);
-        $pendingToFill = max(0, (int)$item->received_at_plant_quantity - (int)$item->prepared_quantity - (int)$item->damaged_quantity);
         $qty = (int) $validated['quantity'];
 
-        if ($qty > $pendingToFill) {
-            return back()->withErrors(['fill' => "No se pueden marcar {$qty} como llenados; solo hay {$pendingToFill} pendientes."]);
+        try {
+            DB::transaction(function () use ($validated, $qty, $request) {
+                $lockedItem = OrderItem::with('order')->lockForUpdate()->findOrFail($validated['order_item_id']);
+                $pendingToFill = $lockedItem->getPendingToFillQuantity();
+
+                if ($qty > $pendingToFill) {
+                    throw new OrderBusinessRuleException(
+                        "No se pueden marcar {$qty} como llenados; solo hay {$pendingToFill} pendientes.",
+                        'fill',
+                        422
+                    );
+                }
+
+                $this->markOrderItemAsFilled(
+                    $lockedItem,
+                    $qty,
+                    $request->user(),
+                    "Llenado finalizado en Planta ({$qty} u.) - Listos para cargar"
+                );
+            });
+
+            return back()->with('success', "{$qty} botellón(es) fijos marcados como llenados. Aparecen listos para cargar en Reparto.");
+        } catch (OrderBusinessRuleException $e) {
+            return back()->withErrors([$e->getErrorKey() => $e->getMessage()]);
         }
-
-        DB::transaction(function () use ($item, $qty, $request) {
-            $this->markOrderItemAsFilled(
-                $item,
-                $qty,
-                $request->user(),
-                "Llenado finalizado en Planta ({$qty} u.) - Listos para cargar"
-            );
-        });
-
-        return back()->with('success', "{$qty} botellón(es) fijos marcados como llenados. Aparecen listos para cargar en Reparto.");
     }
 
     /**
@@ -173,7 +181,6 @@ class PlantFixedBottlesController extends Controller
         $items = OrderItem::with('order')
             ->where('type', OrderItem::TYPE_FIXED)
             ->where('received_at_plant_quantity', '>', 0)
-            ->whereRaw('(received_at_plant_quantity - prepared_quantity - damaged_quantity) > 0')
             ->whereHas('order', function ($q) {
                 $q->whereNotIn('status', [Order::STATUS_CANCELLED, Order::STATUS_DELIVERED]);
             })
@@ -184,13 +191,17 @@ class PlantFixedBottlesController extends Controller
 
         DB::transaction(function () use ($items, $request, &$confirmedOrders, &$confirmedBottles) {
             foreach ($items as $item) {
-                $pending = max(0, (int) $item->received_at_plant_quantity - (int) $item->prepared_quantity - (int) $item->damaged_quantity);
+                $lockedItem = OrderItem::with('order')->lockForUpdate()->find($item->id);
+                if (!$lockedItem) {
+                    continue;
+                }
+                $pending = $lockedItem->getPendingToFillQuantity();
                 if ($pending <= 0) {
                     continue;
                 }
 
                 $this->markOrderItemAsFilled(
-                    $item,
+                    $lockedItem,
                     $pending,
                     $request->user(),
                     "Llenado masivo en Planta ({$pending} u.) - Listos para cargar"
@@ -213,19 +224,25 @@ class PlantFixedBottlesController extends Controller
             'order_item_id' => ['required', 'integer', 'exists:order_items,id'],
         ]);
 
-        $item = OrderItem::with('order')->findOrFail($validated['order_item_id']);
-        $pending = max(0, (int) $item->collected_quantity - (int) $item->received_at_plant_quantity - (int) $item->damaged_quantity);
-
-        if ($pending <= 0) {
-            return back()->withErrors(['received_quantity' => 'No hay botellones pendientes por recibir en este pedido.']);
-        }
+        $processedQty = 0;
 
         try {
-            DB::transaction(function () use ($item, $pending, $request) {
+            DB::transaction(function () use ($validated, $request, &$processedQty) {
+                $lockedItem = OrderItem::with('order')->lockForUpdate()->findOrFail($validated['order_item_id']);
+                $pending = $lockedItem->getPendingToReceiveQuantity();
+
+                if ($pending <= 0) {
+                    throw new OrderBusinessRuleException(
+                        'No hay botellones pendientes por recibir en este pedido.',
+                        'received_quantity',
+                        422
+                    );
+                }
+
                 $user = $request->user();
                 $this->plantInventoryService->confirmFixedReception(
                     $user,
-                    $item,
+                    $lockedItem,
                     $pending,
                     null,
                     true,
@@ -234,8 +251,8 @@ class PlantFixedBottlesController extends Controller
                     null
                 );
 
-                $freshItem = OrderItem::with('order')->findOrFail($item->id);
-                $readyToFill = max(0, (int) $freshItem->received_at_plant_quantity - (int) $freshItem->prepared_quantity - (int) $freshItem->damaged_quantity);
+                $freshItem = OrderItem::with('order')->lockForUpdate()->findOrFail($lockedItem->id);
+                $readyToFill = $freshItem->getPendingToFillQuantity();
                 if ($readyToFill > 0) {
                     $this->markOrderItemAsFilled(
                         $freshItem,
@@ -244,9 +261,11 @@ class PlantFixedBottlesController extends Controller
                         "Recepción y llenado directo en Planta ({$readyToFill} u.)"
                     );
                 }
+
+                $processedQty = $pending;
             });
 
-            return back()->with('success', "{$pending} botellón(es) fijos recibidos y llenados. Listos en Reparto.");
+            return back()->with('success', "{$processedQty} botellón(es) fijos recibidos y llenados. Listos en Reparto.");
         } catch (OrderBusinessRuleException $e) {
             return back()->withErrors([$e->getErrorKey() => $e->getMessage()]);
         }
@@ -271,19 +290,24 @@ class PlantFixedBottlesController extends Controller
             $user = $request->user();
 
             foreach ($items as $item) {
-                $pending = max(0, (int) $item->collected_quantity - (int) $item->received_at_plant_quantity - (int) $item->damaged_quantity);
+                $lockedItem = OrderItem::with('order')->lockForUpdate()->find($item->id);
+                if (!$lockedItem) {
+                    continue;
+                }
+
+                $pending = $lockedItem->getPendingToReceiveQuantity();
                 if ($pending <= 0) {
                     continue;
                 }
 
-                if ((int) $item->damaged_quantity > 0) {
+                if ((int) $lockedItem->damaged_quantity > 0) {
                     $excludedCount++;
                     continue;
                 }
 
                 $this->plantInventoryService->confirmFixedReception(
                     $user,
-                    $item,
+                    $lockedItem,
                     $pending,
                     null,
                     true,
@@ -292,8 +316,8 @@ class PlantFixedBottlesController extends Controller
                     null
                 );
 
-                $freshItem = OrderItem::with('order')->findOrFail($item->id);
-                $readyToFill = max(0, (int) $freshItem->received_at_plant_quantity - (int) $freshItem->prepared_quantity - (int) $freshItem->damaged_quantity);
+                $freshItem = OrderItem::with('order')->lockForUpdate()->findOrFail($lockedItem->id);
+                $readyToFill = $freshItem->getPendingToFillQuantity();
                 if ($readyToFill > 0) {
                     $this->markOrderItemAsFilled(
                         $freshItem,
@@ -324,7 +348,14 @@ class PlantFixedBottlesController extends Controller
         $order = $item->order;
         $newWashing = max((int) $item->washing_quantity, (int) $item->prepared_quantity + $qty);
         $newPrepared = (int) $item->prepared_quantity + $qty;
-        $isFinished = ($newPrepared + (int) $item->damaged_quantity) >= (int) $item->received_at_plant_quantity;
+        $damagedAfterReception = max(
+            0,
+            (int) $item->damaged_quantity
+                - $item->getDamagedAtReceptionQuantity()
+                - $item->getDamagedAfterPrepQuantity()
+                - $item->getDamagedInTruckQuantity()
+        );
+        $isFinished = ($newPrepared + $damagedAfterReception) >= (int) $item->received_at_plant_quantity;
 
         $item->update([
             'washing_quantity' => $newWashing,
@@ -363,27 +394,41 @@ class PlantFixedBottlesController extends Controller
             'notes' => ['required', 'string', 'min:5', 'max:500'],
         ]);
 
-        $item = OrderItem::findOrFail($validated['order_item_id']);
         $qty = (int) $validated['quantity'];
 
-        DB::transaction(function () use ($item, $qty, $validated, $request) {
-            $item->increment('damaged_quantity', $qty);
+        try {
+            DB::transaction(function () use ($validated, $qty, $request) {
+                $lockedItem = OrderItem::with('order')->lockForUpdate()->findOrFail($validated['order_item_id']);
+                $available = $lockedItem->getPendingToFillQuantity() + $lockedItem->getPendingToReceiveQuantity();
 
-            BottleIncident::create([
-                'customer_id' => $item->order->customer_id,
-                'order_id' => $item->order_id,
-                'order_item_id' => $item->id,
-                'reported_by_user_id' => $request->user()->id,
-                'bottle_type' => OrderItem::TYPE_FIXED,
-                'bottle_condition' => BottleCustodyMovement::CONDITION_EMPTY,
-                'quantity' => $qty,
-                'stage' => BottleIncident::STAGE_PRODUCTION,
-                'damage_type' => $validated['damage_type'],
-                'status' => BottleIncident::STATUS_PENDING,
-                'notes' => $validated['notes'],
-            ]);
-        });
+                if ($qty > $available) {
+                    throw new OrderBusinessRuleException(
+                        "No se pueden reportar {$qty} botellones dañados; disponibles en Planta: {$available}.",
+                        'quantity',
+                        422
+                    );
+                }
 
-        return back()->with('success', "Incidencia registrada: {$qty} botellón(es) fijos dañados en producción.");
+                $lockedItem->increment('damaged_quantity', $qty);
+
+                BottleIncident::create([
+                    'customer_id' => $lockedItem->order->customer_id,
+                    'order_id' => $lockedItem->order_id,
+                    'order_item_id' => $lockedItem->id,
+                    'reported_by_user_id' => $request->user()->id,
+                    'bottle_type' => OrderItem::TYPE_FIXED,
+                    'bottle_condition' => BottleCustodyMovement::CONDITION_EMPTY,
+                    'quantity' => $qty,
+                    'stage' => BottleIncident::STAGE_PRODUCTION,
+                    'damage_type' => $validated['damage_type'],
+                    'status' => BottleIncident::STATUS_PENDING,
+                    'notes' => $validated['notes'],
+                ]);
+            });
+
+            return back()->with('success', "Incidencia registrada: {$qty} botellón(es) fijos dañados en producción.");
+        } catch (OrderBusinessRuleException $e) {
+            return back()->withErrors([$e->getErrorKey() => $e->getMessage()]);
+        }
     }
 }

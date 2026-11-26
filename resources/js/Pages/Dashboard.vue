@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     AlertTriangle,
     ArrowRight,
@@ -69,6 +70,8 @@ const props = defineProps({
 const chartPeriod = ref('this_week'); // 'this_week' | 'last_7_days'
 const chartMetric = ref('revenue');   // 'revenue' | 'bottles'
 const hoveredIndex = ref(null);
+
+useAutoRefreshOnFocus(['meta', 'kpis', 'weeklyChart', 'recentOrders', 'channels', 'monthlyFinance', 'operations', 'topCustomersMonth']);
 
 const timeGreeting = computed(() => {
     const hourStr = String(props.meta?.updated_at || '').split(':')[0];
@@ -400,14 +403,6 @@ const quickActions = [
         hoverBorder: 'hover:border-[#0071BA]/45',
     },
     {
-        label: 'Por confirmar',
-        sub: 'Pedidos pendientes',
-        href: route('admin.orders.index', { status: 'pending' }),
-        icon: Clock,
-        iconClass: 'bg-[#1E1545] text-white',
-        hoverBorder: 'hover:border-[#1E1545]/45',
-    },
-    {
         label: 'Inventario 20L',
         sub: 'Planta y camión',
         href: route('admin.exchange-inventory.index'),
@@ -586,12 +581,6 @@ const quickActions = [
                                         :class="kpis.orders_diff >= 0 ? 'bg-[#E5F4FD] text-[#0071BA]' : 'bg-[#FEF3C7] text-[#B45309]'"
                                     >
                                         {{ kpis.orders_diff >= 0 ? '+' : '' }}{{ kpis.orders_diff }} vs ayer
-                                    </span>
-                                    <span
-                                        v-if="kpis.pending_orders_count > 0"
-                                        class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FCECEF] text-[#E82147] tabular-nums"
-                                    >
-                                        {{ kpis.pending_orders_count }} por confirmar
                                     </span>
                                 </div>
                             </div>

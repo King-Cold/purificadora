@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { computed, ref, watch } from 'vue';
 import {
     AlertTriangle,
@@ -32,6 +33,8 @@ const props = defineProps({
         default: () => ({ q: '', status: 'all' }),
     },
 });
+
+useAutoRefreshOnFocus(['debtors', 'selectedCustomer', 'summary']);
 
 const page = usePage();
 const formError = computed(() => page.props.errors?.debt || null);
@@ -171,7 +174,7 @@ const trafficBadge = (color) => {
                 <template #actions>
                     <Link
                         :href="route('admin.customers.index')"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] text-xs sm:text-sm font-semibold shadow-2xs transition"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] text-xs sm:text-sm font-semibold shadow-sm transition"
                     >
                         <Users class="w-4 h-4 text-[#0071BA]" />
                         <span>Directorio de clientes</span>
@@ -341,7 +344,7 @@ const trafficBadge = (color) => {
                                 <button
                                     type="button"
                                     @click="openSettleModal(c)"
-                                    class="h-9 px-4 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                                    class="h-9 px-4 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
                                 >
                                     <HandCoins class="w-3.5 h-3.5" />
                                     <span>Cobrar</span>
@@ -358,7 +361,7 @@ const trafficBadge = (color) => {
         <!-- MODAL: LIQUIDAR ADEUDO EN OFICINA -->
         <div
             v-if="activeCustomer"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]"
             @click.self="closeSettleModal"
         >
             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4 max-h-[90vh] overflow-y-auto">

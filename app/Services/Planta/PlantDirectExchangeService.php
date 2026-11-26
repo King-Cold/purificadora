@@ -66,25 +66,62 @@ class PlantDirectExchangeService
                 );
             }
 
+            // Si el repartidor ya tenía descargas propuestas desde Mi Carga, consumirlas para evitar doble entrada posterior.
+            $remainingToRecordDirectly = $quantity;
+            $pendingUnloads = BottleCustodyMovement::where('user_id', $targetDriver->id)
+                ->where('bottle_type', OrderItem::TYPE_EXCHANGE)
+                ->where('movement_type', BottleCustodyMovement::TYPE_TRUCK_UNLOAD_EXCHANGE)
+                ->where('bottle_condition', BottleCustodyMovement::CONDITION_EMPTY)
+                ->where('destination', 'plant')
+                ->where('status', BottleCustodyMovement::STATUS_PROPOSED)
+                ->orderBy('id', 'asc')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($pendingUnloads as $proposedUnload) {
+                if ($remainingToRecordDirectly <= 0) {
+                    break;
+                }
+                $propQty = (int) $proposedUnload->quantity;
+                if ($propQty <= $remainingToRecordDirectly) {
+                    $proposedUnload->update([
+                        'status' => BottleCustodyMovement::STATUS_ACCEPTED,
+                        'confirmed_by_user_id' => $operator->id,
+                        'confirmed_at' => now(),
+                        'notes' => trim(($proposedUnload->notes ? $proposedUnload->notes . ' | ' : '') . "Recibido directo en Planta ({$propQty} u.)"),
+                    ]);
+                    $remainingToRecordDirectly -= $propQty;
+                } else {
+                    $proposedUnload->update([
+                        'quantity' => $propQty - $remainingToRecordDirectly,
+                        'notes' => trim(($proposedUnload->notes ? $proposedUnload->notes . ' | ' : '') . "Recepción parcial directa en Planta ({$remainingToRecordDirectly} u.)"),
+                    ]);
+                    $remainingToRecordDirectly = 0;
+                    break;
+                }
+            }
+
             $truckInv->decrement('exchange_empty_collected', $quantity);
             $inv->increment('exchange_empty_available', $quantity);
 
-            BottleCustodyMovement::create([
-                'user_id' => $targetDriver->id,
-                'driver_user_id' => $targetDriver->id,
-                'movement_type' => BottleCustodyMovement::TYPE_TRUCK_UNLOAD_EXCHANGE,
-                'bottle_type' => OrderItem::TYPE_EXCHANGE,
-                'bottle_condition' => BottleCustodyMovement::CONDITION_EMPTY,
-                'quantity' => $quantity,
-                'proposed_quantity' => $quantity,
-                'origin' => 'truck',
-                'destination' => 'plant',
-                'status' => BottleCustodyMovement::STATUS_ACCEPTED,
-                'confirmed_by_user_id' => $operator->id,
-                'confirmed_at' => now(),
-                'notes' => "Recepción directa en planta de {$quantity} vacío(s) del camión ({$targetDriver->name})",
-                'created_at' => now(),
-            ]);
+            if ($remainingToRecordDirectly > 0 || $pendingUnloads->isEmpty()) {
+                BottleCustodyMovement::create([
+                    'user_id' => $targetDriver->id,
+                    'driver_user_id' => $targetDriver->id,
+                    'movement_type' => BottleCustodyMovement::TYPE_TRUCK_UNLOAD_EXCHANGE,
+                    'bottle_type' => OrderItem::TYPE_EXCHANGE,
+                    'bottle_condition' => BottleCustodyMovement::CONDITION_EMPTY,
+                    'quantity' => $remainingToRecordDirectly > 0 ? $remainingToRecordDirectly : $quantity,
+                    'proposed_quantity' => $remainingToRecordDirectly > 0 ? $remainingToRecordDirectly : $quantity,
+                    'origin' => 'truck',
+                    'destination' => 'plant',
+                    'status' => BottleCustodyMovement::STATUS_ACCEPTED,
+                    'confirmed_by_user_id' => $operator->id,
+                    'confirmed_at' => now(),
+                    'notes' => "Recepción directa en planta de {$quantity} vacío(s) del camión ({$targetDriver->name})",
+                    'created_at' => now(),
+                ]);
+            }
         });
     }
 

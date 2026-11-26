@@ -127,7 +127,7 @@ const submit = () => {
                 <template #actions>
                     <Link
                         :href="route('admin.customers.show', customer.id)"
-                        class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-2xs"
+                        class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-sm"
                     >
                         <i class="fa-solid fa-arrow-left text-xs"></i>
                         <span>Ver ficha del cliente</span>
@@ -141,14 +141,14 @@ const submit = () => {
                 <!-- Error general de cambio de modalidad si existen envases en custodia o pedidos activos -->
                 <div
                     v-if="form.errors.bottle_type"
-                    class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-950 flex items-start gap-3 text-xs sm:text-sm shadow-xs"
+                    class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-950 flex items-start gap-3 text-xs sm:text-sm shadow-sm"
                 >
                     <i class="fa-solid fa-circle-xmark text-rose-600 text-lg mt-0.5 shrink-0"></i>
                     <div class="font-medium leading-relaxed">{{ form.errors.bottle_type }}</div>
                 </div>
 
                 <!-- Tarjeta Principal de Edición -->
-                <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     
                     <form @submit.prevent="submit" class="p-6 sm:p-8 space-y-7">
 
@@ -284,7 +284,7 @@ const submit = () => {
                                         :class="[
                                             'p-4 rounded-xl border text-left transition flex flex-col justify-between gap-2 cursor-pointer',
                                             bottleType === 'exchange'
-                                                ? 'bg-sky-50 border-sky-400 ring-2 ring-sky-300/60 shadow-xs'
+                                                ? 'bg-sky-50 border-sky-400 ring-2 ring-sky-300/60 shadow-sm'
                                                 : 'bg-white border-slate-200 hover:bg-slate-50'
                                         ]"
                                     >
@@ -309,7 +309,7 @@ const submit = () => {
                                         :class="[
                                             'p-4 rounded-xl border text-left transition flex flex-col justify-between gap-2 cursor-pointer',
                                             bottleType === 'fixed'
-                                                ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-300/60 shadow-xs'
+                                                ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-300/60 shadow-sm'
                                                 : 'bg-white border-slate-200 hover:bg-slate-50'
                                         ]"
                                     >
@@ -334,7 +334,7 @@ const submit = () => {
                                         :class="[
                                             'p-4 rounded-xl border text-left transition flex flex-col justify-between gap-2 cursor-pointer',
                                             bottleType === 'none'
-                                                ? 'bg-slate-100 border-slate-400 ring-2 ring-slate-300 shadow-xs'
+                                                ? 'bg-slate-100 border-slate-400 ring-2 ring-slate-300 shadow-sm'
                                                 : 'bg-white border-slate-200 hover:bg-slate-50'
                                         ]"
                                     >
@@ -369,7 +369,7 @@ const submit = () => {
                                             type="button"
                                             @click="decrementCount"
                                             :disabled="bottlesCount <= 1"
-                                            class="w-11 h-11 rounded-xl bg-white border border-slate-300 text-slate-700 flex items-center justify-center font-bold text-lg hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition shadow-2xs"
+                                            class="w-11 h-11 rounded-xl bg-white border border-slate-300 text-slate-700 flex items-center justify-center font-bold text-lg hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition shadow-sm"
                                             title="Disminuir"
                                             aria-label="Disminuir cantidad"
                                         >
@@ -391,7 +391,7 @@ const submit = () => {
                                         <button
                                             type="button"
                                             @click="incrementCount"
-                                            class="w-11 h-11 rounded-xl bg-white border border-slate-300 text-slate-700 flex items-center justify-center font-bold text-lg hover:bg-slate-100 cursor-pointer transition shadow-2xs"
+                                            class="w-11 h-11 rounded-xl bg-white border border-slate-300 text-slate-700 flex items-center justify-center font-bold text-lg hover:bg-slate-100 cursor-pointer transition shadow-sm"
                                             title="Aumentar"
                                             aria-label="Aumentar cantidad"
                                         >
@@ -447,7 +447,7 @@ const submit = () => {
                         <div class="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-200">
                             <Link
                                 :href="route('admin.customers.show', customer.id)"
-                                class="w-full sm:w-auto text-center px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition shadow-xs"
+                                class="w-full sm:w-auto text-center px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition shadow-sm"
                             >
                                 Cancelar
                             </Link>
@@ -455,7 +455,7 @@ const submit = () => {
                             <button
                                 type="submit"
                                 :disabled="form.processing"
-                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-900 hover:bg-blue-800 active:bg-blue-950 border border-transparent rounded-xl font-bold text-sm text-white shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-900 focus:ring-offset-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-900 hover:bg-blue-800 active:bg-blue-950 border border-transparent rounded-xl font-bold text-sm text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-900 focus:ring-offset-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <i v-if="!form.processing" class="fa-solid fa-floppy-disk text-xs"></i>
                                 <span>{{ form.processing ? 'Guardando cambios...' : 'Guardar cambios' }}</span>

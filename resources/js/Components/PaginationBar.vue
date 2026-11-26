@@ -46,7 +46,7 @@ defineProps({
                     :preserve-state="preserveState"
                     class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition tabular-nums"
                     :class="link.active
-                        ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-2xs'
+                        ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-sm'
                         : 'bg-white text-[#292638] border-[#E9E7F0] hover:bg-[#F4F3F8]'"
                     v-html="link.label"
                 />

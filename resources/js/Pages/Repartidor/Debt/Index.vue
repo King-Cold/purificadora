@@ -5,6 +5,7 @@ import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { alertWarning } from '@/utils/swal';
 import {
     AlertTriangle,
@@ -33,6 +34,8 @@ const props = defineProps({
         default: '',
     },
 });
+
+useAutoRefreshOnFocus(['customersWithDebt', 'selectedCustomer']);
 
 const customerRows = computed(() =>
     Array.isArray(props.customersWithDebt) ? props.customersWithDebt : (props.customersWithDebt?.data || [])

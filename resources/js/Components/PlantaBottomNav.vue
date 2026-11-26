@@ -79,7 +79,7 @@ onUnmounted(() => {
     <div
         v-if="showMoreSheet"
         @click.self="showMoreSheet = false"
-        class="fixed inset-0 z-50 flex items-end justify-center bg-[#1E1545]/50 backdrop-blur-xs lg:hidden"
+        class="fixed inset-0 z-50 flex items-end justify-center bg-[#1E1545]/50 backdrop-blur-[2px] lg:hidden"
     >
         <div class="bg-white rounded-t-3xl w-full p-5 space-y-3 shadow-2xl border-t border-[#E9E7F0] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             <div class="w-10 h-1 rounded-full bg-[#D8D4E3] mx-auto"></div>
@@ -184,7 +184,7 @@ onUnmounted(() => {
                     <Factory class="w-[18px] h-[18px]" aria-hidden="true" />
                     <span
                         v-if="pendingFixedCount > 0"
-                        class="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E82147] text-white text-[10px] font-black leading-none flex items-center justify-center tabular-nums shadow-xs"
+                        class="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E82147] text-white text-[10px] font-black leading-none flex items-center justify-center tabular-nums shadow-sm"
                         :title="`${pendingFixedCount} recepciones pendientes`"
                     >
                         {{ pendingFixedCount > 9 ? '9+' : pendingFixedCount }}

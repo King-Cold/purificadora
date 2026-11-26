@@ -48,7 +48,16 @@ class OrderController extends Controller
             });
         }
 
-        if (in_array($status, [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_CANCELLED], true)) {
+        $allowedStatuses = [
+            Order::STATUS_PENDING,
+            Order::STATUS_CONFIRMED,
+            Order::STATUS_IN_ROUTE,
+            Order::STATUS_IN_PROCESS,
+            Order::STATUS_DELIVERED,
+            Order::STATUS_INCIDENT,
+            Order::STATUS_CANCELLED,
+        ];
+        if (in_array($status, $allowedStatuses, true)) {
             $query->where('status', $status);
         }
 

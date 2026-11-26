@@ -134,7 +134,7 @@ class FixedPlantPreparationService
             $lockedItem = OrderItem::lockForUpdate()->findOrFail($item->id);
             $lockedOrder = Order::lockForUpdate()->findOrFail($lockedItem->order_id);
 
-            $pendingToReceive = max(0, (int) $lockedItem->collected_quantity - (int) $lockedItem->received_at_plant_quantity - (int) $lockedItem->damaged_quantity);
+            $pendingToReceive = $lockedItem->getPendingToReceiveQuantity();
 
             $totalHandled = $receivedQuantity + $damagedQuantity;
             if ($totalHandled > $pendingToReceive) {

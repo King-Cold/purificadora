@@ -15,6 +15,9 @@
 /node_modules
 /public/build
 /public/hot
+/public/manifest.webmanifest
+/public/sw.js
+/public/workbox-*.js
 /public/storage
 /storage/*.key
 /storage/pail

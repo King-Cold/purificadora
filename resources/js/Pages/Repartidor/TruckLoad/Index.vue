@@ -98,7 +98,7 @@ const closeAcceptModal = () => {
 };
 
 const submitAcceptTransfer = () => {
-    if (!selectedTransfer.value || !isAcceptBreakdownValid.value) return;
+    if (!selectedTransfer.value || !isAcceptBreakdownValid.value || acceptForm.processing) return;
 
     acceptForm.post(route('repartidor.truck-load.accept', selectedTransfer.value.id), {
         preserveScroll: true,
@@ -150,7 +150,7 @@ const closeRejectModal = () => {
 };
 
 const submitRejectTransfer = () => {
-    if (!selectedTransfer.value || !isRejectBreakdownValid.value) return;
+    if (!selectedTransfer.value || !isRejectBreakdownValid.value || rejectForm.processing) return;
 
     rejectForm.post(route('repartidor.truck-load.reject', selectedTransfer.value.id), {
         preserveScroll: true,
@@ -186,6 +186,7 @@ const closeUnloadModal = () => {
 };
 
 const submitUnload = () => {
+    if (unloadForm.processing) return;
     unloadForm.post(route('repartidor.truck-load.propose-unload'), {
         preserveScroll: true,
         onSuccess: () => {
@@ -325,15 +326,18 @@ useAutoRefreshOnFocus(
                     { label: 'Mi carga' },
                 ]"
             >
-                <template v-if="canManage && truckInventory.fixed_empty_collected_total > 0" #actions>
+                <template
+                    v-if="canManage && ((truckInventory.fixed_empty_collected_total || 0) > 0 || (truckInventory.exchange_empty_uncommitted ?? truckInventory.exchange_empty_collected ?? 0) > 0 || (truckInventory.exchange_full_available || 0) > 0)"
+                    #actions
+                >
                     <button
                         @click="openUnloadModal"
                         type="button"
-                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1E1545] hover:bg-[#2B1F60] text-white transition-colors min-h-[40px] cursor-pointer shadow-2xs"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1E1545] hover:bg-[#2B1F60] text-white transition-colors min-h-[40px] cursor-pointer shadow-sm"
                     >
                         <i class="fa-solid fa-arrow-down text-xs"></i>
-                        <span class="sm:hidden">Bajar fijos</span>
-                        <span class="hidden sm:inline">Entregar Fijos a Planta</span>
+                        <span class="sm:hidden">Bajar a Planta</span>
+                        <span class="hidden sm:inline">Descargar a Planta</span>
                     </button>
                 </template>
             </AdminPageHeader>
@@ -352,12 +356,12 @@ useAutoRefreshOnFocus(
             </div>
 
             <!-- Pestañas limpias para reducir fatiga visual en móvil -->
-            <div class="bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-2xs grid grid-cols-2 gap-1.5 sm:inline-grid sm:w-auto">
+            <div class="bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-sm grid grid-cols-2 gap-1.5 sm:inline-grid sm:w-auto">
                 <button
                     type="button"
                     @click="activeSectionTab = 'camion'"
                     class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-2"
-                    :class="activeSectionTab === 'camion' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#747181] hover:text-[#1E1545]'"
+                    :class="activeSectionTab === 'camion' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
                 >
                     <span>En camión</span>
                     <span
@@ -371,7 +375,7 @@ useAutoRefreshOnFocus(
                     type="button"
                     @click="activeSectionTab = 'movimientos'"
                     class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-2"
-                    :class="activeSectionTab === 'movimientos' ? 'bg-[#1E1545] text-white shadow-xs' : 'text-[#747181] hover:text-[#1E1545]'"
+                    :class="activeSectionTab === 'movimientos' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
                 >
                     <span>Movimientos</span>
                     <span
@@ -668,7 +672,7 @@ useAutoRefreshOnFocus(
         <div
             v-if="showAcceptModal && selectedTransfer"
             @click.self="closeAcceptModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]"
         >
             <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -836,7 +840,7 @@ useAutoRefreshOnFocus(
         <div
             v-if="showRejectModal && selectedTransfer"
             @click.self="closeRejectModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]"
         >
             <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -960,7 +964,7 @@ useAutoRefreshOnFocus(
         <div
             v-if="showUnloadModal"
             @click.self="closeUnloadModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]"
         >
             <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1067,7 +1071,7 @@ useAutoRefreshOnFocus(
         <div
             v-if="showInconvenienceModal"
             @click.self="showInconvenienceModal = false"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]"
         >
             <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">

@@ -192,14 +192,14 @@ const submitDelivery = () => {
 
             <div
                 v-if="formError"
-                class="p-3.5 sm:p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex items-start gap-3 shadow-2xs"
+                class="p-3.5 sm:p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex items-start gap-3 shadow-sm"
             >
                 <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base mt-0.5 shrink-0"></i>
                 <div class="flex-1 font-semibold leading-relaxed">{{ formError }}</div>
             </div>
 
             <!-- Filtro por Zona -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
                 <div class="flex items-center gap-2 overflow-x-auto">
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 hidden sm:inline">Zona:</span>
                     <button
@@ -209,7 +209,7 @@ const submitDelivery = () => {
                         type="button"
                         class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition shrink-0 inline-flex items-center gap-1.5 border min-h-[44px]"
                         :class="selectedZone === tab.key
-                            ? 'bg-blue-900 text-white border-blue-900 shadow-2xs'
+                            ? 'bg-blue-900 text-white border-blue-900 shadow-sm'
                             : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
                     >
                         <span>{{ tab.label }}</span>
@@ -220,7 +220,7 @@ const submitDelivery = () => {
             <!-- ========================================================================= -->
             <!-- 2. TABLA COMPACTA: CLIENTE, CANTIDAD POR ENTREGAR Y CONFIRMAR ENTREGA     -->
             <!-- ========================================================================= -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
                 <div v-if="filteredDeliveries.length === 0" class="p-12 text-center space-y-2">
                     <div class="h-12 w-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-xl">
                         <i class="fa-solid fa-check-double"></i>
@@ -286,7 +286,7 @@ const submitDelivery = () => {
                             <button
                                 @click="openDeliveryModal(item)"
                                 type="button"
-                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black bg-blue-900 hover:bg-blue-800 text-white active:scale-95 transition shadow-2xs min-h-[44px]"
+                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black bg-blue-900 hover:bg-blue-800 text-white active:scale-95 transition shadow-sm min-h-[44px]"
                             >
                                 <i class="fa-solid fa-check text-sky-400 text-xs"></i>
                                 <span>Confirmar entrega</span>
@@ -303,7 +303,7 @@ const submitDelivery = () => {
         <!-- ========================================================================= -->
         <div
             v-if="showDeliveryModal && itemToDeliver"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
                 <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
@@ -332,7 +332,7 @@ const submitDelivery = () => {
                                 @click="onQuantityDeliveredChange(-1)"
                                 :disabled="deliveryForm.quantity_delivered <= 1"
                                 type="button"
-                                class="h-12 w-12 rounded-2xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-lg font-bold shadow-2xs"
+                                class="h-12 w-12 rounded-2xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-lg font-bold shadow-sm"
                             >
                                 <i class="fa-solid fa-minus"></i>
                             </button>
@@ -343,7 +343,7 @@ const submitDelivery = () => {
                                 @click="onQuantityDeliveredChange(1)"
                                 :disabled="deliveryForm.quantity_delivered >= maxAvailableInTruck"
                                 type="button"
-                                class="h-12 w-12 rounded-2xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-lg font-bold shadow-2xs"
+                                class="h-12 w-12 rounded-2xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-lg font-bold shadow-sm"
                             >
                                 <i class="fa-solid fa-plus"></i>
                             </button>
@@ -388,7 +388,7 @@ const submitDelivery = () => {
                                     type="button"
                                     @click="selectPaymentAction('full_cash')"
                                     class="py-2 px-1 rounded-xl text-xs font-black transition min-h-[44px] flex flex-col items-center justify-center leading-tight"
-                                    :class="deliveryForm.payment_action === 'full_cash' ? 'bg-white text-blue-950 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                    :class="deliveryForm.payment_action === 'full_cash' ? 'bg-white text-blue-950 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
                                 >
                                     <span>Pagó completo</span>
                                     <span class="text-[10px] font-normal font-mono text-emerald-700 font-bold">${{ pendingAmountTotal }}</span>
@@ -398,7 +398,7 @@ const submitDelivery = () => {
                                     type="button"
                                     @click="selectPaymentAction('partial_cash')"
                                     class="py-2 px-1 rounded-xl text-xs font-black transition min-h-[44px] flex flex-col items-center justify-center leading-tight"
-                                    :class="deliveryForm.payment_action === 'partial_cash' ? 'bg-white text-blue-950 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                    :class="deliveryForm.payment_action === 'partial_cash' ? 'bg-white text-blue-950 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
                                 >
                                     <span>Pagó parcial</span>
                                     <span class="text-[10px] font-normal text-amber-700 font-bold">Dividir</span>
@@ -408,7 +408,7 @@ const submitDelivery = () => {
                                     type="button"
                                     @click="selectPaymentAction('defer')"
                                     class="py-2 px-1 rounded-xl text-xs font-black transition min-h-[44px] flex flex-col items-center justify-center leading-tight"
-                                    :class="deliveryForm.payment_action === 'defer' ? 'bg-white text-blue-950 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                    :class="deliveryForm.payment_action === 'defer' ? 'bg-white text-blue-950 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
                                 >
                                     <span>Dejar fiado</span>
                                     <span class="text-[10px] font-normal text-rose-700 font-bold">Sin cobro</span>
@@ -484,7 +484,7 @@ const submitDelivery = () => {
                         @click="submitDelivery"
                         :disabled="deliveryForm.processing"
                         type="button"
-                        class="px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-black min-h-[44px] shadow-2xs active:scale-95 transition"
+                        class="px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-black min-h-[44px] shadow-sm active:scale-95 transition"
                     >
                         {{ deliveryForm.processing ? 'Guardando...' : (unpaidUnitsToDeliver === 0 ? 'Finalizar entrega' : 'Confirmar entrega y cobro') }}
                     </button>

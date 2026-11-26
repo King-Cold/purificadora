@@ -11,7 +11,7 @@ import { Link } from '@inertiajs/vue3';
         <header class="w-full max-w-md flex items-center justify-between mb-4">
             <Link
                 href="/"
-                class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-white border border-slate-200/90 text-slate-600 hover:text-[#0084ff] hover:border-[#0084ff]/40 hover:bg-blue-50/50 shadow-xs transition-all"
+                class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-white border border-slate-200/90 text-slate-600 hover:text-[#0084ff] hover:border-[#0084ff]/40 hover:bg-blue-50/50 shadow-sm transition-all"
                 title="Volver al inicio"
                 aria-label="Volver al inicio"
             >
@@ -19,7 +19,7 @@ import { Link } from '@inertiajs/vue3';
             </Link>
 
             <Link href="/" class="flex items-center">
-                <ApplicationLogo class="h-8 sm:h-9 w-auto object-contain drop-shadow-xs" />
+                <ApplicationLogo class="h-8 sm:h-9 w-auto object-contain drop-shadow-sm" />
             </Link>
 
             <div class="w-9 sm:w-10"></div>

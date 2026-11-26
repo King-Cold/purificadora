@@ -11,6 +11,7 @@ use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\PlantCounterRefill;
 use App\Services\PlantInventoryService;
+use App\Services\SettingService;
 use App\Services\StoreScheduleService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -22,7 +23,8 @@ class DashboardController extends Controller
 {
     public function __construct(
         protected PlantInventoryService $plantInventoryService,
-        protected StoreScheduleService $scheduleService
+        protected StoreScheduleService $scheduleService,
+        protected SettingService $settingService
     ) {}
 
     /**
@@ -83,11 +85,12 @@ class DashboardController extends Controller
         $customersSparkline = array_map(fn ($d) => $d['new_customers'], $last7Days);
 
         // 4. Pedidos recientes (últimos 6)
+        $refillPrice = $this->settingService->getCurrentRefillPrice();
         $recentOrders = Order::with(['customer', 'items', 'charges'])
             ->latest('id')
             ->take(6)
             ->get()
-            ->map(function (Order $order) use ($now, $tz) {
+            ->map(function (Order $order) use ($now, $tz, $refillPrice) {
                 $createdLocal = $order->created_at?->copy()->setTimezone($tz);
                 $timeLabel = '—';
                 if ($createdLocal) {
@@ -103,7 +106,7 @@ class DashboardController extends Controller
                 $chargedTotal = (float) $order->charges->sum('total_amount');
                 $estimatedTotal = $chargedTotal > 0
                     ? $chargedTotal
-                    : (float) $order->items->sum(fn (OrderItem $i) => $i->quantity * (float) $i->unit_price);
+                    : (float) $order->items->sum(fn (OrderItem $i) => $i->quantity * (float) ($i->unit_price ?? $refillPrice));
 
                 return [
                     'id' => $order->id,

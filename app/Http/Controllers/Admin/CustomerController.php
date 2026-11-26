@@ -481,13 +481,13 @@ class CustomerController extends Controller
                 })
                 ->where('type', \App\Models\OrderItem::TYPE_FIXED)
                 ->where('collected_quantity', '>', 0)
-                ->whereRaw('(returned_empty_quantity + delivered_quantity) < collected_quantity')
+                ->whereRaw('(returned_empty_quantity + delivered_quantity + damaged_quantity) < collected_quantity')
                 ->with('order')
                 ->get();
 
             if ($unreturnedFixed->isNotEmpty()) {
                 $folios = $unreturnedFixed->map(fn($i) => $i->order?->folio)->filter()->unique()->implode(', ');
-                $pendingQty = $unreturnedFixed->sum(fn($i) => $i->collected_quantity - ($i->returned_empty_quantity + $i->delivered_quantity));
+                $pendingQty = $unreturnedFixed->sum(fn($i) => max(0, $i->collected_quantity - ($i->returned_empty_quantity + $i->delivered_quantity + $i->damaged_quantity)));
                 throw \Illuminate\Validation\ValidationException::withMessages([
                     'bottle_type' => "No se puede cambiar el tipo de botellón del cliente porque tiene {$pendingQty} botellón(es) fijo(s) bajo custodia en Planta o camión pendientes de entrega o devolución (pedidos: {$folios}). Concluya o devuelva dichos envases antes de modificar la modalidad.",
                 ]);
@@ -538,6 +538,33 @@ class CustomerController extends Controller
         $authUser = $request->user() ?: Auth::user();
         if (!$authUser || (!$authUser->can('customers.delete') && !$authUser->hasRole(['Administrador', 'Super Admin']))) {
             abort(403, 'No tiene autorización para eliminar clientes.');
+        }
+
+        $hasActiveOrders = $customer->orders()->whereIn('status', [
+            \App\Models\Order::STATUS_PENDING,
+            \App\Models\Order::STATUS_CONFIRMED,
+            \App\Models\Order::STATUS_IN_ROUTE,
+            \App\Models\Order::STATUS_IN_PROCESS,
+            \App\Models\Order::STATUS_INCIDENT,
+        ])->exists();
+        if ($hasActiveOrders) {
+            return back()->with('error', 'No se puede eliminar al cliente porque tiene pedidos activos en curso.');
+        }
+
+        $hasUnreturnedFixed = \App\Models\OrderItem::whereHas('order', fn ($q) => $q->where('customer_id', $customer->id))
+            ->where('type', \App\Models\OrderItem::TYPE_FIXED)
+            ->where('collected_quantity', '>', 0)
+            ->whereRaw('(returned_empty_quantity + delivered_quantity + damaged_quantity) < collected_quantity')
+            ->exists();
+        if ($hasUnreturnedFixed) {
+            return back()->with('error', 'No se puede eliminar al cliente porque tiene botellones fijos bajo custodia en Planta o camión.');
+        }
+
+        $hasPendingDebt = $customer->charges()
+            ->whereIn('status', [\App\Models\OrderCharge::STATUS_PENDING, \App\Models\OrderCharge::STATUS_PARTIALLY_PAID])
+            ->exists();
+        if ($hasPendingDebt) {
+            return back()->with('error', 'No se puede eliminar al cliente porque mantiene un saldo o adeudo pendiente.');
         }
 
         $displayName = $customer->name ?: ($customer->nickname ? "Cliente conocido como '{$customer->nickname}'" : "Cliente {$customer->code}");

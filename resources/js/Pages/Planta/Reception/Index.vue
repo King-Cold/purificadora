@@ -224,7 +224,7 @@ const formatDate = (dateString) => {
                 </div>
 
                 <!-- SECCIÓN 1: FIJOS VACÍOS POR CLIENTE (RECOLECCIÓN EN RUTA) -->
-                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
                     <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <div class="flex items-center gap-2">
@@ -289,7 +289,7 @@ const formatDate = (dateString) => {
                                             v-if="canConfirmReception"
                                             type="button"
                                             @click="openFixedReceptionModal(item)"
-                                            class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-xs transition-colors"
+                                            class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-sm transition-colors"
                                         >
                                             <i class="fa-solid fa-clipboard-check mr-1.5"></i>
                                             Revisar recepción
@@ -302,7 +302,7 @@ const formatDate = (dateString) => {
                 </div>
 
                 <!-- SECCIÓN 2: CAMBIOS VACÍOS (DESCARGA DE CAMIÓN) -->
-                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
                     <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <div class="flex items-center gap-2">
@@ -365,7 +365,7 @@ const formatDate = (dateString) => {
                                             v-if="canConfirmReception"
                                             type="button"
                                             @click="openExchangeReceptionModal(mov)"
-                                            class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition-colors"
+                                            class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-sm transition-colors"
                                         >
                                             <i class="fa-solid fa-clipboard-check mr-1.5"></i>
                                             Revisar recepción
@@ -378,7 +378,7 @@ const formatDate = (dateString) => {
                 </div>
 
                 <!-- SECCIÓN 3: HISTORIAL DE RECEPCIONES RECIENTES -->
-                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
                     <div class="p-5 border-b border-slate-100">
                         <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
                             <i class="fa-solid fa-clock-rotate-left text-slate-400"></i>
@@ -448,7 +448,7 @@ const formatDate = (dateString) => {
         <!-- ============================================================= -->
         <div
             v-if="showFixedModal && activeFixedItem"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]"
         >
             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -605,7 +605,7 @@ const formatDate = (dateString) => {
                             type="button"
                             @click="submitFixedReception(false)"
                             :disabled="fixedForm.processing"
-                            class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-xs transition-colors"
+                            class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-sm transition-colors"
                         >
                             Confirmar Recepción
                         </button>
@@ -613,7 +613,7 @@ const formatDate = (dateString) => {
                             type="button"
                             @click="submitFixedReception(true)"
                             :disabled="fixedForm.processing"
-                            class="w-full sm:w-auto px-5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                            class="w-full sm:w-auto px-5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-sm transition-colors flex items-center justify-center gap-1.5"
                         >
                             <i class="fa-solid fa-soap text-purple-200"></i>
                             Confirmar e Iniciar Lavado
@@ -628,7 +628,7 @@ const formatDate = (dateString) => {
         <!-- ============================================================= -->
         <div
             v-if="showExchangeModal && activeExchangeMovement"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]"
         >
             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -769,7 +769,7 @@ const formatDate = (dateString) => {
                         <button
                             type="submit"
                             :disabled="exchangeForm.processing"
-                            class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition-colors"
+                            class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-sm transition-colors"
                         >
                             Confirmar Entrada a Planta
                         </button>

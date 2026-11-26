@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     Droplets,
     Package,
@@ -55,6 +56,8 @@ const props = defineProps({
 
 const registeredFixed = computed(() => props.customer?.fixed_bottles_count ?? 0);
 const registeredExchange = computed(() => props.customer?.exchange_bottles_count ?? 0);
+
+useAutoRefreshOnFocus(['scheduleStatus', 'activeOrder', 'blocks', 'canOrder', 'pricing']);
 
 const activeModality = computed(() => {
     if (registeredFixed.value > 0) return 'fixed';
@@ -199,7 +202,7 @@ const activeErrorList = computed(() => {
     <Head title="Pedir botellones" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F5F4F8] py-4 sm:py-7 pb-24 lg:pb-8">
+        <div class="bg-[#F5F4F8] py-4 sm:py-7 pb-6 lg:pb-8">
             <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
                 <!-- ========================================== -->
                 <!-- 1. HERO MORADO LIMPIO (SIN FLECHA)         -->

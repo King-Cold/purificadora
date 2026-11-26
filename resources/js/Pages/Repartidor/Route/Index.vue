@@ -230,14 +230,14 @@ const getStopStatusBadge = (status) => {
                 <template #actions>
                     <Link
                         :href="route('repartidor.customers.create')"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#26845B] text-white hover:bg-[#1E6B49] shadow-2xs transition"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#26845B] text-white hover:bg-[#1E6B49] shadow-sm transition"
                     >
                         <i class="fa-solid fa-user-plus text-xs"></i>
                         <span>Agregar cliente</span>
                     </Link>
                     <Link
                         :href="route('repartidor.truck-load.index')"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-[#E7E4ED] text-[#211B35] hover:bg-[#F5F4F8] shadow-2xs transition"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-[#E7E4ED] text-[#211B35] hover:bg-[#F5F4F8] shadow-sm transition"
                     >
                         <i class="fa-solid fa-boxes-stacked text-xs text-[#0071BA]"></i>
                         <span>Mi Carga</span>
@@ -249,7 +249,7 @@ const getStopStatusBadge = (status) => {
         <div class="py-6 sm:py-8 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
 
             <!-- Redirección / Aviso a vista unificada Reparto -->
-            <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+            <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-xl bg-blue-900 text-white flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-truck"></i>
@@ -261,7 +261,7 @@ const getStopStatusBadge = (status) => {
                 </div>
                 <Link
                     :href="route('repartidor.reparto')"
-                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-blue-900 text-white hover:bg-blue-800 active:scale-95 transition shadow-2xs shrink-0 min-h-[44px]"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-blue-900 text-white hover:bg-blue-800 active:scale-95 transition shadow-sm shrink-0 min-h-[44px]"
                 >
                     <span>Ir a Reparto</span>
                     <i class="fa-solid fa-arrow-right text-sky-400"></i>
@@ -270,7 +270,7 @@ const getStopStatusBadge = (status) => {
 
             <div
                 v-if="formError"
-                class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3 shadow-2xs"
+                class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3 shadow-sm"
             >
                 <i class="fa-solid fa-triangle-exclamation text-lg text-rose-600 mt-0.5"></i>
                 <div class="flex-1 font-medium">{{ formError }}</div>
@@ -279,7 +279,7 @@ const getStopStatusBadge = (status) => {
             <!-- ========================================================================= -->
             <!-- 1. CASO SIN RUTA ASIGNADA                                                 -->
             <!-- ========================================================================= -->
-            <div v-if="!activeRoute" class="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-2xs space-y-3">
+            <div v-if="!activeRoute" class="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm space-y-3">
                 <div class="w-16 h-16 mx-auto rounded-3xl bg-slate-100 text-slate-400 flex items-center justify-center text-3xl">
                     <i class="fa-solid fa-truck text-3xl text-slate-400"></i>
                 </div>
@@ -308,7 +308,7 @@ const getStopStatusBadge = (status) => {
             <!-- ========================================================================= -->
             <template v-else>
                 <!-- Barra de Estado y Controles Principales -->
-                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="space-y-0.5">
                             <span class="text-xs uppercase tracking-wider font-bold text-slate-400">Estado de la Hoja de Ruta</span>
@@ -328,7 +328,7 @@ const getStopStatusBadge = (status) => {
                                 @click="submitStart"
                                 :disabled="startForm.processing"
                                 type="button"
-                                class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-extrabold bg-blue-900 text-white hover:bg-blue-800 active:scale-95 transition shadow-2xs inline-flex items-center gap-2"
+                                class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-extrabold bg-blue-900 text-white hover:bg-blue-800 active:scale-95 transition shadow-sm inline-flex items-center gap-2"
                             >
                                 <i class="fa-solid fa-play"></i> Iniciar Ruta
                             </button>
@@ -337,7 +337,7 @@ const getStopStatusBadge = (status) => {
                             <Link
                                 v-if="activeRoute.status === 'in_progress'"
                                 :href="route('repartidor.direct-service.create')"
-                                class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white hover:bg-blue-700 active:scale-95 transition shadow-2xs inline-flex items-center justify-center gap-1.5"
+                                class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white hover:bg-blue-700 active:scale-95 transition shadow-sm inline-flex items-center justify-center gap-1.5"
                             >
                                 <i class="fa-solid fa-person-walking"></i> Atender cliente al paso
                             </Link>
@@ -358,7 +358,7 @@ const getStopStatusBadge = (status) => {
                                 @click="submitResume"
                                 :disabled="resumeForm.processing"
                                 type="button"
-                                class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-extrabold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition shadow-2xs inline-flex items-center gap-2"
+                                class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-extrabold bg-amber-600 text-white hover:bg-amber-700 active:scale-95 transition shadow-sm inline-flex items-center gap-2"
                             >
                                 <i class="fa-solid fa-arrows-rotate"></i> Reanudar Recorrido
                             </button>
@@ -369,7 +369,7 @@ const getStopStatusBadge = (status) => {
                                 @click="submitComplete"
                                 :disabled="completeForm.processing"
                                 type="button"
-                                class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition shadow-2xs inline-flex items-center gap-2"
+                                class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition shadow-sm inline-flex items-center gap-2"
                             >
                                 <i class="fa-solid fa-flag-checkered"></i> Concluir y Cerrar Ruta
                             </button>
@@ -416,7 +416,7 @@ const getStopStatusBadge = (status) => {
                     </div>
 
                     <!-- Selector de Zona (Norte, Sur, Este, Oeste, Sin zona) -->
-                    <div class="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
+                    <div class="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
                         <div class="flex items-center justify-between px-1">
                             <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                                 <i class="fa-solid fa-compass text-blue-900"></i> Filtrar por Zona de Reparto:
@@ -437,7 +437,7 @@ const getStopStatusBadge = (status) => {
                                 @click="selectedZone = opt.key"
                                 class="px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 inline-flex items-center gap-1.5 border"
                                 :class="selectedZone === opt.key 
-                                    ? 'bg-blue-900 text-white border-blue-900 shadow-xs' 
+                                    ? 'bg-blue-900 text-white border-blue-900 shadow-sm' 
                                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
                             >
                                 <span>{{ opt.label }}</span>
@@ -454,7 +454,7 @@ const getStopStatusBadge = (status) => {
                     <!-- Mensaje si no hay paradas en la zona seleccionada -->
                     <div
                         v-if="filteredStops.length === 0"
-                        class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2 shadow-2xs"
+                        class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2 shadow-sm"
                     >
                         <i class="fa-solid fa-map-location-dot text-3xl text-slate-300"></i>
                         <p class="text-sm font-bold text-slate-700">
@@ -472,14 +472,14 @@ const getStopStatusBadge = (status) => {
                     <div
                         v-for="stop in filteredStops"
                         :key="stop.id"
-                        class="bg-white rounded-2xl border p-4 sm:p-5 shadow-2xs space-y-3 transition"
+                        class="bg-white rounded-2xl border p-4 sm:p-5 shadow-sm space-y-3 transition"
                         :class="stop.status === 'completed' ? 'border-emerald-200 bg-emerald-50/20' : (stop.status === 'failed' ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200')"
                     >
                         <!-- Cabecera de la parada: Número, Apodo, Estado -->
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex items-start gap-3 min-w-0">
                                 <span
-                                    class="w-9 h-9 rounded-2xl font-extrabold text-sm flex items-center justify-center shrink-0 shadow-2xs"
+                                    class="w-9 h-9 rounded-2xl font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm"
                                     :class="stop.status === 'completed' ? 'bg-emerald-600 text-white' : (stop.status === 'failed' ? 'bg-rose-600 text-white' : 'bg-blue-900 text-white')"
                                 >
                                     {{ stop.stop_number }}
@@ -580,7 +580,7 @@ const getStopStatusBadge = (status) => {
                             <Link
                                 v-if="activeRoute.status === 'in_progress'"
                                 :href="route('repartidor.stops.serve', stop.id)"
-                                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition shadow-2xs inline-flex items-center gap-1.5"
+                                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition shadow-sm inline-flex items-center gap-1.5"
                             >
                                 <i class="fa-solid fa-bottle-water"></i> Atender Parada
                             </Link>
@@ -611,7 +611,7 @@ const getStopStatusBadge = (status) => {
         <!-- ========================================================================= -->
         <div
             v-if="showBreakdownModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]"
         >
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -670,7 +670,7 @@ const getStopStatusBadge = (status) => {
         <!-- ========================================================================= -->
         <div
             v-if="showFailedModal && selectedStop"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]"
         >
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">

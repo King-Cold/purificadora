@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { alertWarning } from '@/utils/swal';
 import { buildWhatsappUrl } from '@/utils/whatsapp';
 import {
@@ -44,6 +45,8 @@ const props = defineProps({
         default: null,
     },
 });
+
+useAutoRefreshOnFocus(['truck', 'unit_price']);
 
 const page = usePage();
 const flashError = computed(() => page.props.errors?.direct || null);

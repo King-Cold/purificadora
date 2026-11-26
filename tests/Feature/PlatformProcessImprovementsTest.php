@@ -11,8 +11,12 @@ use App\Models\CustomerAddress;
 use App\Models\Order;
 use App\Models\OrderCharge;
 use App\Models\OrderItem;
+use App\Models\OrderPayment;
+use App\Models\OrderStatusHistory;
 use App\Models\PlantCounterRefill;
+use App\Models\PlantInventory;
 use App\Models\PlantProductionBatch;
+use App\Models\TruckInventory;
 use App\Models\User;
 use App\Services\DebtAndCreditService;
 use App\Services\DeliveryRouteService;
@@ -346,5 +350,352 @@ class PlatformProcessImprovementsTest extends TestCase
                 ->where('truckSummary.driver_id', $driverTwo->id)
                 ->has('activeDrivers', 2)
             );
+    }
+
+    public function test_fixed_orders_stay_visible_in_reparto_after_collection_even_after_serving_exchange_order(): void
+    {
+        $orderService = app(OrderService::class);
+        $atMorning = Carbon::create(2026, 11, 26, 10, 0, 0, BusinessDate::TIMEZONE);
+
+        TruckInventory::create([
+            'driver_user_id' => $this->driverUser->id,
+            'exchange_full_available' => 10,
+            'exchange_full_initial' => 10,
+            'exchange_full_delivered' => 0,
+            'exchange_empty_collected' => 0,
+        ]);
+
+        // Pedido A: Cambio
+        $exchangeOrder = $orderService->createOrder(
+            $this->customer->user,
+            ['exchange_quantity' => 1, 'customer_address_id' => $this->address->id],
+            $atMorning
+        );
+
+        // Pedido B: Juan con 3 Fijos
+        $juanUser = User::factory()->create(['name' => 'Juan Fijos', 'status' => 'active']);
+        $juanUser->assignRole('Cliente');
+        $juan = Customer::create([
+            'user_id' => $juanUser->id,
+            'name' => 'Juan Fijos',
+            'nickname' => 'Juan',
+            'phone' => '9998887777',
+            'fixed_bottles_count' => 3,
+            'exchange_bottles_count' => 0,
+        ]);
+        $juanAddress = CustomerAddress::create([
+            'customer_id' => $juan->id,
+            'street' => 'Calle 30',
+            'exterior_number' => '15',
+            'neighborhood' => 'Centro',
+            'city' => 'Hocabá',
+            'state' => 'Yucatán',
+            'delivery_zone' => 'north',
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+
+        $juanOrder = $orderService->createOrder(
+            $juanUser,
+            ['fixed_quantity' => 3, 'customer_address_id' => $juanAddress->id],
+            $atMorning
+        );
+
+        // 1. Repartidor atiende primero el pedido de Cambio desde Reparto
+        $this->actingAs($this->driverUser)
+            ->post(route('repartidor.orders.serve', $exchangeOrder->id))
+            ->assertRedirect();
+
+        // Juan NO debe ser arrastrado a STATUS_IN_ROUTE
+        $this->assertEquals(Order::STATUS_CONFIRMED, $juanOrder->fresh()->status);
+
+        // 2. Repartidor recoge los 3 fijos de Juan
+        $this->actingAs($this->driverUser)
+            ->post(route('repartidor.orders.collect-fixed', $juanOrder->id), ['quantity' => 3])
+            ->assertSessionHasNoErrors();
+
+        // 3. Planta los recibe y llena
+        $juanItem = $juanOrder->items()->where('type', OrderItem::TYPE_FIXED)->firstOrFail();
+        $this->actingAs($this->operatorUser)
+            ->post(route('planta.fijos.receive-and-fill'), ['order_item_id' => $juanItem->id])
+            ->assertSessionHasNoErrors();
+
+        // 4. Siguen visibles en Reparto -> Por subir y luego Por entregar
+        $this->actingAs($this->driverUser)
+            ->get(route('repartidor.reparto', ['tab' => 'por_recoger_planta']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('tabCounts.por_recoger_planta', 1)
+                ->where('items.0.id', $juanOrder->id)
+            );
+
+        $this->actingAs($this->driverUser)
+            ->post(route('repartidor.ready-to-load.accept'), [
+                'order_id' => $juanOrder->id,
+                'quantity' => 3,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->driverUser)
+            ->get(route('repartidor.reparto', ['tab' => 'por_entregar']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('tabCounts.por_entregar', 2) // cambio pendiente + fijos de Juan listos
+            );
+    }
+
+    public function test_reception_damaged_fixed_does_not_double_subtract_or_block_customer_and_deliver_fixed_respects_advances_and_promo(): void
+    {
+        $orderService = app(OrderService::class);
+        $atMorning = Carbon::create(2026, 11, 26, 10, 0, 0, BusinessDate::TIMEZONE);
+
+        $clientUser = User::factory()->create(['name' => 'María Fijos', 'status' => 'active']);
+        $clientUser->assignRole('Cliente');
+        $maria = Customer::create([
+            'user_id' => $clientUser->id,
+            'name' => 'María Fijos',
+            'nickname' => 'María',
+            'phone' => '9994443322',
+            'fixed_bottles_count' => 5,
+            'exchange_bottles_count' => 0,
+        ]);
+        $mariaAddress = CustomerAddress::create([
+            'customer_id' => $maria->id,
+            'street' => 'Calle 10',
+            'exterior_number' => '55',
+            'neighborhood' => 'Sur',
+            'city' => 'Hocabá',
+            'state' => 'Yucatán',
+            'delivery_zone' => 'south',
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+
+        // Pre-cargar 9 pagos previos en la semana para validar que el 10.º (en deliverFixed) sea gratis
+        OrderPayment::create([
+            'customer_id' => $maria->id,
+            'received_by_user_id' => $this->driverUser->id,
+            'amount' => 135.00,
+            'cash_tendered' => 135.00,
+            'change_returned' => 0,
+            'bottles_covered_count' => 9,
+            'notes' => 'Pagos previos de la semana',
+            'created_at' => $atMorning,
+        ]);
+
+        $order = $orderService->createOrder(
+            $clientUser,
+            ['fixed_quantity' => 5, 'customer_address_id' => $mariaAddress->id],
+            $atMorning
+        );
+        $fixedItem = $order->items()->where('type', OrderItem::TYPE_FIXED)->firstOrFail();
+
+        // Recolecta 5 con anticipo de solo 2? collectFixed soporta anticipo total o normal; probamos recolección normal y luego entrega
+        $this->actingAs($this->driverUser)
+            ->post(route('repartidor.orders.collect-fixed', $order->id), [
+                'quantity' => 5,
+                'is_advance_payment' => false,
+            ])
+            ->assertSessionHasNoErrors();
+
+        // En Planta: 4 aptos y 1 dañado en recepción
+        $this->actingAs($this->operatorUser)
+            ->post(route('planta.reception.confirm-fixed'), [
+                'order_item_id' => $fixedItem->id,
+                'received_quantity' => 4,
+                'damaged_quantity' => 1,
+                'damage_type' => 'rotura',
+                'damage_notes' => 'Estrellado de la base en recepción',
+            ])
+            ->assertSessionHasNoErrors();
+
+        // Verificar que "Por llenar" muestre los 4 aptos completos (sin restar el dañado dos veces)
+        $this->actingAs($this->operatorUser)
+            ->get(route('planta.fijos.index', ['tab' => 'por-llenar']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('fixedToFillCount', 1)
+                ->where('fixedToFill.0.pending_quantity', 4)
+            );
+
+        // Llenar los 4 aptos y subir al camión
+        $this->actingAs($this->operatorUser)
+            ->post(route('planta.fijos.mark-filled'), [
+                'order_item_id' => $fixedItem->id,
+                'quantity' => 4,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->driverUser)
+            ->post(route('repartidor.ready-to-load.accept'), [
+                'order_id' => $order->id,
+                'quantity' => 4,
+            ])
+            ->assertSessionHasNoErrors();
+
+        // No debe permitir marcar 'already_paid' si no hubo anticipo del pedido
+        $this->actingAs($this->driverUser)
+            ->post(route('repartidor.orders.deliver-fixed', $order->id), [
+                'quantity_delivered' => 4,
+                'payment_action' => 'already_paid',
+            ])
+            ->assertSessionHasErrors('deliver');
+
+        // Entregar los 4 sobrevivientes con cobro en efectivo -> 1 gratis por promo 9+1 y 3 cobrados ($45)
+        $this->actingAs($this->driverUser)
+            ->post(route('repartidor.orders.deliver-fixed', $order->id), [
+                'quantity_delivered' => 4,
+                'payment_action' => 'full_cash',
+                'cash_tendered' => 45.00,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $order->refresh();
+        $this->assertEquals(Order::STATUS_DELIVERED, $order->status);
+        $this->assertFalse($order->hasCollectedFixedCustody());
+
+        $history = OrderStatusHistory::where('order_id', $order->id)
+            ->where('new_status', Order::STATUS_DELIVERED)
+            ->firstOrFail();
+        $this->assertEquals(Order::STATUS_IN_PROCESS, $history->previous_status);
+
+        // María ya puede hacer un nuevo pedido sin quedar bloqueada por el envase roto
+        $nextOrder = $orderService->createOrder(
+            $clientUser,
+            ['fixed_quantity' => 2, 'customer_address_id' => $mariaAddress->id],
+            $atMorning
+        );
+        $this->assertEquals(Order::STATUS_CONFIRMED, $nextOrder->status);
+    }
+
+    public function test_cambios_recount_preserves_washing_and_direct_receive_settles_proposed_unload(): void
+    {
+        PlantInventory::updateOrCreate(['id' => 1], [
+            'exchange_empty_available' => 5,
+            'exchange_washing_filling' => 7,
+            'exchange_full_available' => 10,
+            'exchange_full_reserved' => 0,
+        ]);
+
+        TruckInventory::updateOrCreate(
+            ['driver_user_id' => $this->driverUser->id],
+            [
+                'exchange_full_available' => 4,
+                'exchange_full_initial' => 4,
+                'exchange_full_delivered' => 0,
+                'exchange_empty_collected' => 6,
+            ]
+        );
+
+        // 1. Repartidor propone descarga de 6 vacíos desde Mi Carga
+        $this->actingAs($this->driverUser)
+            ->post(route('repartidor.truck-load.propose-unload'), [
+                'bottle_type' => OrderItem::TYPE_EXCHANGE,
+                'bottle_condition' => BottleCustodyMovement::CONDITION_EMPTY,
+                'quantity' => 6,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $proposed = BottleCustodyMovement::where('status', BottleCustodyMovement::STATUS_PROPOSED)->firstOrFail();
+
+        // 2. Operador recibe directo esos 6 vacíos desde Planta -> Cambios
+        $this->actingAs($this->operatorUser)
+            ->post(route('planta.cambios.receive-empties'), ['quantity' => 6])
+            ->assertSessionHasNoErrors();
+
+        $this->assertEquals(BottleCustodyMovement::STATUS_ACCEPTED, $proposed->fresh()->status);
+        $this->assertEquals(11, PlantInventory::find(1)->exchange_empty_available);
+        $this->assertEquals(0, TruckInventory::where('driver_user_id', $this->driverUser->id)->first()->exchange_empty_collected);
+
+        // Intentar aceptar nuevamente la descarga ya liquidada debe fallar sin duplicar
+        $this->actingAs($this->operatorUser)
+            ->post(route('planta.reception.confirm-exchange'), ['movement_id' => $proposed->id])
+            ->assertSessionHasErrors();
+
+        // 3. Reconteo sin washing_count conserva los 7 en lavado
+        $this->actingAs($this->operatorUser)
+            ->post(route('planta.inventory.reconcile'), [
+                'empty_count' => 12,
+                'full_count' => 10,
+                'reason' => 'Ajuste parcial sin tocar lavado',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertEquals(7, PlantInventory::find(1)->exchange_washing_filling);
+    }
+
+    public function test_deep_cleanup_security_delivery_pause_and_quick_refill_guards(): void
+    {
+        // 1. Bloquear subida de SVG en presentaciones de botellón
+        $presentation = BottlePresentation::firstOrCreate(
+            ['capacity' => 20.00],
+            [
+                'name' => 'Garrafón 20L',
+                'unit' => 'Litros',
+                'refill_price' => 15.00,
+                'store_price' => 10.00,
+                'new_bottle_price' => 100.00,
+                'is_available_for_delivery' => true,
+                'is_active' => true,
+            ]
+        );
+
+        $svgFile = \Illuminate\Http\UploadedFile::fake()->create('xss.svg', 2, 'image/svg+xml');
+        $this->actingAs($this->adminUser)
+            ->put(route('admin.settings.bottle-presentations.update', $presentation->id), [
+                'refill_price' => 15.00,
+                'store_price' => 10.00,
+                'image' => $svgFile,
+            ])
+            ->assertSessionHasErrors('image');
+
+        // 2. Pausar entrega a domicilio bloquea creación de pedidos de Cliente
+        $presentation->update(['is_available_for_delivery' => false]);
+        $atMorning = Carbon::create(2026, 11, 26, 10, 0, 0, BusinessDate::TIMEZONE);
+
+        try {
+            app(OrderService::class)->createOrder(
+                $this->customer->user,
+                ['exchange_quantity' => 1, 'customer_address_id' => $this->address->id],
+                $atMorning
+            );
+            $this->fail('Se esperaba bloqueo cuando el servicio a domicilio está pausado.');
+        } catch (OrderBusinessRuleException $e) {
+            $this->assertEquals('delivery_unavailable', $e->getErrorKey());
+        }
+
+        // Reactivar para las siguientes pruebas
+        $presentation->update(['is_available_for_delivery' => true]);
+
+        // 3. Dashboard Admin estima total real en pedidos recientes (no $0.00)
+        app(OrderService::class)->createOrder(
+            $this->customer->user,
+            ['exchange_quantity' => 2, 'customer_address_id' => $this->address->id],
+            $atMorning
+        );
+
+        $this->actingAs($this->adminUser)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('recentOrders.0.total_amount', 30)
+            );
+
+        // 4. Operador de Planta no puede borrar ventas de mostrador de días anteriores
+        $oldRefill = PlantCounterRefill::create([
+            'operator_id' => $this->operatorUser->id,
+            'quantity' => 3,
+            'unit_price' => 10.00,
+            'total_amount' => 30.00,
+            'notes' => 'Venta de ayer',
+        ]);
+        $oldRefill->created_at = Carbon::now(BusinessDate::TIMEZONE)->subDays(2)->utc();
+        $oldRefill->save();
+
+        $this->actingAs($this->operatorUser)
+            ->delete(route('planta.quick-refill.destroy', $oldRefill->id))
+            ->assertSessionHas('error');
+
+        $this->assertNotNull(PlantCounterRefill::find($oldRefill->id));
     }
 }

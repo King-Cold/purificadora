@@ -358,7 +358,7 @@ class PlantInventoryService
                     } elseif (in_array($stage, [BottleIncident::STAGE_WASHING, BottleIncident::STAGE_FILLING], true)) {
                         $availableInStage = $fixedItem->washing_quantity > 0
                             ? $fixedItem->getInWashingQuantity()
-                            : max(0, (int) $fixedItem->received_at_plant_quantity - (int) $fixedItem->damaged_quantity - (int) $fixedItem->prepared_quantity);
+                            : $fixedItem->getPendingToFillQuantity();
                         $stageLabel = 'túnel de lavado/llenado';
                         $condition = BottleCustodyMovement::CONDITION_EMPTY;
                     } elseif (in_array($stage, [BottleIncident::STAGE_STORAGE, BottleIncident::STAGE_PLANT_STORAGE, BottleIncident::STAGE_PREPARED, BottleIncident::STAGE_LOADING, BottleIncident::STAGE_TRUCK_LOADING], true)) {
@@ -817,8 +817,9 @@ class PlantInventoryService
             }
 
             // Descontar del camión del chofer lo que físicamente se procesó (recibidos aptos + dañados + sin localizar)
-            if ($lockedMovement->user_id) {
-                $driverUser = User::find($lockedMovement->user_id);
+            $driverId = $lockedMovement->driver_user_id ?: $lockedMovement->user_id;
+            if ($driverId) {
+                $driverUser = User::find($driverId);
                 if ($driverUser) {
                     $truckInv = TruckInventory::lockForUpdate()->firstOrCreate(
                         ['driver_user_id' => $driverUser->id],
@@ -830,9 +831,16 @@ class PlantInventoryService
                         ]
                     );
 
-                    $toDeductFromTruck = min($totalHandled, $truckInv->exchange_empty_collected);
-                    if ($toDeductFromTruck > 0) {
-                        $truckInv->decrement('exchange_empty_collected', $toDeductFromTruck);
+                    if ($totalHandled > $truckInv->exchange_empty_collected) {
+                        throw new OrderBusinessRuleException(
+                            "El camión solo tiene {$truckInv->exchange_empty_collected} vacío(s) de cambio disponibles para bajar; verifica si ya se recibieron previamente.",
+                            'received_quantity',
+                            422
+                        );
+                    }
+
+                    if ($totalHandled > 0) {
+                        $truckInv->decrement('exchange_empty_collected', $totalHandled);
                     }
                 }
             }
@@ -1305,7 +1313,7 @@ class PlantInventoryService
     public function reconcilePhysicalCount(
         User $actor,
         int $emptyCount,
-        int $washingCount,
+        ?int $washingCount,
         int $fullCount,
         string $reason,
         ?string $notes = null,

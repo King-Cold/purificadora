@@ -226,7 +226,7 @@ const totalExchangeInBatches = computed(() => {
                 <!-- BANNER DE SUPERVISIÓN PARA ADMINISTRADOR -->
                 <div
                     v-if="isAdmin && !isOperator"
-                    class="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs sm:text-sm text-amber-900 flex items-start gap-3 shadow-2xs"
+                    class="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs sm:text-sm text-amber-900 flex items-start gap-3 shadow-sm"
                 >
                     <i class="fa-solid fa-circle-info text-amber-600 text-base mt-0.5 shrink-0"></i>
                     <div>
@@ -236,7 +236,7 @@ const totalExchangeInBatches = computed(() => {
 
                 <!-- RESUMEN EN CABECERA DE SALDOS OPERATIVOS -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
                         <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Vacíos Listos</div>
                         <div class="text-2xl font-extrabold text-slate-800 mt-1">
                             {{ state.plant_inventory.exchange_empty_available }}
@@ -244,7 +244,7 @@ const totalExchangeInBatches = computed(() => {
                         <div class="text-[11px] text-slate-400 mt-0.5">Disponibles para lote</div>
                     </div>
 
-                    <div class="bg-white rounded-2xl p-4 border border-cyan-200 bg-cyan-50/20 shadow-2xs">
+                    <div class="bg-white rounded-2xl p-4 border border-cyan-200 bg-cyan-50/20 shadow-sm">
                         <div class="text-xs font-bold text-cyan-800 uppercase tracking-wider">En Lavado / Túnel</div>
                         <div class="text-2xl font-extrabold text-cyan-700 mt-1">
                             {{ state.plant_inventory.exchange_washing_filling + totalFixedInWashing }}
@@ -254,7 +254,7 @@ const totalExchangeInBatches = computed(() => {
                         </div>
                     </div>
 
-                    <div class="bg-white rounded-2xl p-4 border border-emerald-200 bg-emerald-50/20 shadow-2xs">
+                    <div class="bg-white rounded-2xl p-4 border border-emerald-200 bg-emerald-50/20 shadow-sm">
                         <div class="text-xs font-bold text-emerald-800 uppercase tracking-wider">Llenos Disponibles</div>
                         <div class="text-2xl font-extrabold text-emerald-700 mt-1">
                             {{ state.plant_inventory.exchange_full_available }}
@@ -262,7 +262,7 @@ const totalExchangeInBatches = computed(() => {
                         <div class="text-[11px] text-emerald-600 mt-0.5">Cambio listos para reparto</div>
                     </div>
 
-                    <div class="bg-white rounded-2xl p-4 border border-purple-200 bg-purple-50/20 shadow-2xs">
+                    <div class="bg-white rounded-2xl p-4 border border-purple-200 bg-purple-50/20 shadow-sm">
                         <div class="text-xs font-bold text-purple-800 uppercase tracking-wider">Fijos Preparados</div>
                         <div class="text-2xl font-extrabold text-purple-700 mt-1">
                             {{ totalFixedPrepared }}
@@ -279,7 +279,7 @@ const totalExchangeInBatches = computed(() => {
                         :class="[
                             'px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer',
                             activeTab === 'all'
-                                ? 'bg-cyan-700 text-white shadow-2xs'
+                                ? 'bg-cyan-700 text-white shadow-sm'
                                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                         ]"
                     >
@@ -292,7 +292,7 @@ const totalExchangeInBatches = computed(() => {
                         :class="[
                             'px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer',
                             activeTab === 'pending'
-                                ? 'bg-cyan-700 text-white shadow-2xs'
+                                ? 'bg-cyan-700 text-white shadow-sm'
                                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                         ]"
                     >
@@ -305,7 +305,7 @@ const totalExchangeInBatches = computed(() => {
                         :class="[
                             'px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer',
                             activeTab === 'washing'
-                                ? 'bg-cyan-700 text-white shadow-2xs'
+                                ? 'bg-cyan-700 text-white shadow-sm'
                                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                         ]"
                     >
@@ -318,7 +318,7 @@ const totalExchangeInBatches = computed(() => {
                         :class="[
                             'px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer',
                             activeTab === 'prepared'
-                                ? 'bg-cyan-700 text-white shadow-2xs'
+                                ? 'bg-cyan-700 text-white shadow-sm'
                                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                         ]"
                     >
@@ -343,7 +343,7 @@ const totalExchangeInBatches = computed(() => {
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <!-- 1.1 Fijos por Cliente pendientes de entrar a lavado -->
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                             <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
                                 <div class="flex items-center gap-2">
                                     <div class="h-8 w-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center text-sm font-bold">
@@ -395,7 +395,7 @@ const totalExchangeInBatches = computed(() => {
                                             :class="[
                                                 'px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer',
                                                 isOperator
-                                                    ? 'bg-cyan-700 hover:bg-cyan-800 text-white shadow-2xs'
+                                                    ? 'bg-cyan-700 hover:bg-cyan-800 text-white shadow-sm'
                                                     : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                                             ]"
                                             :title="!isOperator ? 'Solo el Operador de Planta puede iniciar el lavado' : 'Ingresar al túnel de lavado'"
@@ -409,7 +409,7 @@ const totalExchangeInBatches = computed(() => {
                         </div>
 
                         <!-- 1.2 Botellones de Cambio: Existencias listas para crear lote -->
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 flex flex-col justify-between">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
                             <div>
                                 <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
                                     <div class="flex items-center gap-2">
@@ -445,7 +445,7 @@ const totalExchangeInBatches = computed(() => {
                                     :class="[
                                         'w-full py-2.5 px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer',
                                         isOperator && state.plant_inventory.exchange_empty_available > 0
-                                            ? 'bg-blue-700 hover:bg-blue-800 text-white shadow-2xs'
+                                            ? 'bg-blue-700 hover:bg-blue-800 text-white shadow-sm'
                                             : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                                     ]"
                                     :title="!isOperator ? 'Solo el Operador de Planta puede iniciar lotes' : 'Abrir nuevo lote de producción'"
@@ -474,7 +474,7 @@ const totalExchangeInBatches = computed(() => {
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <!-- 2.1 Fijos en Túnel de Lavado -->
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                             <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
                                 <div class="flex items-center gap-2">
                                     <div class="h-8 w-8 rounded-lg bg-cyan-50 text-cyan-700 flex items-center justify-center text-sm font-bold">
@@ -542,7 +542,7 @@ const totalExchangeInBatches = computed(() => {
                                             :class="[
                                                 'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer',
                                                 isOperator
-                                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
+                                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
                                                     : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                                             ]"
                                             title="Finalizar preparación y marcar listo para reparto"
@@ -556,7 +556,7 @@ const totalExchangeInBatches = computed(() => {
                         </div>
 
                         <!-- 2.2 Lotes de Cambio en Proceso -->
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                             <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
                                 <div class="flex items-center gap-2">
                                     <div class="h-8 w-8 rounded-lg bg-cyan-50 text-cyan-700 flex items-center justify-center text-sm font-bold">
@@ -627,7 +627,7 @@ const totalExchangeInBatches = computed(() => {
                                             :class="[
                                                 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer',
                                                 isOperator
-                                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
+                                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
                                                     : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                                             ]"
                                             title="Finalizar botellones y sumarlos a llenos disponibles"
@@ -658,7 +658,7 @@ const totalExchangeInBatches = computed(() => {
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <!-- 3.1 Fijos preparados de Clientes -->
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                             <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
                                 <div class="flex items-center gap-2">
                                     <div class="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm font-bold">
@@ -710,7 +710,7 @@ const totalExchangeInBatches = computed(() => {
                         </div>
 
                         <!-- 3.2 Llenos disponibles de Cambio & Lotes recientes -->
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                             <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                                 <div class="flex items-center gap-2">
                                     <div class="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm font-bold">
@@ -777,7 +777,7 @@ const totalExchangeInBatches = computed(() => {
         <!-- ========================================== -->
         <!-- MODAL: INICIAR LAVADO DE FIJOS             -->
         <!-- ========================================== -->
-        <div v-if="showStartFixedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div v-if="showStartFixedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -827,7 +827,7 @@ const totalExchangeInBatches = computed(() => {
                         <button
                             type="submit"
                             :disabled="startFixedForm.processing"
-                            class="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-700 hover:bg-cyan-800 text-white shadow-2xs transition-colors cursor-pointer"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-700 hover:bg-cyan-800 text-white shadow-sm transition-colors cursor-pointer"
                         >
                             Confirmar Ingreso
                         </button>
@@ -839,7 +839,7 @@ const totalExchangeInBatches = computed(() => {
         <!-- ========================================== -->
         <!-- MODAL: FINALIZAR PREPARACIÓN DE FIJOS       -->
         <!-- ========================================== -->
-        <div v-if="showFinishFixedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div v-if="showFinishFixedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -889,7 +889,7 @@ const totalExchangeInBatches = computed(() => {
                         <button
                             type="submit"
                             :disabled="finishFixedForm.processing"
-                            class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors cursor-pointer"
                         >
                             Finalizar Preparación
                         </button>
@@ -901,7 +901,7 @@ const totalExchangeInBatches = computed(() => {
         <!-- ========================================== -->
         <!-- MODAL: REPORTAR DAÑO EN FIJOS (LAVADO)     -->
         <!-- ========================================== -->
-        <div v-if="showDamageFixedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div v-if="showDamageFixedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="text-base font-bold text-rose-700 flex items-center gap-2">
@@ -974,7 +974,7 @@ const totalExchangeInBatches = computed(() => {
                         <button
                             type="submit"
                             :disabled="damageFixedForm.processing"
-                            class="px-5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors cursor-pointer"
                         >
                             Registrar Incidencia
                         </button>
@@ -986,7 +986,7 @@ const totalExchangeInBatches = computed(() => {
         <!-- ========================================== -->
         <!-- MODAL: INICIAR LOTE DE CAMBIO              -->
         <!-- ========================================== -->
-        <div v-if="showStartBatchModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div v-if="showStartBatchModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -1049,7 +1049,7 @@ const totalExchangeInBatches = computed(() => {
                         <button
                             type="submit"
                             :disabled="startBatchForm.processing"
-                            class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-2xs transition-colors cursor-pointer"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-sm transition-colors cursor-pointer"
                         >
                             Abrir Lote
                         </button>
@@ -1061,7 +1061,7 @@ const totalExchangeInBatches = computed(() => {
         <!-- ========================================== -->
         <!-- MODAL: FINALIZAR LOTE DE CAMBIO            -->
         <!-- ========================================== -->
-        <div v-if="showFinishBatchModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div v-if="showFinishBatchModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -1113,7 +1113,7 @@ const totalExchangeInBatches = computed(() => {
                         <button
                             type="submit"
                             :disabled="finishBatchForm.processing"
-                            class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors cursor-pointer"
                         >
                             Confirmar Llenos
                         </button>
@@ -1125,7 +1125,7 @@ const totalExchangeInBatches = computed(() => {
         <!-- ========================================== -->
         <!-- MODAL: REPORTAR DAÑO EN LOTE DE CAMBIO     -->
         <!-- ========================================== -->
-        <div v-if="showDamageBatchModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div v-if="showDamageBatchModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="text-base font-bold text-rose-700 flex items-center gap-2">
@@ -1197,7 +1197,7 @@ const totalExchangeInBatches = computed(() => {
                         <button
                             type="submit"
                             :disabled="damageBatchForm.processing"
-                            class="px-5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer"
+                            class="px-5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors cursor-pointer"
                         >
                             Registrar Daño
                         </button>

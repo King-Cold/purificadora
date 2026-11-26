@@ -1,12 +1,17 @@
 import '../css/app.css';
 import './bootstrap';
-import './echo';
 
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { showFlashNotifications } from './utils/swal';
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    });
+}
 
 const rawAppName = import.meta.env.VITE_APP_NAME;
 const appName = rawAppName && rawAppName !== 'Laravel' ? rawAppName : 'Puritronic';

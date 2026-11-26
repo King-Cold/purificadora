@@ -118,8 +118,22 @@ class PlantQuickRefillController extends Controller
             abort(403, 'No autorizado para eliminar registros de Planta.');
         }
 
+        if ($user->hasRole('Operador Planta') && !$user->hasRole(['Administrador', 'Super Admin'])) {
+            $refillDate = $refill->created_at?->copy()->setTimezone(\App\Support\BusinessDate::TIMEZONE)->toDateString();
+            if ($refillDate !== \App\Support\BusinessDate::todayString()) {
+                return back()->with('error', 'Solo puedes eliminar registros de mostrador capturados hoy. Para días anteriores solicita apoyo al Administrador.');
+            }
+        }
+
         $qty = $refill->quantity;
         $amount = number_format($refill->total_amount, 2);
+
+        \Illuminate\Support\Facades\Log::info('Eliminación de llenado rápido en mostrador', [
+            'refill_id' => $refill->id,
+            'quantity' => $qty,
+            'total_amount' => $refill->total_amount,
+            'deleted_by' => $user->id,
+        ]);
 
         $refill->delete();
 

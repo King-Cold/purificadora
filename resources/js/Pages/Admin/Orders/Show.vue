@@ -151,7 +151,7 @@ const getStageIconClass = (stageKey) => {
                 <template #actions>
                     <Link
                         :href="route('admin.orders.index')"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] transition duration-150 shadow-2xs"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] transition duration-150 shadow-sm"
                     >
                         <i class="fa-solid fa-arrow-left text-xs"></i>
                         <span>Volver</span>
@@ -161,7 +161,7 @@ const getStageIconClass = (stageKey) => {
                         type="button"
                         @click="reloadData"
                         :disabled="isReloading"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] transition duration-150 shadow-2xs cursor-pointer"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] transition duration-150 shadow-sm cursor-pointer"
                         title="Recalcular supervisión operativa"
                     >
                         <i class="fa-solid fa-arrows-rotate text-xs" :class="{ 'fa-spin text-[#0071BA]': isReloading }"></i>
@@ -173,7 +173,7 @@ const getStageIconClass = (stageKey) => {
                         v-if="order.can_cancel && (order.is_pending || order.is_confirmed) && !order.has_collected_fixed_custody"
                         type="button"
                         @click="openCancelModal"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#B91C3C] bg-[#FDECF3] hover:bg-[#FADCE8] border border-[#F6C8DB] transition duration-150 shadow-2xs cursor-pointer"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#B91C3C] bg-[#FDECF3] hover:bg-[#FADCE8] border border-[#F6C8DB] transition duration-150 shadow-sm cursor-pointer"
                     >
                         <i class="fa-solid fa-ban text-xs"></i>
                         <span>Cancelar Pedido</span>
@@ -188,9 +188,9 @@ const getStageIconClass = (stageKey) => {
                 <!-- ALERTA DE CUSTODIA BLOQUEANTE DE CANCELACIÓN -->
                 <div
                     v-if="order.has_collected_fixed_custody"
-                    class="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 shadow-xs flex items-start gap-3.5"
+                    class="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 shadow-sm flex items-start gap-3.5"
                 >
-                    <div class="h-10 w-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div class="h-10 w-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
                         <i class="fa-solid fa-shield-halved text-lg"></i>
                     </div>
                     <div class="flex-1 space-y-1">
@@ -207,9 +207,9 @@ const getStageIconClass = (stageKey) => {
                 <!-- 2. AVISO DE CANCELACIÓN (SI EL PEDIDO ESTÁ CANCELADO) -->
                 <div
                     v-if="order.is_cancelled"
-                    class="p-4 sm:p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 shadow-xs flex items-start gap-3.5"
+                    class="p-4 sm:p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 shadow-sm flex items-start gap-3.5"
                 >
-                    <div class="h-10 w-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div class="h-10 w-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                         <i class="fa-solid fa-ban text-lg"></i>
                     </div>
                     <div class="flex-1">
@@ -224,7 +224,7 @@ const getStageIconClass = (stageKey) => {
                 </div>
 
                 <!-- 3. SEGUIMIENTO OPERATIVO GRANULAR (DESGLOSE COMPLETO) -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-4">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
                             <i class="fa-solid fa-diagram-project text-blue-900"></i>
@@ -308,7 +308,7 @@ const getStageIconClass = (stageKey) => {
                     <div class="space-y-6">
 
                         <!-- TARJETA: INFORMACIÓN DEL CLIENTE -->
-                        <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/80 space-y-4">
+                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
                             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
                                     Cliente Solicitante
@@ -351,7 +351,7 @@ const getStageIconClass = (stageKey) => {
                         </div>
 
                         <!-- TARJETA: USUARIO QUE REGISTRÓ EL PEDIDO -->
-                        <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/80 space-y-3">
+                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
                             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 pb-3 border-b border-slate-100">
                                 Registro del Pedido
                             </h3>
@@ -383,7 +383,7 @@ const getStageIconClass = (stageKey) => {
                     <div class="lg:col-span-2 space-y-6">
 
                         <!-- TARJETA: BOTELLONES SOLICITADOS -->
-                        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-4">
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
                             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
                                     Botellones de 20 Litros Solicitados
@@ -425,7 +425,7 @@ const getStageIconClass = (stageKey) => {
                         </div>
 
                         <!-- TARJETA: CONTACTO Y DOMICILIO HISTÓRICO -->
-                        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-4">
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
                             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
                                     Domicilio y Contacto Histórico del Pedido
@@ -474,7 +474,7 @@ const getStageIconClass = (stageKey) => {
                 </div>
 
                 <!-- 5. PARADAS DE RUTA ASOCIADAS Y VISITAS -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-4">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 pb-3 border-b border-slate-100 flex items-center gap-2">
                         <i class="fa-solid fa-route text-blue-900"></i>
                         <span>Paradas de Ruta y Visitas de Reparto</span>
@@ -529,7 +529,7 @@ const getStageIconClass = (stageKey) => {
                 </div>
 
                 <!-- 6. MOVIMIENTOS AUDITABLES DE CUSTODIA (BOTTLE CUSTODY MOVEMENTS) -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-4">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
                             <i class="fa-solid fa-boxes-stacked text-blue-900"></i>
@@ -588,7 +588,7 @@ const getStageIconClass = (stageKey) => {
                 </div>
 
                 <!-- 7. CARGOS Y PAGOS DEL PEDIDO (CON PRECIOS HISTÓRICOS Y AUDITORÍA) -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-4">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
                             <i class="fa-solid fa-receipt text-blue-900"></i>
@@ -672,7 +672,7 @@ const getStageIconClass = (stageKey) => {
                 </div>
 
                 <!-- 8. TARJETA: HISTORIAL CRONOLÓGICO DE ESTADOS -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-4">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 pb-3 border-b border-slate-100">
                         Historial de Estados y Responsables
                     </h3>
@@ -732,7 +732,7 @@ const getStageIconClass = (stageKey) => {
         >
             <div
                 v-if="showCancelModal"
-                class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4"
                 @click.self="closeCancelModal"
             >
                 <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5 animate-scale-in">
@@ -787,7 +787,7 @@ const getStageIconClass = (stageKey) => {
                             type="button"
                             @click="submitCancellation"
                             :disabled="cancelForm.processing || !cancelForm.reason || cancelForm.reason.trim().length < 3"
-                            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 transition shadow-xs cursor-pointer"
+                            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 transition shadow-sm cursor-pointer"
                         >
                             <i v-if="cancelForm.processing" class="fa-solid fa-spinner fa-spin"></i>
                             <i v-else class="fa-solid fa-ban"></i>

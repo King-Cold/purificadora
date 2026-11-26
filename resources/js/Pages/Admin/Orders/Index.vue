@@ -67,6 +67,14 @@ const getStatusBadgeClass = (statusKey) => {
             return 'bg-amber-50 text-amber-900 border-amber-200/80';
         case 'confirmed':
             return 'bg-blue-50 text-blue-900 border-blue-200/80';
+        case 'in_route':
+            return 'bg-sky-50 text-sky-900 border-sky-200/80';
+        case 'in_process':
+            return 'bg-violet-50 text-violet-900 border-violet-200/80';
+        case 'delivered':
+            return 'bg-emerald-50 text-emerald-800 border-emerald-200/80';
+        case 'incident':
+            return 'bg-amber-100 text-amber-900 border-amber-300';
         case 'cancelled':
             return 'bg-rose-50 text-rose-800 border-rose-200/80';
         default:
@@ -80,6 +88,14 @@ const getStatusIconClass = (statusKey) => {
             return 'fa-regular fa-clock text-amber-600';
         case 'confirmed':
             return 'fa-solid fa-circle-check text-blue-700';
+        case 'in_route':
+            return 'fa-solid fa-truck text-sky-600';
+        case 'in_process':
+            return 'fa-solid fa-arrows-rotate text-violet-600';
+        case 'delivered':
+            return 'fa-solid fa-check-double text-emerald-600';
+        case 'incident':
+            return 'fa-solid fa-triangle-exclamation text-amber-600';
         case 'cancelled':
             return 'fa-solid fa-ban text-rose-600';
         default:
@@ -109,7 +125,7 @@ const getStatusIconClass = (statusKey) => {
             <div class="mx-auto max-w-7xl 2xl:max-w-screen-2xl px-4 sm:px-6 lg:px-8 space-y-6">
 
                 <!-- 1. BARRA DE BÚSQUEDA Y FILTROS -->
-                <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/80 space-y-4">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
 
                         <!-- Buscador -->
@@ -142,9 +158,13 @@ const getStatusIconClass = (statusKey) => {
                                 class="w-full py-2 px-3 rounded-xl border-slate-300 text-xs sm:text-sm focus:border-blue-900 focus:ring-blue-900 font-medium text-slate-700"
                             >
                                 <option value="all">Todos los estados</option>
-                                <option value="pending">Pendientes</option>
                                 <option value="confirmed">Confirmados</option>
+                                <option value="in_process">En proceso</option>
+                                <option value="in_route">En ruta</option>
+                                <option value="delivered">Entregados</option>
+                                <option value="incident">Con incidencia</option>
                                 <option value="cancelled">Cancelados</option>
+                                <option value="pending">Pendientes</option>
                             </select>
                         </div>
 
@@ -200,7 +220,7 @@ const getStatusIconClass = (statusKey) => {
                 </div>
 
                 <!-- 2. TABLA GLOBAL DE PEDIDOS -->
-                <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
 
                     <!-- VISTA ESCRITORIO -->
                     <div class="hidden lg:block overflow-x-auto">
@@ -298,7 +318,7 @@ const getStatusIconClass = (statusKey) => {
                                     <td class="py-4 px-5 text-right whitespace-nowrap">
                                         <Link
                                             :href="route('admin.orders.show', order.id)"
-                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200/70 transition shadow-2xs"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200/70 transition shadow-sm"
                                         >
                                             <i class="fa-regular fa-eye text-xs"></i>
                                             <span>Ver Detalle</span>
@@ -422,7 +442,7 @@ const getStatusIconClass = (statusKey) => {
                                     :class="[
                                         'px-3 py-1.5 rounded-lg font-medium border transition',
                                         link.active
-                                            ? 'bg-blue-900 text-white border-blue-900 shadow-2xs'
+                                            ? 'bg-blue-900 text-white border-blue-900 shadow-sm'
                                             : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                                     ]"
                                     v-html="link.label"

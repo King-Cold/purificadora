@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Repartidor;
 
+use App\Exceptions\OrderBusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\DeliveryRoute;
+use App\Models\OrderCharge;
 use App\Models\RouteStop;
 use App\Services\DebtAndCreditService;
 use App\Services\DeliveryRouteService;
@@ -40,13 +42,30 @@ class DeliveryOperationController extends Controller
                     ->orWhereRaw('LOWER(nickname) LIKE ?', ["%{$termLower}%"])
                     ->orWhereRaw('LOWER(phone) LIKE ?', ["%{$termLower}%"]);
             })
-            ->with('address')
+            ->with([
+                'address',
+                'charges' => fn ($q) => $q->whereIn('status', [
+                    OrderCharge::STATUS_PENDING,
+                    OrderCharge::STATUS_PARTIALLY_PAID,
+                ]),
+            ])
             ->limit(10)
             ->get()
             ->map(function (Customer $customer) use ($orderService, $promoService) {
-                $trafficLight = $this->debtService->getTrafficLight($customer);
+                $debtSummary = $this->debtService->summarizeCustomerDebt($customer);
                 $activeOrder = $orderService->getActiveOrderForCustomer($customer);
+                if ($activeOrder) {
+                    $activeOrder->load(['items', 'stops.deliveryRoute']);
+                }
                 $weeklyPromo = $promoService->getWeeklyProgress($customer);
+
+                $stopId = null;
+                if ($activeOrder) {
+                    $inProgressStop = $activeOrder->stops->first(
+                        fn ($s) => $s->deliveryRoute?->status === DeliveryRoute::STATUS_IN_PROGRESS
+                    );
+                    $stopId = $inProgressStop?->id ?: $activeOrder->stops->first()?->id;
+                }
 
                 return [
                     'id' => $customer->id,
@@ -66,21 +85,20 @@ class DeliveryOperationController extends Controller
                         'zone_label' => $customer->address->zone_label,
                         'reference' => $customer->address->reference,
                     ] : null,
-                    'traffic_light' => $trafficLight,
+                    'traffic_light' => $debtSummary['traffic_light'],
                     'active_order' => $activeOrder ? [
                         'id' => $activeOrder->id,
                         'folio' => $activeOrder->folio,
                         'status' => $activeOrder->status,
                         'status_label' => $activeOrder->status_label,
-                        'stop_id' => $activeOrder->stops()->whereHas('deliveryRoute', fn ($r) => $r->where('status', \App\Models\DeliveryRoute::STATUS_IN_PROGRESS))->first()?->id
-                            ?: $activeOrder->stops()->first()?->id,
+                        'stop_id' => $stopId,
                         'is_fixed' => $activeOrder->items->contains('type', \App\Models\OrderItem::TYPE_FIXED),
                         'is_exchange' => $activeOrder->items->contains('type', \App\Models\OrderItem::TYPE_EXCHANGE),
                     ] : null,
                     'weekly_promo' => $weeklyPromo,
                     'pending_debt' => [
-                        'bottles' => $this->debtService->getPendingDebtBottles($customer),
-                        'amount' => $this->debtService->getPendingDebtAmount($customer),
+                        'bottles' => $debtSummary['pending_bottles'],
+                        'amount' => $debtSummary['pending_amount'],
                     ],
                 ];
             });
@@ -141,13 +159,22 @@ class DeliveryOperationController extends Controller
 
         $customer = Customer::findOrFail($validated['customer_id']);
         $route = !empty($validated['delivery_route_id']) ? DeliveryRoute::find($validated['delivery_route_id']) : null;
+        $user = $request->user();
 
-        $order = $this->deliveryRouteService->registerDirectRouteOrder($request->user(), $customer, $validated, $route);
+        try {
+            $driver = $this->deliveryRouteService->resolveActiveDriver($user->hasRole('Repartidor') ? $user : null);
+            $order = $this->deliveryRouteService->registerDirectRouteOrder($driver, $customer, $validated, $route);
 
-        return response()->json([
-            'message' => 'Servicio en ruta registrado exitosamente.',
-            'order' => $order,
-        ], 201);
+            return response()->json([
+                'message' => 'Servicio en ruta registrado exitosamente.',
+                'order' => $order,
+            ], 201);
+        } catch (OrderBusinessRuleException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'error_key' => $e->getErrorKey(),
+            ], $e->getStatusCode());
+        }
     }
 
     /**
@@ -155,6 +182,16 @@ class DeliveryOperationController extends Controller
      */
     public function completeStop(Request $request, RouteStop $stop): JsonResponse
     {
+        $user = $request->user();
+        $stop->loadMissing('deliveryRoute.driver');
+        $route = $stop->deliveryRoute;
+        if ($route && $route->driver_user_id !== $user->id && !$user->hasRole(['Administrador', 'Super Admin'])) {
+            return response()->json(['message' => 'No tienes autorización para operar sobre esta parada.'], 403);
+        }
+        if ($route && $route->status !== DeliveryRoute::STATUS_IN_PROGRESS) {
+            return response()->json(['message' => 'Solo se pueden completar paradas cuando la ruta está en curso.'], 422);
+        }
+
         $validated = $request->validate([
             'exchange_delivered' => ['nullable', 'integer', 'min:0'],
             'exchange_empty_received' => ['nullable', 'integer', 'min:0'],
@@ -165,9 +202,17 @@ class DeliveryOperationController extends Controller
             'cancellation_reason' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $this->deliveryRouteService->recordStopCompleted($stop, $validated, $request->user());
+        try {
+            $driver = $this->deliveryRouteService->resolveActiveDriver($user->hasRole('Repartidor') ? $user : ($route?->driver ?? null));
+            $this->deliveryRouteService->recordStopCompleted($stop, $validated, $driver);
 
-        return response()->json(['message' => 'Parada completada exitosamente.']);
+            return response()->json(['message' => 'Parada completada exitosamente.']);
+        } catch (OrderBusinessRuleException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'error_key' => $e->getErrorKey(),
+            ], $e->getStatusCode());
+        }
     }
 }
 

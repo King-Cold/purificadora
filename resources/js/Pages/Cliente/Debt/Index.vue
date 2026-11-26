@@ -52,7 +52,7 @@ const pluralize = (count, singular, plural) => {
     <Head title="Estado de cuenta - Puritronic" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F5F4F8] min-h-full py-4 sm:py-7 pb-28 lg:pb-12">
+        <div class="bg-[#F5F4F8] min-h-full py-4 sm:py-7 pb-6 lg:pb-12">
             <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
 
                 <!-- ========================================================= -->

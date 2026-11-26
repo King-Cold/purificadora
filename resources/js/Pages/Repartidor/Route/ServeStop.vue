@@ -864,7 +864,7 @@ useAutoRefreshOnFocus(['order', 'truck', 'pending_debt'], {
                                     type="button"
                                     @click="unitsPaidCash = unitsToCharge"
                                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer"
-                                    :class="unitsPaidCash === unitsToCharge ? 'bg-[#1E1545] text-white shadow-2xs' : 'text-[#747181] hover:text-[#1E1545]'"
+                                    :class="unitsPaidCash === unitsToCharge ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
                                 >
                                     Contado
                                 </button>
@@ -873,7 +873,7 @@ useAutoRefreshOnFocus(['order', 'truck', 'pending_debt'], {
                                     type="button"
                                     @click="unitsPaidCash = 0"
                                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer"
-                                    :class="unitsPaidCash === 0 ? 'bg-[#1E1545] text-white shadow-2xs' : 'text-[#747181] hover:text-[#1E1545]'"
+                                    :class="unitsPaidCash === 0 ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
                                 >
                                     Fiado
                                 </button>

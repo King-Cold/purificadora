@@ -129,7 +129,7 @@ class ExchangeInventoryController extends Controller
             $result = $this->plantInventoryService->reconcilePhysicalCount(
                 $request->user(),
                 (int) $validated['empty_count'],
-                (int) ($validated['washing_count'] ?? 0),
+                isset($validated['washing_count']) ? (int) $validated['washing_count'] : null,
                 (int) $validated['full_count'],
                 $validated['reason'],
                 $validated['notes'] ?? null,

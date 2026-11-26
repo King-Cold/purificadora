@@ -64,6 +64,7 @@ const missingDataNotice = computed(() => {
 });
 
 const confirmDelete = () => {
+    if (isDeleting.value) return;
     isDeleting.value = true;
     router.delete(route('cliente.addresses.destroy'), {
         preserveScroll: true,
@@ -79,7 +80,7 @@ const confirmDelete = () => {
     <Head title="Mi domicilio de entrega" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F5F4F8] py-4 sm:py-7 pb-24 lg:pb-8">
+        <div class="bg-[#F5F4F8] py-4 sm:py-7 pb-6 lg:pb-8">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
                 <!-- ========================================== -->
                 <!-- 1. ENCABEZADO HERO PURITRONIC              -->

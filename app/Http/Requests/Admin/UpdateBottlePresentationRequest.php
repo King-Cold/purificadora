@@ -47,7 +47,7 @@ class UpdateBottlePresentationRequest extends FormRequest
             'store_price' => ['nullable', 'numeric', 'gt:0', 'max:999999.99', 'regex:/^\d+(\.\d{1,2})?$/'],
             'new_bottle_price' => ['nullable', 'numeric', 'gt:0', 'max:999999.99', 'regex:/^\d+(\.\d{1,2})?$/'],
             'image_path' => ['nullable', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:4096'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
             'is_available_for_delivery' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
         ];

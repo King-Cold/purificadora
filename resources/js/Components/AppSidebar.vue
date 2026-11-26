@@ -23,6 +23,7 @@ const isCliente = computed(() => userRoles.value.includes('Cliente'));
 const isRepartidor = computed(() => userRoles.value.includes('Repartidor'));
 const isPlanta = computed(() => userRoles.value.includes('Operador Planta'));
 const pendingFixedCount = computed(() => page.props.plant?.pending_fixed_count || 0);
+const pendingTransfersCount = computed(() => page.props.repartidor?.pending_transfers_count || 0);
 
 const isRouteActive = (pattern) => {
     try {
@@ -189,6 +190,8 @@ const navGroups = computed(() => {
                         label: 'Mi carga',
                         href: getRouteUrl('repartidor.truck-load.index'),
                         icon: 'fa-solid fa-boxes-stacked',
+                        badge: pendingTransfersCount.value > 0 ? pendingTransfersCount.value : null,
+                        badgeTitle: 'Transferencias pendientes de aceptar',
                         active: isRouteActive('repartidor.truck-load.*'),
                     },
                     {

@@ -77,6 +77,7 @@ const submittingItem = ref({});
 const batchProcessing = ref(false);
 
 const handleReceiveAndFillSingle = (item) => {
+    if (submittingItem.value[item.order_item_id]) return;
     submittingItem.value[item.order_item_id] = 'both';
     router.post(
         route('planta.fijos.receive-and-fill'),
@@ -91,6 +92,7 @@ const handleReceiveAndFillSingle = (item) => {
 };
 
 const handleReceiveOnlySingle = (item) => {
+    if (submittingItem.value[item.order_item_id]) return;
     submittingItem.value[item.order_item_id] = 'receive';
     router.post(
         route('planta.reception.confirm-fixed'),
@@ -216,6 +218,7 @@ const submitReceptionIncident = () => {
    PESTAÑA 2: POR LLENAR (1 toque directo + modal opcional solo si es parcial)
    ========================================================================= */
 const handleFillSingleDirect = (item) => {
+    if (submittingItem.value[item.order_item_id]) return;
     submittingItem.value[item.order_item_id] = 'fill';
     router.post(
         route('planta.fijos.mark-filled'),
@@ -448,7 +451,7 @@ useAutoRefreshOnFocus(
             <div v-if="currentTab === 'por-recibir'" class="space-y-3">
                 <div
                     v-if="fixedPending.length > 0"
-                    class="flex flex-wrap items-center justify-between gap-2.5 bg-white px-4 py-3 rounded-2xl border border-[#E9E7F0] shadow-2xs"
+                    class="flex flex-wrap items-center justify-between gap-2.5 bg-white px-4 py-3 rounded-2xl border border-[#E9E7F0] shadow-sm"
                 >
                     <span class="text-xs font-semibold text-[#747181] tabular-nums">
                         {{ fixedPending.length }} {{ fixedPending.length === 1 ? 'pedido' : 'pedidos' }} · {{ totalPendingBottles }} envases por recibir
@@ -538,7 +541,7 @@ useAutoRefreshOnFocus(
                                     @click="handleReceiveAndFillSingle(item)"
                                     :disabled="Boolean(submittingItem[item.order_item_id])"
                                     type="button"
-                                    class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer disabled:opacity-50 shadow-2xs"
+                                    class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer disabled:opacity-50 shadow-sm"
                                     title="Recibir y marcar llenados en un paso"
                                 >
                                     <Sparkles class="w-3.5 h-3.5" />
@@ -565,7 +568,7 @@ useAutoRefreshOnFocus(
             <div v-if="currentTab === 'por-llenar'" class="space-y-3">
                 <div
                     v-if="fixedToFill.length > 0"
-                    class="flex items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-[#E9E7F0] shadow-2xs"
+                    class="flex items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-[#E9E7F0] shadow-sm"
                 >
                     <span class="text-xs font-semibold text-[#747181] tabular-nums">
                         {{ fixedToFill.length }} {{ fixedToFill.length === 1 ? 'pedido' : 'pedidos' }} · {{ totalFillBottles }} envases en planta
@@ -638,7 +641,7 @@ useAutoRefreshOnFocus(
                                     @click="handleFillSingleDirect(item)"
                                     :disabled="Boolean(submittingItem[item.order_item_id])"
                                     type="button"
-                                    class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer disabled:opacity-50 shadow-2xs"
+                                    class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer disabled:opacity-50 shadow-sm"
                                 >
                                     <Check class="w-3.5 h-3.5" />
                                     <span>{{ submittingItem[item.order_item_id] === 'fill' ? 'Guardando...' : `Llenar (${item.pending_quantity})` }}</span>
@@ -662,7 +665,7 @@ useAutoRefreshOnFocus(
         <!-- MODAL: INCIDENCIA EN RECEPCIÓN -->
         <div
             v-if="showReceptionIncidentModal && itemForReceptionIncident"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">
@@ -758,7 +761,7 @@ useAutoRefreshOnFocus(
         <!-- MODAL: LLENADO PARCIAL (SOLO EXCEPCIÓN) -->
         <div
             v-if="showFillModal && itemToFill"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">
@@ -819,7 +822,7 @@ useAutoRefreshOnFocus(
         <!-- MODAL: INCIDENCIA EN LLENADO -->
         <div
             v-if="showFillIncidentModal && itemForFillIncident"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-xs p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">
@@ -894,7 +897,7 @@ useAutoRefreshOnFocus(
         <div
             v-if="actionSheetState.open && actionSheetState.item"
             @click.self="closeRowSheet"
-            class="fixed inset-0 z-50 flex items-end justify-center bg-[#1E1545]/50 backdrop-blur-xs sm:hidden"
+            class="fixed inset-0 z-50 flex items-end justify-center bg-[#1E1545]/50 backdrop-blur-[2px] sm:hidden"
         >
             <div class="bg-white rounded-t-3xl w-full p-5 space-y-3 shadow-2xl border-t border-[#E9E7F0] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                 <div class="w-10 h-1 rounded-full bg-[#D8D4E3] mx-auto"></div>

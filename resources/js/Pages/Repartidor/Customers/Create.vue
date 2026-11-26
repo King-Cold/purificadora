@@ -137,7 +137,7 @@ const registerAnother = () => {
                     <div class="space-y-2.5 pt-1">
                         <Link
                             :href="route('repartidor.direct-service.create', { customer_id: newlyCreated.id })"
-                            class="w-full h-12 px-4 rounded-xl font-bold text-sm bg-[#26845B] hover:bg-[#1E6B49] text-white transition inline-flex items-center justify-center gap-2 shadow-2xs"
+                            class="w-full h-12 px-4 rounded-xl font-bold text-sm bg-[#26845B] hover:bg-[#1E6B49] text-white transition inline-flex items-center justify-center gap-2 shadow-sm"
                         >
                             <Droplets class="w-4 h-4" />
                             <span>Registrar servicio ahora</span>
@@ -212,7 +212,7 @@ const registerAnother = () => {
                                 @click="form.delivery_zone = zone.id"
                                 class="h-11 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 cursor-pointer"
                                 :class="form.delivery_zone === zone.id
-                                    ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-2xs'
+                                    ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-sm'
                                     : 'bg-[#F8F7FC] text-[#292638] border-[#E9E7F0] hover:bg-[#EEEAF7]'"
                             >
                                 <MapPin class="w-3.5 h-3.5" :class="form.delivery_zone === zone.id ? 'text-[#7DD3FC]' : 'text-[#A6A3B2]'" />
@@ -232,7 +232,7 @@ const registerAnother = () => {
                         <button
                             type="submit"
                             :disabled="form.processing || !form.nickname.trim()"
-                            class="flex-1 h-12 px-5 rounded-xl font-bold text-sm bg-[#1E1545] hover:bg-[#2B1F60] text-white disabled:opacity-50 transition shadow-2xs inline-flex items-center justify-center gap-2 cursor-pointer"
+                            class="flex-1 h-12 px-5 rounded-xl font-bold text-sm bg-[#1E1545] hover:bg-[#2B1F60] text-white disabled:opacity-50 transition shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                         >
                             <Check class="w-4 h-4" />
                             <span>{{ form.processing ? 'Guardando...' : 'Guardar cliente' }}</span>

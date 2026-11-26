@@ -53,6 +53,8 @@ class HandleInertiaRequests extends Middleware
                     ? \App\Models\OrderItem::where('type', \App\Models\OrderItem::TYPE_FIXED)
                         ->where('collected_quantity', '>', 0)
                         ->whereColumn('collected_quantity', '>', 'received_at_plant_quantity')
+                        ->get()
+                        ->filter(fn (\App\Models\OrderItem $item) => $item->getPendingToReceiveQuantity() > 0)
                         ->count()
                     : 0,
             ],

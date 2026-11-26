@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { Head, Link } from '@inertiajs/vue3';
 import {
     Activity,
@@ -37,6 +38,8 @@ const formatCurrency = (val) =>
     }).format(Number(val || 0));
 
 const formatNumber = (val) => new Intl.NumberFormat('es-MX').format(Number(val || 0));
+
+useAutoRefreshOnFocus(['meta', 'quickRefill', 'fixedPipeline', 'exchange', 'alerts', 'recentMovements']);
 
 const timeGreeting = computed(() => {
     const hour = new Date().getHours();
@@ -76,7 +79,7 @@ const exchangeCoveragePct = computed(() => {
     return Math.min(100, Math.round((active / target) * 100));
 });
 
-const quickActions = [
+const quickActions = computed(() => [
     {
         label: 'Llenado rápido',
         sub: `Mostrador · ${formatCurrency(props.quickRefill.unit_price)} c/u`,
@@ -117,7 +120,7 @@ const quickActions = [
         iconBg: 'bg-[#0284C7] text-white',
         hoverBorder: 'hover:border-[#0284C7]/45',
     },
-];
+]);
 </script>
 
 <template>
@@ -178,7 +181,7 @@ const quickActions = [
                                     {{ timeGreeting }} · Operación Planta
                                 </p>
                                 <h1 class="text-2xl sm:text-[30px] font-bold tracking-tight text-white leading-tight mt-0.5">
-                                    {{ $page.props.auth.user.name }}
+                                    {{ $page.props.auth?.user?.name }}
                                 </h1>
                             </div>
                         </div>

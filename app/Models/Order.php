@@ -239,7 +239,7 @@ class Order extends Model
         return $this->items()
             ->where('type', OrderItem::TYPE_FIXED)
             ->where('collected_quantity', '>', 0)
-            ->whereRaw('(returned_empty_quantity + delivered_quantity) < collected_quantity')
+            ->whereRaw('(returned_empty_quantity + delivered_quantity + damaged_quantity) < collected_quantity')
             ->exists();
     }
 

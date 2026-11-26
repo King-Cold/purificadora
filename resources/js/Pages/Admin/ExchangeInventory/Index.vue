@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { Head, useForm, usePage, router } from '@inertiajs/vue3';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
@@ -37,6 +38,8 @@ const props = defineProps({
     },
     initialTab: { type: String, default: null },
 });
+
+useAutoRefreshOnFocus(['summary', 'breakdown', 'pendingIncidents', 'resolvedIncidents', 'pendingFixedIncidents', 'resolvedFixedIncidents', 'movements']);
 
 const page = usePage();
 const movementRows = computed(() => props.movements?.data || []);
@@ -489,7 +492,7 @@ const getMovementMeta = (type) => {
                     <button
                         type="button"
                         @click="openInconvenienceModal"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FEF6E7] text-[#9A630C] border border-[#E7E4ED] hover:border-[#D99A27]/40 font-semibold text-xs sm:text-sm transition-colors cursor-pointer shadow-2xs"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FEF6E7] text-[#9A630C] border border-[#E7E4ED] hover:border-[#D99A27]/40 font-semibold text-xs sm:text-sm transition-colors cursor-pointer shadow-sm"
                     >
                         <AlertTriangle class="w-4 h-4 text-[#D99A27]" />
                         <span>Reportar</span>
@@ -498,7 +501,7 @@ const getMovementMeta = (type) => {
                     <button
                         type="button"
                         @click="openRecountModal"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] font-semibold text-xs sm:text-sm transition-colors cursor-pointer shadow-2xs"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] font-semibold text-xs sm:text-sm transition-colors cursor-pointer shadow-sm"
                     >
                         <Pencil class="w-4 h-4 text-[#0071BA]" />
                         <span>Ajustar / Reiniciar</span>
@@ -507,7 +510,7 @@ const getMovementMeta = (type) => {
                     <button
                         type="button"
                         @click="openNewBottlesModal"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-semibold text-xs sm:text-sm shadow-2xs transition-colors cursor-pointer"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer"
                     >
                         <Plus class="w-4 h-4" />
                         <span>Sumar nuevos</span>
@@ -1153,7 +1156,7 @@ const getMovementMeta = (type) => {
         </div>
 
         <!-- MODAL 1: EDITAR META -->
-        <div v-if="showTargetModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs">
+        <div v-if="showTargetModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>
@@ -1190,7 +1193,7 @@ const getMovementMeta = (type) => {
         </div>
 
         <!-- MODAL 2: SUMAR BOTELLONES NUEVOS -->
-        <div v-if="showNewBottlesModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs">
+        <div v-if="showNewBottlesModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>
@@ -1274,7 +1277,7 @@ const getMovementMeta = (type) => {
         </div>
 
         <!-- MODAL 3: AJUSTAR / REINICIAR CONTEO COMPLETO (PLANTA Y CAMIÓN) -->
-        <div v-if="showRecountModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs">
+        <div v-if="showRecountModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>
@@ -1370,7 +1373,7 @@ const getMovementMeta = (type) => {
         </div>
 
         <!-- MODAL 4: REPORTAR INCONVENIENTE -->
-        <div v-if="showInconvenienceModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs">
+        <div v-if="showInconvenienceModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>
@@ -1445,7 +1448,7 @@ const getMovementMeta = (type) => {
         </div>
 
         <!-- MODAL 5: RESOLVER INCIDENCIA -->
-        <div v-if="showResolveIncidentModal && selectedIncident" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs">
+        <div v-if="showResolveIncidentModal && selectedIncident" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <h3 class="text-base font-bold text-[#1E1545]">
@@ -1488,7 +1491,7 @@ const getMovementMeta = (type) => {
         </div>
 
         <!-- MODAL 6: RESOLVER SIN LOCALIZAR -->
-        <div v-if="showResolveUnlocatedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-xs">
+        <div v-if="showResolveUnlocatedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <h3 class="text-base font-bold text-[#1E1545]">Resolver sin localizar ({{ summary.unlocated_in_review }} u.)</h3>
@@ -1543,7 +1546,7 @@ const getMovementMeta = (type) => {
         <!-- LIGHTBOX: EVIDENCIA FOTOGRÁFICA -->
         <div
             v-if="previewPhotoUrl"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/70 backdrop-blur-xs"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/70 backdrop-blur-[2px]"
             @click.self="previewPhotoUrl = null"
         >
             <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-xl border border-[#E9E7F0] space-y-3">

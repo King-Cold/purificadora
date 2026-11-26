@@ -33,6 +33,7 @@ const props = defineProps({
     },
     activeRoute: { type: Object, default: null },
     availableRoutes: { type: Array, default: () => [] },
+    pendingByZone: { type: Array, default: () => [] },
     counters: {
         type: Object,
         default: () => ({
@@ -66,6 +67,7 @@ const formatNumber = (val) => new Intl.NumberFormat('es-MX').format(Number(val |
 useAutoRefreshOnFocus([
     'activeRoute',
     'availableRoutes',
+    'pendingByZone',
     'counters',
     'todaySummary',
     'truckInventory',
@@ -129,7 +131,7 @@ const routeStatusBadge = computed(() => {
     };
 });
 
-const quickActions = [
+const quickActions = computed(() => [
     {
         label: 'Ir a Reparto',
         sub: `${totalOperationalPending.value} tareas operativas activas`,
@@ -170,7 +172,7 @@ const quickActions = [
         iconBg: 'bg-[#0284C7] text-white',
         hoverBorder: 'hover:border-[#0284C7]/45',
     },
-];
+]);
 </script>
 
 <template>
@@ -435,69 +437,66 @@ const quickActions = [
                             </div>
                         </section>
 
-                        <!-- Resumen de Ruta Activa y Zonas -->
+                        <!-- Resumen operativo vivo en Reparto y Zonas -->
                         <section class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6">
                             <div class="flex items-center justify-between gap-3 mb-4">
                                 <div class="flex items-center gap-2">
                                     <RouteIcon class="w-4 h-4 text-[#0071BA]" />
                                     <h2 class="text-base font-bold text-[#1E1545]">
-                                        {{ activeRoute ? `Ruta ${activeRoute.folio}` : 'Ruta del día' }}
+                                        Pedidos por atender y zonas
                                     </h2>
                                 </div>
                                 <Link
                                     :href="route('repartidor.reparto')"
                                     class="text-xs font-bold text-[#0071BA] hover:text-[#1E1545] transition-colors"
                                 >
-                                    Ver en Reparto
+                                    Abrir Reparto
                                 </Link>
                             </div>
 
-                            <div v-if="!activeRoute" class="py-7 text-center space-y-2">
-                                <p class="text-sm font-semibold text-[#1E1545]">No hay una ruta formal asignada en este momento</p>
+                            <div v-if="totalOperationalPending === 0" class="py-7 text-center space-y-2">
+                                <p class="text-sm font-semibold text-[#1E1545]">No hay pedidos pendientes en este momento</p>
                                 <p class="text-xs text-[#747181]">
-                                    Puedes atender pedidos confirmados y pedidos al paso directamente desde Reparto.
+                                    Conforme lleguen pedidos aparecerán aquí y en Reparto para atenderlos en el orden que elijas.
                                 </p>
                             </div>
 
                             <div v-else class="space-y-4">
                                 <div class="grid grid-cols-3 gap-3 text-center">
-                                    <div class="rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] p-3">
-                                        <p class="text-[11px] font-semibold text-[#747181]">Paradas totales</p>
-                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums mt-0.5">{{ activeRoute.total_stops }}</p>
-                                    </div>
-                                    <div class="rounded-xl bg-[#FEF3C7]/45 border border-[#D99A27]/25 p-3">
-                                        <p class="text-[11px] font-semibold text-[#B45309]">Pendientes</p>
-                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums mt-0.5">{{ activeRoute.pending_stops_count }}</p>
-                                    </div>
-                                    <div class="rounded-xl bg-[#E6F7EE]/65 border border-[#26845B]/25 p-3">
-                                        <p class="text-[11px] font-semibold text-[#26845B]">Completadas</p>
-                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums mt-0.5">{{ activeRoute.completed_stops_count }}</p>
-                                    </div>
+                                    <Link
+                                        :href="route('repartidor.reparto', { tab: 'por_recoger' })"
+                                        class="rounded-xl bg-[#F8F7FC] hover:bg-[#EEEAF7] border border-[#E9E7F0] p-3 transition-colors"
+                                    >
+                                        <p class="text-[11px] font-semibold text-[#747181]">Por recoger</p>
+                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums mt-0.5">{{ counters.por_recoger }}</p>
+                                    </Link>
+                                    <Link
+                                        :href="route('repartidor.reparto', { tab: 'por_recoger_planta' })"
+                                        class="rounded-xl bg-[#FEF3C7]/45 hover:bg-[#FEF3C7]/75 border border-[#D99A27]/25 p-3 transition-colors"
+                                    >
+                                        <p class="text-[11px] font-semibold text-[#B45309]">Por subir</p>
+                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums mt-0.5">{{ counters.por_subir }}</p>
+                                    </Link>
+                                    <Link
+                                        :href="route('repartidor.reparto', { tab: 'por_entregar' })"
+                                        class="rounded-xl bg-[#E6F7EE]/65 hover:bg-[#E6F7EE] border border-[#26845B]/25 p-3 transition-colors"
+                                    >
+                                        <p class="text-[11px] font-semibold text-[#26845B]">Por entregar</p>
+                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums mt-0.5">{{ counters.por_entregar }}</p>
+                                    </Link>
                                 </div>
 
-                                <div v-if="activeRoute.total_stops > 0">
-                                    <div class="flex items-center justify-between text-xs mb-1.5">
-                                        <span class="font-semibold text-[#747181]">Avance de paradas</span>
-                                        <span class="font-bold text-[#1E1545] tabular-nums">{{ routeProgressPct }}%</span>
-                                    </div>
-                                    <div class="h-2 rounded-full bg-[#F4F3F8] overflow-hidden">
-                                        <div
-                                            class="h-full rounded-full bg-gradient-to-r from-[#0071BA] to-[#26845B] transition-all"
-                                            :style="{ width: `${routeProgressPct}%` }"
-                                        ></div>
-                                    </div>
-                                </div>
-
-                                <div v-if="(activeRoute.zones || []).length > 0" class="flex flex-wrap gap-2 pt-1">
-                                    <span
-                                        v-for="zone in activeRoute.zones"
-                                        :key="zone.zone_key"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F4F3F8] text-xs font-semibold text-[#1E1545]"
+                                <div v-if="(pendingByZone || []).length > 0" class="flex flex-wrap gap-2 pt-1">
+                                    <Link
+                                        v-for="zone in pendingByZone"
+                                        :key="zone.key"
+                                        :href="route('repartidor.reparto', { zone: zone.key })"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F4F3F8] hover:bg-[#EEEAF7] border border-[#E9E7F0] text-xs font-semibold text-[#1E1545] transition-colors"
                                     >
                                         <MapPin class="w-3.5 h-3.5 text-[#0071BA]" />
-                                        <span>{{ zone.zone_label }}</span>
+                                        <span>{{ zone.label }}</span>
                                         <span class="text-[#747181] tabular-nums">({{ zone.pending }} pend.)</span>
-                                    </span>
+                                    </Link>
                                 </div>
                             </div>
                         </section>
@@ -542,7 +541,7 @@ const quickActions = [
                                         Revisa las cargas enviadas desde Planta para reflejarlas en tu camión.
                                     </p>
                                     <Link
-                                        :href="route('repartidor.reparto', { tab: 'por_recoger_planta' })"
+                                        :href="route('repartidor.truck-load.index')"
                                         class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E1545] underline"
                                     >
                                         <span>Revisar ahora</span>

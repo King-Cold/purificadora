@@ -27,16 +27,25 @@ class OrderCustodyService
 
         DB::transaction(function () use ($order, $quantity, $driver, $notes) {
             $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
+            if ($lockedOrder->isCancelled() || $lockedOrder->isDelivered()) {
+                throw new OrderBusinessRuleException('No se pueden recolectar botellones de un pedido cerrado o cancelado.', 'order', 422);
+            }
+
             $fixedItem = $lockedOrder->items()->where('type', OrderItem::TYPE_FIXED)->lockForUpdate()->first();
 
             if (!$fixedItem) {
                 throw new OrderBusinessRuleException('El pedido no incluye botellones fijos para recolección.', 'type', 422);
             }
 
-            $pendingToCollect = $fixedItem->quantity - $fixedItem->collected_quantity - $fixedItem->cancelled_quantity;
-            $customerMax = max($pendingToCollect, (int) ($lockedOrder->customer?->fixed_bottles_count ?? $pendingToCollect));
-            if ($quantity > $customerMax) {
-                throw new OrderBusinessRuleException("No se pueden recolectar {$quantity} fijos. Máximo permitido del cliente: {$customerMax}.", 'quantity', 422);
+            $pendingToCollect = max(0, (int) $fixedItem->quantity - (int) $fixedItem->collected_quantity - (int) $fixedItem->cancelled_quantity);
+            if ($pendingToCollect <= 0) {
+                throw new OrderBusinessRuleException('Este pedido no tiene botellones fijos pendientes por recolectar.', 'quantity', 422);
+            }
+
+            $customerMax = max($pendingToCollect, (int) ($lockedOrder->customer?->fixed_bottles_count ?? $pendingToCollect) - (int) $fixedItem->collected_quantity);
+            if ($quantity > $customerMax || $quantity > $pendingToCollect) {
+                $maxAllowed = min($pendingToCollect, max($pendingToCollect, $customerMax));
+                throw new OrderBusinessRuleException("No se pueden recolectar {$quantity} fijos. Pendientes por recolectar: {$maxAllowed}.", 'quantity', 422);
             }
 
             $newCollected = (int) $fixedItem->collected_quantity + $quantity;
@@ -151,7 +160,16 @@ class OrderCustodyService
 
         DB::transaction(function () use ($order, $quantity, $driver, $notes) {
             $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
+            if ($lockedOrder->isCancelled() || $lockedOrder->isDelivered()) {
+                throw new OrderBusinessRuleException('No se pueden cargar botellones de un pedido cerrado o cancelado.', 'load', 422);
+            }
+
             $fixedItem = $lockedOrder->items()->where('type', OrderItem::TYPE_FIXED)->lockForUpdate()->firstOrFail();
+            $readyToLoad = $fixedItem->getReadyToLoadQuantity();
+
+            if ($quantity > $readyToLoad) {
+                throw new OrderBusinessRuleException("No se pueden cargar {$quantity} fijos. Disponibles en Planta: {$readyToLoad}.", 'load', 422);
+            }
 
             $fixedItem->update([
                 'loaded_quantity' => $fixedItem->loaded_quantity + $quantity,
