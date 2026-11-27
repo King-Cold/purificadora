@@ -38,6 +38,11 @@ class NewPasswordController extends Controller
             'token' => 'required',
             'email' => 'required|email',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'email.required' => 'El correo electrónico es obligatorio.',
+            'email.email' => 'Ingresa un correo electrónico válido.',
+            'password.required' => 'Ingresa tu nueva contraseña.',
+            'password.confirmed' => 'Las contraseñas no coinciden.',
         ]);
 
         // Here we will attempt to reset the user's password. If it is successful we
@@ -59,11 +64,17 @@ class NewPasswordController extends Controller
         // the application's home authenticated view. If there is an error we can
         // redirect them back to where they came from with their error message.
         if ($status == Password::PASSWORD_RESET) {
-            return redirect()->route('login')->with('status', __($status));
+            return redirect()->route('login')->with('status', 'Tu contraseña ha sido restablecida correctamente. Ya puedes iniciar sesión.');
         }
 
+        $errorMessage = match ($status) {
+            Password::INVALID_TOKEN => 'El enlace de recuperación es inválido o ya expiró. Solicita uno nuevo.',
+            Password::INVALID_USER => 'No encontramos ninguna cuenta registrada con ese correo electrónico.',
+            default => trans($status),
+        };
+
         throw ValidationException::withMessages([
-            'email' => [trans($status)],
+            'email' => [$errorMessage],
         ]);
     }
 }

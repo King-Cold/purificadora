@@ -31,6 +31,9 @@ class PasswordResetLinkController extends Controller
     {
         $request->validate([
             'email' => 'required|email',
+        ], [
+            'email.required' => 'Ingresa tu correo electrónico.',
+            'email.email' => 'Ingresa un correo electrónico válido.',
         ]);
 
         // We will send the password reset link to this user. Once we have attempted
@@ -41,11 +44,17 @@ class PasswordResetLinkController extends Controller
         );
 
         if ($status == Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
+            return back()->with('status', 'Hemos enviado a tu correo un enlace para restablecer tu contraseña.');
         }
 
+        $errorMessage = match ($status) {
+            Password::INVALID_USER => 'No encontramos ninguna cuenta registrada con ese correo electrónico.',
+            Password::RESET_THROTTLED => 'Por favor espera unos momentos antes de solicitar otro enlace.',
+            default => trans($status),
+        };
+
         throw ValidationException::withMessages([
-            'email' => [trans($status)],
+            'email' => [$errorMessage],
         ]);
     }
 }

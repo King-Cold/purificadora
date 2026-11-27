@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Auth;
 
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -18,15 +20,37 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register(): void
     {
+        Notification::fake();
+
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'terms' => true,
         ]);
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+
+        $user = \App\Models\User::where('email', 'test@example.com')->firstOrFail();
+        $this->assertNull($user->email_verified_at);
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_registration_requires_accepting_terms_and_privacy(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Sin Términos',
+            'email' => 'sinterminos@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms' => false,
+        ]);
+
+        $response->assertSessionHasErrors('terms');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'sinterminos@example.com']);
     }
 
     public function test_new_users_can_register_with_initial_bottles(): void
@@ -36,6 +60,7 @@ class RegistrationTest extends TestCase
             'email' => 'garrafones@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
+            'terms' => true,
             'bottle_type' => 'fixed',
             'bottles_count' => 3,
         ]);

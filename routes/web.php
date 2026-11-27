@@ -164,7 +164,7 @@ Route::middleware(['auth', 'role:Super Admin|Administrador'])
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'role:Cliente'])
+Route::middleware(['auth', 'verified', 'role:Cliente'])
     ->prefix('cliente')
     ->group(function () {
         Route::get('/dashboard', ClientDashboardController::class)->name('cliente.dashboard');

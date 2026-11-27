@@ -37,10 +37,20 @@ class RegisteredUserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'terms' => ['required', 'accepted'],
             'bottle_type' => 'nullable|string|in:fixed,exchange,none',
             'bottles_count' => 'nullable|integer|min:0|max:500',
             'fixed_bottles_count' => 'nullable|integer|min:0|max:500',
             'exchange_bottles_count' => 'nullable|integer|min:0|max:500',
+        ], [
+            'name.required' => 'Ingresa tu nombre completo.',
+            'email.required' => 'Ingresa tu correo electrónico.',
+            'email.email' => 'Ingresa un correo electrónico válido.',
+            'email.unique' => 'Este correo electrónico ya está registrado.',
+            'password.required' => 'Ingresa una contraseña.',
+            'password.confirmed' => 'Las contraseñas no coinciden.',
+            'terms.required' => 'Debes aceptar los Términos y Condiciones y la Política de Privacidad.',
+            'terms.accepted' => 'Debes aceptar los Términos y Condiciones y la Política de Privacidad.',
         ]);
 
         if (isset($validated['bottle_type'])) {

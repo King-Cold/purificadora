@@ -66,6 +66,7 @@ class CustomerAccountBottleRulesTest extends TestCase
             'email' => 'fijos@rules.test',
             'password' => 'password123',
             'password_confirmation' => 'password123',
+            'terms' => true,
             'bottle_type' => 'fixed',
             'bottles_count' => 2,
         ]);
@@ -116,6 +117,7 @@ class CustomerAccountBottleRulesTest extends TestCase
             'email' => 'mixto@rules.test',
             'password' => 'password123',
             'password_confirmation' => 'password123',
+            'terms' => true,
             'fixed_bottles_count' => 2,
             'exchange_bottles_count' => 3,
         ]);

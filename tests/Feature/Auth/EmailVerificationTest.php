@@ -55,4 +55,30 @@ class EmailVerificationTest extends TestCase
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
+
+    public function test_unverified_client_is_redirected_to_verification_notice_while_staff_is_not(): void
+    {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Cliente', 'guard_name' => 'web']);
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Repartidor', 'guard_name' => 'web']);
+
+        $client = User::factory()->unverified()->create();
+        $client->assignRole('Cliente');
+
+        $this->actingAs($client)
+            ->get(route('cliente.dashboard'))
+            ->assertRedirect(route('verification.notice'));
+
+        $driver = User::factory()->unverified()->create();
+        $driver->assignRole('Repartidor');
+
+        $this->actingAs($driver)
+            ->get(route('repartidor.dashboard'))
+            ->assertOk();
+
+        $notification = new \Illuminate\Auth\Notifications\VerifyEmail();
+        $rendered = (string) $notification->toMail($client)->render();
+        $this->assertStringContainsString('Puritronic', $rendered);
+        $this->assertStringContainsString('Confirma tu correo electrónico', $rendered);
+        $this->assertStringContainsString('Tu cuenta está protegida', $rendered);
+    }
 }

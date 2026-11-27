@@ -1,5 +1,6 @@
 <script setup>
 import InputError from '@/Components/InputError.vue';
+import LegalPolicyModal from '@/Components/LegalPolicyModal.vue';
 import Modal from '@/Components/Modal.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Home, Lock, Mail, User } from 'lucide-vue-next';
@@ -13,6 +14,7 @@ const form = useForm({
     email: '',
     password: '',
     password_confirmation: '',
+    terms: false,
     bottle_type: 'exchange',
     bottles_count: 0,
     fixed_bottles_count: 0,
@@ -43,6 +45,13 @@ const selectBottleType = (type) => {
 const showPassword = ref(false);
 const showConfirmPassword = ref(false);
 const showBottlesModal = ref(false);
+const showLegalModal = ref(false);
+const legalModalTab = ref('terms');
+
+const openLegalModal = (tab = 'terms') => {
+    legalModalTab.value = tab;
+    showLegalModal.value = true;
+};
 
 const totalBottles = computed(() => {
     return Number.isFinite(Number(bottlesCount.value)) ? Math.max(0, parseInt(bottlesCount.value, 10)) : 0;
@@ -294,6 +303,39 @@ const submit = () => {
                                 </div>
                             </div>
 
+                            <!-- Aceptación de Términos y Política de Privacidad -->
+                            <div class="space-y-1.5 pt-1">
+                                <label for="terms" class="flex items-start gap-2.5 cursor-pointer select-none">
+                                    <input
+                                        id="terms"
+                                        type="checkbox"
+                                        v-model="form.terms"
+                                        required
+                                        class="mt-0.5 h-4 w-4 rounded border-[#CFC8E0] text-[#1E1545] focus:ring-[#1E1545]/30 cursor-pointer shrink-0"
+                                    />
+                                    <span class="text-xs text-[#4B475C] leading-relaxed">
+                                        Acepto los
+                                        <button
+                                            type="button"
+                                            @click.prevent="openLegalModal('terms')"
+                                            class="font-semibold text-[#0071BA] hover:text-[#005994] underline cursor-pointer"
+                                        >
+                                            Términos y Condiciones
+                                        </button>
+                                        y la
+                                        <button
+                                            type="button"
+                                            @click.prevent="openLegalModal('privacy')"
+                                            class="font-semibold text-[#0071BA] hover:text-[#005994] underline cursor-pointer"
+                                        >
+                                            Política de Privacidad
+                                        </button>
+                                        de Puritronic.
+                                    </span>
+                                </label>
+                                <InputError :message="form.errors.terms" />
+                            </div>
+
                             <!-- Botón de Envío -->
                             <div class="pt-1">
                                 <button
@@ -406,5 +448,13 @@ const submit = () => {
                 </div>
             </div>
         </Modal>
+
+        <LegalPolicyModal
+            :show="showLegalModal"
+            v-model:active-tab="legalModalTab"
+            allow-accept
+            @close="showLegalModal = false"
+            @accept="form.terms = true"
+        />
     </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup>
+import LegalPolicyModal from '@/Components/LegalPolicyModal.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import {
     ArrowRight,
@@ -23,6 +24,13 @@ import {
     X,
 } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+
+const showLegalModal = ref(false);
+const legalModalTab = ref('terms');
+const openLegalModal = (tab = 'terms') => {
+    legalModalTab.value = tab;
+    showLegalModal.value = true;
+};
 
 const props = defineProps({
     canLogin: {
@@ -1236,7 +1244,13 @@ const steps = [
 
                 <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/60">
                     <p>© {{ new Date().getFullYear() }} Puritronic Hocabá. Todos los derechos reservados.</p>
-                    <div class="flex items-center gap-5">
+                    <div class="flex flex-wrap items-center justify-center gap-5">
+                        <button type="button" @click="openLegalModal('terms')" class="hover:text-white transition-colors cursor-pointer">
+                            Términos y Condiciones
+                        </button>
+                        <button type="button" @click="openLegalModal('privacy')" class="hover:text-white transition-colors cursor-pointer">
+                            Privacidad
+                        </button>
                         <a href="#inicio" @click="scrollToSection($event, 'inicio')" class="hover:text-white transition-colors">Volver arriba</a>
                         <Link :href="$page.props.auth?.user ? route('dashboard') : route('login')" class="hover:text-white transition-colors font-semibold text-white">
                             {{ $page.props.auth?.user ? 'Mi panel' : 'Iniciar sesión' }}
@@ -1284,5 +1298,11 @@ const steps = [
                 </span>
             </a>
         </div>
+
+        <LegalPolicyModal
+            :show="showLegalModal"
+            v-model:active-tab="legalModalTab"
+            @close="showLegalModal = false"
+        />
     </div>
 </template>

@@ -207,6 +207,7 @@ class StaffAccountsAndUserManagementTest extends TestCase
             'phone' => '9991234567',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'terms' => true,
         ]);
 
         $registeredUser = User::where('email', 'cliente.web@example.com')->first();
