@@ -89,48 +89,6 @@ const totalOperationalPending = computed(() => {
     );
 });
 
-const routeProgressPct = computed(() => {
-    if (!props.activeRoute || !props.activeRoute.total_stops) return 0;
-    const done = Number(props.activeRoute.completed_stops_count || 0) + Number(props.activeRoute.failed_stops_count || 0);
-    return Math.min(100, Math.round((done / props.activeRoute.total_stops) * 100));
-});
-
-const routeStatusBadge = computed(() => {
-    if (!props.activeRoute) {
-        return {
-            label: 'Sin ruta activa',
-            classes: 'bg-[#EEEAF7] text-[#1E1545]',
-            dot: 'bg-[#747181]',
-        };
-    }
-    if (props.activeRoute.is_in_progress) {
-        return {
-            label: 'Ruta en curso',
-            classes: 'bg-[#E6F7EE] text-[#26845B]',
-            dot: 'bg-[#26845B]',
-        };
-    }
-    if (props.activeRoute.is_incident) {
-        return {
-            label: 'Ruta en pausa',
-            classes: 'bg-[#FCECEF] text-[#E82147]',
-            dot: 'bg-[#E82147]',
-        };
-    }
-    if (props.activeRoute.is_completed) {
-        return {
-            label: 'Jornada completada',
-            classes: 'bg-[#E5F4FD] text-[#0071BA]',
-            dot: 'bg-[#0071BA]',
-        };
-    }
-    return {
-        label: props.activeRoute.status_label || 'Asignada',
-        classes: 'bg-[#FEF3C7] text-[#92400E]',
-        dot: 'bg-[#D99A27]',
-    };
-});
-
 const quickActions = computed(() => [
     {
         label: 'Ir a Reparto',
@@ -204,14 +162,6 @@ const quickActions = computed(() => [
                     <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                         <div class="space-y-3.5">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span
-                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold shadow-sm"
-                                    :class="routeStatusBadge.classes"
-                                >
-                                    <span class="h-2 w-2 rounded-full shrink-0" :class="routeStatusBadge.dot"></span>
-                                    <span>{{ routeStatusBadge.label }}</span>
-                                </span>
-
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold bg-[#1E1545] text-white tabular-nums shadow-sm">
                                     <Clock class="w-3.5 h-3.5 text-[#7DD3FC]" :stroke-width="2" />
                                     <span>{{ meta.schedule_hours }}</span>
@@ -233,7 +183,7 @@ const quickActions = computed(() => [
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="hidden md:flex flex-wrap items-center gap-2.5">
                             <Link
                                 :href="route('repartidor.reparto')"
                                 class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#1E1545] hover:bg-[#F4F3F8] font-bold text-xs sm:text-sm shadow-sm transition-colors"

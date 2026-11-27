@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import PaginationBar from '@/Components/PaginationBar.vue';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { Head, Link, router } from '@inertiajs/vue3';
 
@@ -419,36 +420,8 @@ const getStatusIconClass = (statusKey) => {
                     </div>
 
                     <!-- PAGINACIÓN -->
-                    <div
-                        v-if="orders.total > 0 && orders.links && orders.links.length > 3"
-                        class="bg-slate-50 px-4 py-3 sm:px-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600"
-                    >
-                        <div>
-                            Mostrando del <span class="font-bold">{{ orders.from || 0 }}</span> al <span class="font-bold">{{ orders.to || 0 }}</span> de <span class="font-bold">{{ orders.total }}</span> pedidos
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-1">
-                            <template v-for="(link, key) in orders.links" :key="key">
-                                <span
-                                    v-if="link.url === null"
-                                    class="px-3 py-1.5 rounded-lg text-slate-400 border border-slate-200 bg-white/60 cursor-not-allowed select-none"
-                                    v-html="link.label"
-                                />
-                                <Link
-                                    v-else
-                                    :href="link.url"
-                                    preserve-scroll
-                                    preserve-state
-                                    :class="[
-                                        'px-3 py-1.5 rounded-lg font-medium border transition',
-                                        link.active
-                                            ? 'bg-blue-900 text-white border-blue-900 shadow-sm'
-                                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                                    ]"
-                                    v-html="link.label"
-                                />
-                            </template>
-                        </div>
+                    <div v-if="orders.total > 0" class="px-4 py-2 sm:px-6 bg-slate-50 border-t border-slate-200">
+                        <PaginationBar :paginator="orders" item-label="pedidos" />
                     </div>
 
                 </div>

@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import CashTenderControl from '@/Components/CashTenderControl.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { alertWarning } from '@/utils/swal';
@@ -46,7 +47,23 @@ const props = defineProps({
     },
 });
 
-useAutoRefreshOnFocus(['truck', 'unit_price']);
+const form = useForm({
+    customer_id: null,
+    nickname: '',
+    name: '',
+    phone: '',
+    delivery_zone: '',
+    service_type: '',
+    exchange_quantity: 0,
+    exchange_empty_received: 0,
+    fixed_quantity: 0,
+    units_paid_cash: 0,
+    cash_tendered: 0,
+});
+
+useAutoRefreshOnFocus(['truck', 'unit_price'], {
+    shouldSkip: () => form.processing,
+});
 
 const page = usePage();
 const flashError = computed(() => page.props.errors?.direct || null);
@@ -217,11 +234,7 @@ const newCustomer = ref({
     nickname: '',
     name: '',
     phone: '',
-    street: '',
-    exterior_number: '',
-    neighborhood: '',
     delivery_zone: '',
-    reference: '',
 });
 
 const hasActiveOrder = computed(() => {
@@ -232,28 +245,25 @@ const exchangeTotalAmount = computed(() => {
     return Math.round(quantity.value * Number(props.unit_price || 15) * 100) / 100;
 });
 
+const exchangeCashTendered = ref(exchangeTotalAmount.value);
+const showExchangeCashCalculator = ref(false);
+
+watch(exchangeTotalAmount, (newTotal) => {
+    exchangeCashTendered.value = newTotal;
+});
+
+const isExchangeCashInsufficient = computed(() => {
+    return selectedService.value === 'cambios' && Number(exchangeCashTendered.value || 0) < exchangeTotalAmount.value;
+});
+
+const formValidationErrors = computed(() => Object.values(form.errors || {}).filter(Boolean));
+
 // -------------------------------------------------------------------------
 // 2. ENVÍO DEL PEDIDO AL PASO
 // -------------------------------------------------------------------------
-const form = useForm({
-    customer_id: null,
-    nickname: '',
-    name: '',
-    phone: '',
-    street: '',
-    exterior_number: '',
-    neighborhood: '',
-    delivery_zone: '',
-    reference: '',
-    service_type: '',
-    exchange_quantity: 0,
-    exchange_empty_received: 0,
-    fixed_quantity: 0,
-    units_paid_cash: 0,
-    cash_tendered: 0,
-});
-
 const submitDirectOrder = () => {
+    if (form.processing) return;
+
     if (!selectedService.value) {
         alertWarning('Por favor elige primero el servicio: Fijos o Cambios.');
         return;
@@ -290,6 +300,11 @@ const submitDirectOrder = () => {
             alertWarning(`Solo tienes ${fulls} botellones llenos disponibles.`);
             return;
         }
+        if (Number(exchangeCashTendered.value || 0) < exchangeTotalAmount.value) {
+            showExchangeCashCalculator.value = true;
+            alertWarning(`El efectivo recibido (${formatCurrency(exchangeCashTendered.value)}) es insuficiente para cubrir ${formatCurrency(exchangeTotalAmount.value)}.`);
+            return;
+        }
     }
 
     if (clientMode.value === 'search') {
@@ -297,16 +312,13 @@ const submitDirectOrder = () => {
         form.nickname = '';
         form.name = null;
         form.phone = null;
+        form.delivery_zone = null;
     } else {
         form.customer_id = null;
         form.nickname = newCustomer.value.nickname.trim();
         form.name = newCustomer.value.name ? newCustomer.value.name.trim() : null;
         form.phone = newCustomer.value.phone ? newCustomer.value.phone.trim() : null;
-        form.street = newCustomer.value.street ? newCustomer.value.street.trim() : null;
-        form.exterior_number = newCustomer.value.exterior_number ? newCustomer.value.exterior_number.trim() : null;
-        form.neighborhood = newCustomer.value.neighborhood ? newCustomer.value.neighborhood.trim() : null;
         form.delivery_zone = newCustomer.value.delivery_zone || null;
-        form.reference = newCustomer.value.reference ? newCustomer.value.reference.trim() : null;
     }
 
     if (selectedService.value === 'fijos') {
@@ -322,7 +334,7 @@ const submitDirectOrder = () => {
         form.exchange_quantity = quantity.value;
         form.exchange_empty_received = quantity.value;
         form.units_paid_cash = quantity.value;
-        form.cash_tendered = exchangeTotalAmount.value;
+        form.cash_tendered = Number(exchangeCashTendered.value || exchangeTotalAmount.value);
     }
 
     form.post(route('repartidor.direct-service.store'), {
@@ -770,6 +782,14 @@ const submitDirectOrder = () => {
                             Recoges {{ quantity }} {{ quantity === 1 ? 'fijo' : 'fijos' }} para llevar a Planta
                         </div>
 
+                        <div
+                            v-if="formValidationErrors.length > 0"
+                            role="alert"
+                            class="p-3 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                        >
+                            <p v-for="(err, idx) in formValidationErrors" :key="idx">{{ err }}</p>
+                        </div>
+
                         <div class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
                             <button
                                 type="button"
@@ -886,7 +906,15 @@ const submitDirectOrder = () => {
                             </div>
 
                             <!-- Botón de confirmación sticky al alcance del pulgar -->
-                            <div class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
+                            <div
+                            v-if="formValidationErrors.length > 0"
+                            role="alert"
+                            class="p-3 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                        >
+                            <p v-for="(err, idx) in formValidationErrors" :key="idx">{{ err }}</p>
+                        </div>
+
+                        <div class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
                                 <button
                                     type="button"
                                     @click="submitDirectOrder"

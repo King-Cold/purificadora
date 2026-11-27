@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PaginationBar from '@/Components/PaginationBar.vue';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     RefreshCw,
@@ -125,14 +126,6 @@ const getBottleSummary = (order) => {
     }
     const qty = exchange || total;
     return { isFixed: false, text: `${qty} ${qty === 1 ? 'botellón de Cambio' : 'botellones de Cambio'}` };
-};
-
-const cleanPaginationLabel = (label) => {
-    return String(label)
-        .replace(/&laquo;\s*Previous/i, 'Anterior')
-        .replace(/Next\s*&raquo;/i, 'Siguiente')
-        .replace(/&laquo;/g, '‹')
-        .replace(/&raquo;/g, '›');
 };
 
 const ordersList = computed(() => props.orders?.data ?? []);
@@ -359,38 +352,12 @@ const totalOrdersCount = computed(() => props.orders?.total ?? ordersList.value.
                     </div>
 
                     <!-- Paginación -->
-                    <nav
+                    <div
                         v-if="orders.links && orders.links.length > 3"
-                        aria-label="Paginación de pedidos"
-                        class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-[#E9E7F0] px-4 py-3 shadow-sm"
+                        class="mt-4 rounded-2xl bg-white border border-[#E9E7F0] px-4 pb-4 shadow-sm"
                     >
-                        <span class="text-xs text-slate-600 tabular-nums">
-                            <strong>{{ orders.from }}</strong> - <strong>{{ orders.to }}</strong> de <strong>{{ orders.total }}</strong>
-                        </span>
-
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <template v-for="(link, idx) in orders.links" :key="idx">
-                                <Link
-                                    v-if="link.url"
-                                    :href="link.url"
-                                    preserve-scroll
-                                    :aria-current="link.active ? 'page' : undefined"
-                                    class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl text-xs font-bold border transition"
-                                    :class="link.active
-                                        ? 'bg-[#1E1545] text-white border-[#1E1545]'
-                                        : 'bg-white text-slate-700 border-[#E9E7F0] hover:bg-[#F5F4F8]'"
-                                >
-                                    {{ cleanPaginationLabel(link.label) }}
-                                </Link>
-                                <span
-                                    v-else
-                                    class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200/70"
-                                >
-                                    {{ cleanPaginationLabel(link.label) }}
-                                </span>
-                            </template>
-                        </div>
-                    </nav>
+                        <PaginationBar :paginator="orders" item-label="pedidos" :preserve-state="false" />
+                    </div>
                 </section>
 
                 <!-- Estado vacío limpio -->

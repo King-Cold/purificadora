@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
@@ -169,6 +169,7 @@ const initialCountForm = useForm({
 });
 
 const submitInitialCount = () => {
+    if (initialCountForm.processing) return;
     initialCountForm.post(route('planta.inventory.initial-count'), {
         preserveScroll: true,
     });
@@ -331,6 +332,17 @@ const activeMobileStep = ref(
 );
 const showActionsSheet = ref(false);
 const showMobileMovements = ref(false);
+
+const handleModalEscape = (e) => {
+    if (e.key !== 'Escape') return;
+    if (showActionsSheet.value) showActionsSheet.value = false;
+    else if (showInconvenienceModal.value) showInconvenienceModal.value = false;
+    else if (showRecountModal.value) showRecountModal.value = false;
+    else if (showNewBottlesModal.value) showNewBottlesModal.value = false;
+};
+
+onMounted(() => window.addEventListener('keydown', handleModalEscape));
+onUnmounted(() => window.removeEventListener('keydown', handleModalEscape));
 
 useAutoRefreshOnFocus(
     ['balances', 'truckSummary', 'supervisionSummary', 'recentExchangeMovements', 'initialCountPending'],
@@ -1305,9 +1317,15 @@ useAutoRefreshOnFocus(
                         </span>
                     </label>
 
+                    <div v-if="Object.keys(recountForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-medium text-[#B91C3C] space-y-1">
+                        <p v-for="(err, key) in recountForm.errors" :key="key">{{ err }}</p>
+                    </div>
+
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showRecountModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="recountForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold cursor-pointer">Guardar ajuste</button>
+                        <button type="submit" :disabled="recountForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ recountForm.processing ? 'Guardando...' : 'Guardar ajuste' }}
+                        </button>
                     </div>
                 </form>
             </div>
@@ -1379,9 +1397,15 @@ useAutoRefreshOnFocus(
                         </span>
                     </label>
 
+                    <div v-if="Object.keys(newBottlesForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-medium text-[#B91C3C] space-y-1">
+                        <p v-for="(err, key) in newBottlesForm.errors" :key="key">{{ err }}</p>
+                    </div>
+
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showNewBottlesModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="newBottlesForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold cursor-pointer">Confirmar alta</button>
+                        <button type="submit" :disabled="newBottlesForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ newBottlesForm.processing ? 'Guardando...' : 'Confirmar alta' }}
+                        </button>
                     </div>
                 </form>
             </div>

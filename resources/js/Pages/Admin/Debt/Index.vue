@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
+import CashTenderControl from '@/Components/CashTenderControl.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { computed, ref, watch } from 'vue';
@@ -114,11 +115,6 @@ watch(bottlesToSettle, (val) => {
 
 const exactAmountToLiquidate = computed(() => {
     return calculateAmountFor(activeCustomer.value, bottlesToSettle.value);
-});
-
-const changeReturned = computed(() => {
-    const tendered = Number(cashTendered.value || 0);
-    return Math.max(0, Math.round((tendered - exactAmountToLiquidate.value + Number.EPSILON) * 100) / 100);
 });
 
 const isInsufficientCash = computed(() => {
@@ -428,29 +424,12 @@ const trafficBadge = (color) => {
                             </div>
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Efectivo recibido ($) *</label>
-                            <input
-                                v-model.number="cashTendered"
-                                type="number"
-                                min="0.01"
-                                step="any"
-                                required
-                                class="w-full h-11 text-base font-bold text-[#1E1545] rounded-xl border-[#E9E7F0]"
-                            />
-                        </div>
-
-                        <div
-                            class="p-3 rounded-xl border flex items-center justify-between"
-                            :class="isInsufficientCash ? 'bg-[#FCECEF] border-[#E82147]/30 text-[#9F1239]' : 'bg-[#E6F7EE] border-[#26845B]/30 text-[#26845B]'"
-                        >
-                            <span class="font-bold">
-                                {{ isInsufficientCash ? 'Efectivo insuficiente' : 'Cambio a devolver:' }}
-                            </span>
-                            <span class="text-sm font-black tabular-nums">
-                                ${{ isInsufficientCash ? '0.00' : formatCurrency(changeReturned) }}
-                            </span>
-                        </div>
+                        <CashTenderControl
+                            v-model="cashTendered"
+                            :amount-due="exactAmountToLiquidate"
+                            label="Efectivo recibido ($) *"
+                            compact
+                        />
 
                         <div>
                             <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Observación</label>
@@ -459,6 +438,14 @@ const trafficBadge = (color) => {
                                 type="text"
                                 class="w-full h-10 text-xs rounded-xl border-[#E9E7F0]"
                             />
+                        </div>
+
+                        <div
+                            v-if="Object.keys(settleForm.errors || {}).length > 0"
+                            role="alert"
+                            class="p-3 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                        >
+                            <p v-for="(err, key) in settleForm.errors" :key="key">{{ err }}</p>
                         </div>
 
                         <div class="flex justify-end gap-2 pt-2">

@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { alertWarning } from '@/utils/swal';
 import {
     AlertTriangle,
@@ -28,7 +28,25 @@ const props = defineProps({
 const page = usePage();
 const mobileSection = ref('cambios'); // 'cambios' | 'fijos'
 
-useAutoRefreshOnFocus(['inventoryState', 'customersWithFixed']);
+const handleInventoryEscape = (e) => {
+    if (e.key !== 'Escape') return;
+    if (showFixedIncidentModal.value) showFixedIncidentModal.value = false;
+    else if (showRecountModal.value) showRecountModal.value = false;
+    else if (showInitialCountConfirmModal.value) showInitialCountConfirmModal.value = false;
+};
+
+onMounted(() => window.addEventListener('keydown', handleInventoryEscape));
+onUnmounted(() => window.removeEventListener('keydown', handleInventoryEscape));
+
+useAutoRefreshOnFocus(['inventoryState', 'customersWithFixed'], {
+    shouldSkip: () =>
+        showInitialCountConfirmModal.value ||
+        showRecountModal.value ||
+        showFixedIncidentModal.value ||
+        initialCountForm.processing ||
+        recountForm.processing ||
+        incidentForm.processing,
+});
 
 // ----------------------------------------------------
 // Conteo Inicial Físico (solo si está pendiente)
@@ -49,6 +67,7 @@ const openInitialCountConfirmation = () => {
 };
 
 const submitInitialCount = () => {
+    if (initialCountForm.processing) return;
     initialCountForm.post(route('planta.inventory.initial-count'), {
         preserveScroll: true,
         onSuccess: () => {
@@ -467,7 +486,7 @@ const submitFixedIncident = () => {
         </div>
 
         <!-- MODAL: CONFIRMAR CONTEO INICIAL -->
-        <div v-if="showInitialCountConfirmModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
+        <div v-if="showInitialCountConfirmModal" @click.self="showInitialCountConfirmModal = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <h3 class="text-base font-bold text-[#1E1545]">Confirmar conteo inicial</h3>
                 <div class="rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] p-4 text-xs space-y-1.5 tabular-nums">
@@ -478,9 +497,14 @@ const submitFixedIncident = () => {
                         <span>{{ Number(initialCountForm.empty_count) + Number(initialCountForm.full_count) }} u.</span>
                     </div>
                 </div>
+                <div v-if="Object.keys(initialCountForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
+                    <p v-for="(err, key) in initialCountForm.errors" :key="key">{{ err }}</p>
+                </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" @click="showInitialCountConfirmModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Volver</button>
-                    <button type="button" @click="submitInitialCount" :disabled="initialCountForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] text-white text-xs font-bold cursor-pointer">Confirmar</button>
+                    <button type="button" @click="submitInitialCount" :disabled="initialCountForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                        {{ initialCountForm.processing ? 'Guardando...' : 'Confirmar' }}
+                    </button>
                 </div>
             </div>
         </div>
@@ -562,9 +586,15 @@ const submitFixedIncident = () => {
                         </span>
                     </label>
 
+                    <div v-if="Object.keys(recountForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
+                        <p v-for="(err, key) in recountForm.errors" :key="key">{{ err }}</p>
+                    </div>
+
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showRecountModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="recountForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] text-white text-xs font-bold cursor-pointer">Guardar ajuste</button>
+                        <button type="submit" :disabled="recountForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ recountForm.processing ? 'Guardando...' : 'Guardar ajuste' }}
+                        </button>
                     </div>
                 </form>
             </div>
@@ -604,9 +634,15 @@ const submitFixedIncident = () => {
                         <input v-model="incidentForm.notes" type="text" required placeholder="Ej: Llegó fisurado en base" class="w-full h-10 text-xs rounded-xl border-[#E9E7F0]" />
                     </div>
 
+                    <div v-if="Object.keys(incidentForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
+                        <p v-for="(err, key) in incidentForm.errors" :key="key">{{ err }}</p>
+                    </div>
+
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showFixedIncidentModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="incidentForm.processing" class="h-10 px-5 rounded-xl bg-[#E82147] text-white text-xs font-bold cursor-pointer">Registrar daño</button>
+                        <button type="submit" :disabled="incidentForm.processing" class="h-10 px-5 rounded-xl bg-[#E82147] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ incidentForm.processing ? 'Registrando...' : 'Registrar daño' }}
+                        </button>
                     </div>
                 </form>
             </div>

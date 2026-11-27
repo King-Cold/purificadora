@@ -343,9 +343,12 @@ class PlantInventoryService
 
                 // Si se vinculó a un pedido / detalle
                 if (!empty($data['order_item_id'])) {
-                    $fixedItem = OrderItem::lockForUpdate()->find($data['order_item_id']);
+                    $fixedItem = OrderItem::with('order')->lockForUpdate()->find($data['order_item_id']);
                     if (!$fixedItem || $fixedItem->type !== OrderItem::TYPE_FIXED) {
                         throw new OrderBusinessRuleException('El detalle del pedido especificado no corresponde a botellones fijos.', 'order_item_id', 422);
+                    }
+                    if ((int) ($fixedItem->order?->customer_id ?? 0) !== (int) $customer->id) {
+                        throw new OrderBusinessRuleException('El detalle del pedido no pertenece al cliente seleccionado.', 'order_item_id', 422);
                     }
                     $orderItemId = $fixedItem->id;
                     $orderId = $fixedItem->order_id;

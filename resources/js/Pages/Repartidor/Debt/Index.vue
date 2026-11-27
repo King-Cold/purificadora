@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
+import CashTenderControl from '@/Components/CashTenderControl.vue';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { alertWarning } from '@/utils/swal';
@@ -155,18 +156,8 @@ const stepBottles = (delta) => {
 
 const exactAmountToLiquidate = computed(() => calculateAmountFor(bottlesToSettle.value));
 
-const changeReturned = computed(() => {
-    const tendered = Number(cashTendered.value || 0);
-    return Math.max(0, roundTwo(tendered - exactAmountToLiquidate.value));
-});
-
 const isInsufficientCash = computed(() => {
     return Number(cashTendered.value || 0) < exactAmountToLiquidate.value;
-});
-
-const quickBillAmounts = computed(() => {
-    const exact = exactAmountToLiquidate.value;
-    return [50, 100, 200, 500].filter((bill) => bill > exact);
 });
 
 const settleForm = useForm({
@@ -462,68 +453,19 @@ const submitSettle = () => {
 
                         <!-- Paso 2: Total + Efectivo -->
                         <div class="pt-4 border-t border-[#F4F3F8] space-y-3.5">
-                            <div class="rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] px-4 py-3 flex items-center justify-between">
-                                <span class="text-xs font-bold text-[#747181]">Total a cobrar</span>
-                                <span class="text-2xl font-black text-[#1E1545] tabular-nums">
-                                    ${{ formatMoney(exactAmountToLiquidate) }}
-                                </span>
-                            </div>
+                            <CashTenderControl
+                                v-model="cashTendered"
+                                :amount-due="exactAmountToLiquidate"
+                                label="Efectivo recibido"
+                            />
+                        </div>
 
-                            <div class="space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <label class="text-xs font-bold uppercase tracking-wider text-[#747181]">
-                                        Efectivo recibido
-                                    </label>
-                                    <button
-                                        type="button"
-                                        @click="cashTendered = exactAmountToLiquidate"
-                                        class="text-[11px] font-bold text-[#0071BA] hover:underline cursor-pointer"
-                                    >
-                                        Pago exacto
-                                    </button>
-                                </div>
-
-                                <div class="relative">
-                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-bold text-[#747181]">$</span>
-                                    <input
-                                        v-model.number="cashTendered"
-                                        type="number"
-                                        min="0"
-                                        step="any"
-                                        required
-                                        class="w-full h-12 pl-8 pr-4 text-xl font-black text-[#1E1545] rounded-xl border-[#E9E7F0] focus:border-[#26845B] focus:ring-[#26845B] tabular-nums"
-                                    />
-                                </div>
-
-                                <!-- Billetes rápidos -->
-                                <div v-if="quickBillAmounts.length > 0" class="flex flex-wrap gap-1.5 pt-0.5">
-                                    <button
-                                        v-for="bill in quickBillAmounts"
-                                        :key="bill"
-                                        type="button"
-                                        @click="cashTendered = bill"
-                                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#F4F3F8] hover:bg-[#EEEAF7] text-[#1E1545] border border-[#E9E7F0] transition cursor-pointer tabular-nums"
-                                    >
-                                        ${{ bill }}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Cambio o faltante -->
-                            <div
-                                v-if="isInsufficientCash || changeReturned > 0"
-                                class="rounded-xl px-4 py-2.5 text-xs flex items-center justify-between border"
-                                :class="isInsufficientCash
-                                    ? 'bg-[#FCECEF] border-[#F6C8D2] text-[#B91C3C]'
-                                    : 'bg-[#E6F7EE] border-[#BBE4CE] text-[#26845B]'"
-                            >
-                                <span class="font-bold">
-                                    {{ isInsufficientCash ? 'Efectivo insuficiente' : 'Cambio a devolver' }}
-                                </span>
-                                <span class="text-sm font-black tabular-nums">
-                                    ${{ isInsufficientCash ? formatMoney(exactAmountToLiquidate - Number(cashTendered || 0)) : formatMoney(changeReturned) }}
-                                </span>
-                            </div>
+                        <div
+                            v-if="Object.keys(settleForm.errors || {}).length > 0"
+                            role="alert"
+                            class="p-3 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                        >
+                            <p v-for="(err, key) in settleForm.errors" :key="key">{{ err }}</p>
                         </div>
 
                         <!-- Nota opcional colapsable -->

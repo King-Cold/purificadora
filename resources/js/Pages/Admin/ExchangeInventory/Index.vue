@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { Head, useForm, usePage, router } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -39,7 +39,30 @@ const props = defineProps({
     initialTab: { type: String, default: null },
 });
 
-useAutoRefreshOnFocus(['summary', 'breakdown', 'pendingIncidents', 'resolvedIncidents', 'pendingFixedIncidents', 'resolvedFixedIncidents', 'movements']);
+const handleExchangeEscape = (e) => {
+    if (e.key !== 'Escape') return;
+    if (previewPhotoUrl.value) previewPhotoUrl.value = null;
+    else if (showResolveUnlocatedModal.value) showResolveUnlocatedModal.value = false;
+    else if (showResolveIncidentModal.value) showResolveIncidentModal.value = false;
+    else if (showInconvenienceModal.value) showInconvenienceModal.value = false;
+    else if (showRecountModal.value) showRecountModal.value = false;
+    else if (showNewBottlesModal.value) showNewBottlesModal.value = false;
+    else if (showTargetModal.value) showTargetModal.value = false;
+};
+
+onMounted(() => window.addEventListener('keydown', handleExchangeEscape));
+onUnmounted(() => window.removeEventListener('keydown', handleExchangeEscape));
+
+useAutoRefreshOnFocus(['summary', 'breakdown', 'pendingIncidents', 'resolvedIncidents', 'pendingFixedIncidents', 'resolvedFixedIncidents', 'movements'], {
+    shouldSkip: () =>
+        showTargetModal.value ||
+        showNewBottlesModal.value ||
+        showRecountModal.value ||
+        showInconvenienceModal.value ||
+        showResolveIncidentModal.value ||
+        showResolveUnlocatedModal.value ||
+        Boolean(previewPhotoUrl.value),
+});
 
 const page = usePage();
 const movementRows = computed(() => props.movements?.data || []);
@@ -1156,7 +1179,7 @@ const getMovementMeta = (type) => {
         </div>
 
         <!-- MODAL 1: EDITAR META -->
-        <div v-if="showTargetModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
+        <div v-if="showTargetModal" @click.self="showTargetModal = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>
@@ -1184,16 +1207,22 @@ const getMovementMeta = (type) => {
                         <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Nota (opcional)</label>
                         <input v-model="targetForm.notes" type="text" placeholder="Ej: Ajuste de temporada" class="w-full h-10 text-xs rounded-xl border-[#E9E7F0]" />
                     </div>
+                    <div v-if="targetForm.errors.target || targetForm.errors.notes" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
+                        <p v-if="targetForm.errors.target">{{ targetForm.errors.target }}</p>
+                        <p v-if="targetForm.errors.notes">{{ targetForm.errors.notes }}</p>
+                    </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showTargetModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="targetForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold cursor-pointer">Guardar</button>
+                        <button type="submit" :disabled="targetForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ targetForm.processing ? 'Guardando...' : 'Guardar' }}
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
 
         <!-- MODAL 2: SUMAR BOTELLONES NUEVOS -->
-        <div v-if="showNewBottlesModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
+        <div v-if="showNewBottlesModal" @click.self="showNewBottlesModal = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>
@@ -1268,16 +1297,21 @@ const getMovementMeta = (type) => {
                             Subirá de {{ summary.target_quantity }} a {{ summary.target_quantity + (Number(newBottlesForm.quantity) || 0) }} u.
                         </span>
                     </label>
+                    <div v-if="Object.keys(newBottlesForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
+                        <p v-for="(err, key) in newBottlesForm.errors" :key="key">{{ err }}</p>
+                    </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showNewBottlesModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="newBottlesForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold cursor-pointer">Confirmar alta</button>
+                        <button type="submit" :disabled="newBottlesForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ newBottlesForm.processing ? 'Guardando...' : 'Confirmar alta' }}
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
 
         <!-- MODAL 3: AJUSTAR / REINICIAR CONTEO COMPLETO (PLANTA Y CAMIÓN) -->
-        <div v-if="showRecountModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
+        <div v-if="showRecountModal" @click.self="showRecountModal = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>
@@ -1364,16 +1398,21 @@ const getMovementMeta = (type) => {
                             Meta pasará de {{ summary.target_quantity }} a {{ recountActiveTotal }} u.
                         </span>
                     </label>
+                    <div v-if="Object.keys(recountForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
+                        <p v-for="(err, key) in recountForm.errors" :key="key">{{ err }}</p>
+                    </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showRecountModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="recountForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold cursor-pointer">Guardar ajuste</button>
+                        <button type="submit" :disabled="recountForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ recountForm.processing ? 'Guardando...' : 'Guardar ajuste' }}
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
 
         <!-- MODAL 4: REPORTAR INCONVENIENTE -->
-        <div v-if="showInconvenienceModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
+        <div v-if="showInconvenienceModal" @click.self="showInconvenienceModal = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <div>
@@ -1439,16 +1478,21 @@ const getMovementMeta = (type) => {
                             </button>
                         </div>
                     </div>
+                    <div v-if="Object.keys(inconvenienceForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
+                        <p v-for="(err, key) in inconvenienceForm.errors" :key="key">{{ err }}</p>
+                    </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showInconvenienceModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="inconvenienceForm.processing" class="h-10 px-5 rounded-xl bg-[#D99A27] hover:bg-[#B45309] text-white text-xs font-bold cursor-pointer">Guardar</button>
+                        <button type="submit" :disabled="inconvenienceForm.processing" class="h-10 px-5 rounded-xl bg-[#D99A27] hover:bg-[#B45309] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ inconvenienceForm.processing ? 'Guardando...' : 'Guardar' }}
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
 
         <!-- MODAL 5: RESOLVER INCIDENCIA -->
-        <div v-if="showResolveIncidentModal && selectedIncident" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
+        <div v-if="showResolveIncidentModal && selectedIncident" @click.self="showResolveIncidentModal = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <h3 class="text-base font-bold text-[#1E1545]">
@@ -1482,16 +1526,21 @@ const getMovementMeta = (type) => {
                         <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Notas</label>
                         <input v-model="resolveIncidentForm.notes" type="text" class="w-full h-10 text-xs rounded-xl border-[#E9E7F0]" />
                     </div>
+                    <div v-if="Object.keys(resolveIncidentForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
+                        <p v-for="(err, key) in resolveIncidentForm.errors" :key="key">{{ err }}</p>
+                    </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showResolveIncidentModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="resolveIncidentForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] text-white text-xs font-bold cursor-pointer">Confirmar</button>
+                        <button type="submit" :disabled="resolveIncidentForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ resolveIncidentForm.processing ? 'Guardando...' : 'Confirmar' }}
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
 
         <!-- MODAL 6: RESOLVER SIN LOCALIZAR -->
-        <div v-if="showResolveUnlocatedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
+        <div v-if="showResolveUnlocatedModal" @click.self="showResolveUnlocatedModal = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
                     <h3 class="text-base font-bold text-[#1E1545]">Resolver sin localizar ({{ summary.unlocated_in_review }} u.)</h3>
@@ -1535,9 +1584,14 @@ const getMovementMeta = (type) => {
                         <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Notas</label>
                         <input v-model="resolveUnlocatedForm.notes" type="text" class="w-full h-10 text-xs rounded-xl border-[#E9E7F0]" />
                     </div>
+                    <div v-if="Object.keys(resolveUnlocatedForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
+                        <p v-for="(err, key) in resolveUnlocatedForm.errors" :key="key">{{ err }}</p>
+                    </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showResolveUnlocatedModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="resolveUnlocatedForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] text-white text-xs font-bold cursor-pointer">Guardar</button>
+                        <button type="submit" :disabled="resolveUnlocatedForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ resolveUnlocatedForm.processing ? 'Guardando...' : 'Guardar' }}
+                        </button>
                     </div>
                 </form>
             </div>

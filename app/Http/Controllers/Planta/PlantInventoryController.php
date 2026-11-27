@@ -240,11 +240,8 @@ class PlantInventoryController extends Controller
             'photo.max' => 'La fotografía no debe superar los 4 MB.',
         ]);
 
+        $storedPhotoPath = null;
         try {
-            if ($request->hasFile('photo')) {
-                $validated['photo_path'] = $request->file('photo')->store('incidents', 'public');
-            }
-
             if (($validated['bottle_type'] ?? '') === 'cambio' && ($validated['location_status'] ?? 'separado') === 'sin_localizar') {
                 $cond = $validated['bottle_condition'] ?? 'empty';
                 $originStage = in_array($validated['stage'], ['en_camion', 'ruta'], true)
@@ -259,11 +256,18 @@ class PlantInventoryController extends Controller
                     'notes' => $validated['notes'],
                 ]);
             } else {
+                if ($request->hasFile('photo')) {
+                    $storedPhotoPath = $request->file('photo')->store('incidents', 'public');
+                    $validated['photo_path'] = $storedPhotoPath;
+                }
                 $this->plantInventoryService->recordBottleIncident($request->user(), $validated);
             }
 
             return redirect()->route('planta.incidents.index')->with('success', 'Incidencia registrada correctamente.');
         } catch (OrderBusinessRuleException $e) {
+            if ($storedPhotoPath) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($storedPhotoPath);
+            }
             return back()->withErrors([$e->getErrorKey() => $e->getMessage()]);
         }
     }

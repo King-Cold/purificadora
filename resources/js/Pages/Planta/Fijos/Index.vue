@@ -665,6 +665,7 @@ useAutoRefreshOnFocus(
         <!-- MODAL: INCIDENCIA EN RECEPCIÓN -->
         <div
             v-if="showReceptionIncidentModal && itemForReceptionIncident"
+            @click.self="closeReceptionIncidentModal"
             class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4">
@@ -738,6 +739,14 @@ useAutoRefreshOnFocus(
                     </div>
                 </div>
 
+                <div
+                    v-if="Object.keys(receptionIncidentForm.errors || {}).length > 0"
+                    role="alert"
+                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                >
+                    <p v-for="(err, key) in receptionIncidentForm.errors" :key="key">{{ err }}</p>
+                </div>
+
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E9E7F0]">
                     <button
                         @click="closeReceptionIncidentModal"
@@ -750,7 +759,7 @@ useAutoRefreshOnFocus(
                         @click="submitReceptionIncident"
                         :disabled="receptionIncidentForm.processing"
                         type="button"
-                        class="px-4 py-2 rounded-xl bg-[#D99A27] hover:bg-[#C0851B] text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                        class="px-4 py-2 rounded-xl bg-[#D99A27] hover:bg-[#C0851B] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
                     >
                         {{ receptionIncidentForm.processing ? 'Guardando...' : 'Guardar incidencia' }}
                     </button>
@@ -761,6 +770,7 @@ useAutoRefreshOnFocus(
         <!-- MODAL: LLENADO PARCIAL (SOLO EXCEPCIÓN) -->
         <div
             v-if="showFillModal && itemToFill"
+            @click.self="closeFillModal"
             class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4">
@@ -799,6 +809,14 @@ useAutoRefreshOnFocus(
                     </div>
                 </div>
 
+                <div
+                    v-if="Object.keys(fillForm.errors || {}).length > 0"
+                    role="alert"
+                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                >
+                    <p v-for="(err, key) in fillForm.errors" :key="key">{{ err }}</p>
+                </div>
+
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E9E7F0]">
                     <button
                         @click="closeFillModal"
@@ -811,7 +829,7 @@ useAutoRefreshOnFocus(
                         @click="submitFill"
                         :disabled="fillForm.processing"
                         type="button"
-                        class="px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                        class="px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
                     >
                         {{ fillForm.processing ? 'Guardando...' : `Confirmar (${fillForm.quantity})` }}
                     </button>
@@ -822,6 +840,7 @@ useAutoRefreshOnFocus(
         <!-- MODAL: INCIDENCIA EN LLENADO -->
         <div
             v-if="showFillIncidentModal && itemForFillIncident"
+            @click.self="closeFillIncidentModal"
             class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1545]/50 backdrop-blur-[2px] p-4"
         >
             <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4">
@@ -873,6 +892,14 @@ useAutoRefreshOnFocus(
                     </div>
                 </div>
 
+                <div
+                    v-if="Object.keys(fillIncidentForm.errors || {}).length > 0"
+                    role="alert"
+                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                >
+                    <p v-for="(err, key) in fillIncidentForm.errors" :key="key">{{ err }}</p>
+                </div>
+
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E9E7F0]">
                     <button
                         @click="closeFillIncidentModal"
@@ -885,7 +912,7 @@ useAutoRefreshOnFocus(
                         @click="submitFillIncident"
                         :disabled="fillIncidentForm.processing"
                         type="button"
-                        class="px-4 py-2 rounded-xl bg-[#D99A27] hover:bg-[#C0851B] text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                        class="px-4 py-2 rounded-xl bg-[#D99A27] hover:bg-[#C0851B] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
                     >
                         {{ fillIncidentForm.processing ? 'Registrando...' : 'Registrar daño' }}
                     </button>

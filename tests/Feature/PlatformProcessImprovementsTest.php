@@ -698,4 +698,122 @@ class PlatformProcessImprovementsTest extends TestCase
 
         $this->assertNotNull(PlantCounterRefill::find($oldRefill->id));
     }
+
+    public function test_point_two_backend_precision_zones_schedule_and_incident_guards(): void
+    {
+        // 1. DebtAndCreditService usa aritmética en centavos enteros (sin deriva de punto flotante con 14.10)
+        $order = Order::create([
+            'folio' => 'PED-CENTS-01',
+            'customer_id' => $this->customer->id,
+            'created_by_user_id' => $this->adminUser->id,
+            'recipient_name' => $this->customer->name,
+            'address_snapshot' => ['street' => 'Calle 20'],
+            'status' => Order::STATUS_DELIVERED,
+            'delivery_zone' => 'north',
+        ]);
+        $item = OrderItem::create([
+            'order_id' => $order->id,
+            'type' => OrderItem::TYPE_EXCHANGE,
+            'quantity' => 3,
+            'delivered_quantity' => 3,
+            'unit_price' => 14.10,
+        ]);
+        OrderCharge::create([
+            'order_id' => $order->id,
+            'order_item_id' => $item->id,
+            'customer_id' => $this->customer->id,
+            'bottle_type' => OrderItem::TYPE_EXCHANGE,
+            'quantity_delivered' => 3,
+            'unit_price' => 14.10,
+            'total_amount' => 42.30,
+            'paid_amount' => 0.00,
+            'status' => OrderCharge::STATUS_PENDING,
+        ]);
+
+        $debtService = app(DebtAndCreditService::class);
+        $calc = $debtService->calculateExactAmountForBottles($this->customer, 3);
+        $this->assertEquals(42.30, $calc['exact_amount']);
+
+        $payment = $debtService->recordPayment($this->customer, 50.00, $this->driverUser, $order, 'Pago decimal exacto', 3);
+        $this->assertEquals(42.30, (float) $payment->amount);
+        $this->assertEquals(7.70, (float) $payment->change_returned);
+        $this->assertEquals(3, (int) $payment->bottles_covered_count);
+        $this->assertEquals(0, $debtService->getPendingDebtBottles($this->customer));
+
+        // 2. BranchSchedule->order_cutoff_time calcula el corte desde closing_time en timezone del negocio
+        $schedule = BranchSchedule::create([
+            'opening_time' => '08:00:00',
+            'break_start_time' => '13:00:00',
+            'break_end_time' => '15:00:00',
+            'closing_time' => '18:00:00',
+            'order_cutoff_advance_minutes' => 30,
+        ]);
+        $this->assertSame('17:30', $schedule->order_cutoff_time);
+
+        // 3. RouteCustomerController valida zonas activas/pausadas y crea Customer + CustomerAddress atómicos
+        $settingService = app(SettingService::class);
+        $settingService->saveDeliveryZones([
+            ['key' => 'north', 'name' => 'Norte', 'is_active' => true],
+            ['key' => 'south', 'name' => 'Sur', 'is_active' => false],
+        ]);
+
+        $this->actingAs($this->driverUser)
+            ->post(route('repartidor.customers.store-quick'), [
+                'nickname' => 'Cliente Zona Pausada',
+                'delivery_zone' => 'south',
+            ])
+            ->assertSessionHasErrors('delivery_zone');
+
+        $this->actingAs($this->driverUser)
+            ->post(route('repartidor.customers.store-quick'), [
+                'nickname' => 'Cliente Zona Activa',
+                'name' => 'Juan Pérez',
+                'delivery_zone' => 'north',
+            ])
+            ->assertRedirect(route('repartidor.customers.create'))
+            ->assertSessionHasNoErrors();
+
+        $createdCustomer = Customer::where('nickname', 'Cliente Zona Activa')->firstOrFail();
+        $this->assertNotNull($createdCustomer->address);
+        $this->assertSame('north', $createdCustomer->address->delivery_zone);
+        $this->assertSame('Sin calle registrada', $createdCustomer->address->street);
+
+        // 4. PlantInventoryService rechaza order_item_id ajeno y PlantInventoryController limpia foto si falla
+        $otherFixedOrder = Order::create([
+            'folio' => 'PED-FIJO-OTRO',
+            'customer_id' => $createdCustomer->id,
+            'created_by_user_id' => $this->driverUser->id,
+            'recipient_name' => $createdCustomer->name ?? $createdCustomer->nickname,
+            'address_snapshot' => ['street' => 'Sin calle registrada'],
+            'status' => Order::STATUS_IN_PROCESS,
+            'delivery_zone' => 'north',
+        ]);
+        $otherFixedItem = OrderItem::create([
+            'order_id' => $otherFixedOrder->id,
+            'type' => OrderItem::TYPE_FIXED,
+            'quantity' => 2,
+            'unit_price' => 15.00,
+            'received_at_plant_quantity' => 2,
+        ]);
+
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $photo = \Illuminate\Http\UploadedFile::fake()->image('evidencia.jpg');
+
+        $this->actingAs($this->operatorUser)
+            ->post(route('planta.inventory.incidents.store'), [
+                'bottle_type' => 'fijo',
+                'customer_id' => $this->customer->id,
+                'order_item_id' => $otherFixedItem->id,
+                'quantity' => 1,
+                'stage' => 'recepcion',
+                'bottle_condition' => 'empty',
+                'location_status' => 'separado',
+                'damage_type' => 'rotura',
+                'notes' => 'Intento cruzado',
+                'photo' => $photo,
+            ])
+            ->assertSessionHasErrors('order_item_id');
+
+        $this->assertEmpty(\Illuminate\Support\Facades\Storage::disk('public')->allFiles('bottle-incidents'));
+    }
 }

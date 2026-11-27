@@ -186,7 +186,7 @@ const quickActions = computed(() => [
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="hidden md:flex flex-wrap items-center gap-2.5">
                             <Link
                                 :href="route('planta.quick-refill.index')"
                                 class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#1E1545] hover:bg-[#F4F3F8] font-bold text-xs sm:text-sm shadow-sm transition-colors"

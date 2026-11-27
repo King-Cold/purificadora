@@ -23,10 +23,6 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
-    pendingUnloads: {
-        type: Array,
-        default: () => [],
-    },
     recentMovements: {
         type: Array,
         default: () => [],
@@ -38,7 +34,7 @@ const props = defineProps({
 });
 
 const page = usePage();
-const formError = computed(() => page.props.errors?.transfer || page.props.errors?.unload || null);
+const formError = computed(() => page.props.errors?.transfer || null);
 
 // Modal para aceptar transferencia
 const selectedTransfer = ref(null);
@@ -160,41 +156,6 @@ const submitRejectTransfer = () => {
     });
 };
 
-// Modal para proponer descarga a planta
-const showUnloadModal = ref(false);
-const unloadForm = useForm({
-    bottle_type: 'cambio',
-    bottle_condition: 'empty',
-    quantity: 1,
-    customer_id: null,
-    notes: '',
-});
-
-const openUnloadModal = () => {
-    unloadForm.bottle_type = 'cambio';
-    unloadForm.bottle_condition = 'empty';
-    const availableEmpty = props.truckInventory.exchange_empty_uncommitted ?? props.truckInventory.exchange_empty_collected ?? 1;
-    unloadForm.quantity = Math.max(1, availableEmpty);
-    unloadForm.customer_id = null;
-    unloadForm.notes = '';
-    unloadForm.clearErrors();
-    showUnloadModal.value = true;
-};
-
-const closeUnloadModal = () => {
-    showUnloadModal.value = false;
-};
-
-const submitUnload = () => {
-    if (unloadForm.processing) return;
-    unloadForm.post(route('repartidor.truck-load.propose-unload'), {
-        preserveScroll: true,
-        onSuccess: () => {
-            closeUnloadModal();
-        },
-    });
-};
-
 // Modal para reportar inconveniente (botón ámbar)
 const showInconvenienceModal = ref(false);
 const inconvenienceForm = useForm({
@@ -286,7 +247,6 @@ const handleModalEscape = (e) => {
     if (e.key !== 'Escape') return;
     if (showAcceptModal.value) closeAcceptModal();
     else if (showRejectModal.value) closeRejectModal();
-    else if (showUnloadModal.value) closeUnloadModal();
     else if (showInconvenienceModal.value) showInconvenienceModal.value = false;
 };
 
@@ -299,12 +259,11 @@ onUnmounted(() => {
 });
 
 useAutoRefreshOnFocus(
-    ['truckInventory', 'fixedByCustomer', 'pendingTransfers', 'pendingUnloads', 'recentMovements'],
+    ['truckInventory', 'fixedByCustomer', 'pendingTransfers', 'recentMovements'],
     {
         shouldSkip: () =>
             showAcceptModal.value ||
             showRejectModal.value ||
-            showUnloadModal.value ||
             showInconvenienceModal.value,
     }
 );
@@ -325,22 +284,7 @@ useAutoRefreshOnFocus(
                     { label: 'Reparto', href: route('repartidor.dashboard') },
                     { label: 'Mi carga' },
                 ]"
-            >
-                <template
-                    v-if="canManage && ((truckInventory.fixed_empty_collected_total || 0) > 0 || (truckInventory.exchange_empty_uncommitted ?? truckInventory.exchange_empty_collected ?? 0) > 0 || (truckInventory.exchange_full_available || 0) > 0)"
-                    #actions
-                >
-                    <button
-                        @click="openUnloadModal"
-                        type="button"
-                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1E1545] hover:bg-[#2B1F60] text-white transition-colors min-h-[40px] cursor-pointer shadow-sm"
-                    >
-                        <i class="fa-solid fa-arrow-down text-xs"></i>
-                        <span class="sm:hidden">Bajar a Planta</span>
-                        <span class="hidden sm:inline">Descargar a Planta</span>
-                    </button>
-                </template>
-            </AdminPageHeader>
+            />
         </template>
 
         <div class="py-4 sm:py-6 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 pb-28 md:pb-16">
@@ -959,113 +903,6 @@ useAutoRefreshOnFocus(
         </div>
 
         <!-- ========================================================================= -->
-        <!-- MODAL: REGISTRAR DESCARGA A PLANTA                                        -->
-        <!-- ========================================================================= -->
-        <div
-            v-if="showUnloadModal"
-            @click.self="closeUnloadModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]"
-        >
-            <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-xl border border-slate-200 space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                        <i class="fa-solid fa-arrow-down text-slate-700"></i> Entregar botellones a planta
-                    </h3>
-                    <button @click="closeUnloadModal" type="button" class="text-slate-400 hover:text-slate-700">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-
-                <form @submit.prevent="submitUnload" class="space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Modalidad de envase *</label>
-                        <select
-                            v-model="unloadForm.bottle_type"
-                            class="w-full text-xs rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
-                        >
-                            <option value="cambio">Cambio</option>
-                            <option value="fijo">Fijo de Cliente Propietario</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Condición *</label>
-                        <select
-                            v-model="unloadForm.bottle_condition"
-                            class="w-full text-xs rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
-                        >
-                            <option value="empty">Vacío (recogido en ruta)</option>
-                            <option value="full">Lleno (sobrante no entregado)</option>
-                        </select>
-                    </div>
-
-                    <!-- Si es fijo, seleccionar cliente propietario disponible -->
-                    <div v-if="unloadForm.bottle_type === 'fijo'">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Cliente Propietario *</label>
-                        <select
-                            v-model="unloadForm.customer_id"
-                            class="w-full text-xs rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
-                            required
-                        >
-                            <option :value="null" disabled>Seleccionar cliente con fijos en camión</option>
-                            <option
-                                v-for="c in fixedByCustomer"
-                                :key="c.customer_id"
-                                :value="c.customer_id"
-                            >
-                                {{ c.customer_nickname ? `"${c.customer_nickname}"` : '' }}<template v-if="c.customer_nickname && c.customer_name"> - </template>{{ c.customer_name }} - Vacíos: {{ c.fixed_empty_collected }}
-                            </option>
-                        </select>
-                        <p v-if="unloadForm.errors.customer_id" class="text-xs text-rose-600 mt-1">
-                            {{ unloadForm.errors.customer_id }}
-                        </p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Cantidad a entregar *</label>
-                        <input
-                            v-model.number="unloadForm.quantity"
-                            type="number"
-                            min="1"
-                            class="w-full text-base font-bold text-slate-900 rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
-                            required
-                        />
-                        <p v-if="unloadForm.errors.quantity" class="text-xs text-rose-600 mt-1">
-                            {{ unloadForm.errors.quantity }}
-                        </p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Notas u observaciones</label>
-                        <input
-                            v-model="unloadForm.notes"
-                            type="text"
-                            placeholder="Ej. Retorno al cierre de ruta"
-                            class="w-full text-xs rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
-                        />
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                        <button
-                            @click="closeUnloadModal"
-                            type="button"
-                            class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            type="submit"
-                            :disabled="unloadForm.processing"
-                            class="px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-900 text-white hover:bg-blue-800 active:scale-95 disabled:opacity-50 transition"
-                        >
-                            {{ unloadForm.processing ? 'Registrando...' : 'Registrar entrega a planta' }}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- ========================================================================= -->
         <!-- MODAL: REPORTAR INCONVENIENTE EN CAMIÓN (BOTÓN ÁMBAR)                     -->
         <!-- ========================================================================= -->
         <div
@@ -1149,6 +986,10 @@ useAutoRefreshOnFocus(
                         />
                     </div>
 
+                    <div v-if="Object.keys(inconvenienceForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 space-y-1">
+                        <p v-for="(err, key) in inconvenienceForm.errors" :key="key">{{ err }}</p>
+                    </div>
+
                     <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                         <button
                             @click="showInconvenienceModal = false"
@@ -1160,9 +1001,9 @@ useAutoRefreshOnFocus(
                         <button
                             type="submit"
                             :disabled="inconvenienceForm.processing"
-                            class="min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 transition cursor-pointer"
+                            class="min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50 transition cursor-pointer"
                         >
-                            Guardar reporte
+                            {{ inconvenienceForm.processing ? 'Guardando...' : 'Guardar reporte' }}
                         </button>
                     </div>
                 </form>

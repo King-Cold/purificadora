@@ -1171,6 +1171,22 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     </button>
                 </div>
 
+                <CashTenderControl
+                    v-if="isAdvancePaymentMode"
+                    v-model="collectForm.cash_tendered"
+                    :amount-due="collectForm.quantity * unitPrice"
+                    label="Efectivo recibido (pago adelantado)"
+                    compact
+                />
+
+                <div
+                    v-if="Object.keys(collectForm.errors || {}).length > 0"
+                    role="alert"
+                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                >
+                    <p v-for="(err, key) in collectForm.errors" :key="key">{{ err }}</p>
+                </div>
+
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E9E7F0]">
                     <button
                         @click="closeCollectModal"
@@ -1181,9 +1197,9 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     </button>
                     <button
                         @click="submitCollection"
-                        :disabled="collectForm.processing"
+                        :disabled="collectForm.processing || (isAdvancePaymentMode && Number(collectForm.cash_tendered || 0) < (collectForm.quantity * unitPrice))"
                         type="button"
-                        class="px-4 py-2 rounded-xl bg-[#26845B] hover:bg-[#1F6D4B] text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                        class="px-4 py-2 rounded-xl bg-[#26845B] hover:bg-[#1F6D4B] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
                     >
                         {{ collectForm.processing ? 'Guardando...' : `Confirmar (${collectForm.quantity})` }}
                     </button>
@@ -1225,6 +1241,14 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     ></textarea>
                 </div>
 
+                <div
+                    v-if="Object.keys(cancelForm.errors || {}).length > 0"
+                    role="alert"
+                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                >
+                    <p v-for="(err, key) in cancelForm.errors" :key="key">{{ err }}</p>
+                </div>
+
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E9E7F0]">
                     <button
                         @click="closeCancelModal"
@@ -1237,7 +1261,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                         @click="submitCancelOrder"
                         :disabled="cancelForm.processing"
                         type="button"
-                        class="px-4 py-2 rounded-xl bg-[#E82147] hover:bg-[#C91A3B] text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                        class="px-4 py-2 rounded-xl bg-[#E82147] hover:bg-[#C91A3B] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
                     >
                         {{ cancelForm.processing ? 'Cancelando...' : 'Confirmar cancelación' }}
                     </button>
@@ -1293,6 +1317,14 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     </div>
                 </div>
 
+                <div
+                    v-if="Object.keys(incidentForm.errors || {}).length > 0"
+                    role="alert"
+                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                >
+                    <p v-for="(err, key) in incidentForm.errors" :key="key">{{ err }}</p>
+                </div>
+
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E9E7F0]">
                     <button
                         @click="closeIncidentModal"
@@ -1305,7 +1337,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                         @click="submitIncident"
                         :disabled="incidentForm.processing"
                         type="button"
-                        class="px-4 py-2 rounded-xl bg-[#D99A27] hover:bg-[#C0851B] text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                        class="px-4 py-2 rounded-xl bg-[#D99A27] hover:bg-[#C0851B] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
                     >
                         {{ incidentForm.processing ? 'Guardando...' : 'Guardar incidencia' }}
                     </button>
@@ -1425,6 +1457,14 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     />
                 </div>
 
+                <div
+                    v-if="Object.keys(deliverForm.errors || {}).length > 0"
+                    role="alert"
+                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                >
+                    <p v-for="(err, key) in deliverForm.errors" :key="key">{{ err }}</p>
+                </div>
+
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E9E7F0]">
                     <button
                         @click="closeDeliverModal"
@@ -1435,9 +1475,9 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     </button>
                     <button
                         @click="submitDeliver"
-                        :disabled="deliverForm.processing"
+                        :disabled="deliverForm.processing || ((deliverForm.payment_action === 'full_cash' || deliverForm.payment_action === 'partial_cash') && Number(deliverForm.cash_tendered || 0) < (deliverForm.units_paid_cash * deliverUnitPrice))"
                         type="button"
-                        class="px-4 py-2 rounded-xl bg-[#0071BA] hover:bg-[#005E9B] text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                        class="px-4 py-2 rounded-xl bg-[#0071BA] hover:bg-[#005E9B] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
                     >
                         {{ deliverForm.processing ? 'Guardando...' : 'Confirmar entrega' }}
                     </button>
@@ -1497,6 +1537,14 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     />
                 </div>
 
+                <div
+                    v-if="Object.keys(plantLoadForm.errors || {}).length > 0"
+                    role="alert"
+                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                >
+                    <p v-for="(err, key) in plantLoadForm.errors" :key="key">{{ err }}</p>
+                </div>
+
                 <div class="flex justify-end gap-2 pt-2 border-t border-[#E9E7F0]">
                     <button
                         type="button"
@@ -1509,7 +1557,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                         type="button"
                         @click="submitPlantLoad"
                         :disabled="plantLoadForm.processing"
-                        class="px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                        class="px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
                     >
                         {{ plantLoadForm.processing ? 'Guardando...' : `Subir (${plantLoadForm.quantity})` }}
                     </button>
@@ -1572,6 +1620,14 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     </div>
                 </div>
 
+                <div
+                    v-if="Object.keys(plantIncidentForm.errors || {}).length > 0"
+                    role="alert"
+                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                >
+                    <p v-for="(err, key) in plantIncidentForm.errors" :key="key">{{ err }}</p>
+                </div>
+
                 <div class="flex justify-end gap-2 pt-2 border-t border-[#E9E7F0]">
                     <button
                         type="button"
@@ -1584,7 +1640,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                         type="button"
                         @click="submitPlantIncident"
                         :disabled="plantIncidentForm.processing"
-                        class="px-4 py-2 rounded-xl bg-[#D99A27] hover:bg-[#C0851B] text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                        class="px-4 py-2 rounded-xl bg-[#D99A27] hover:bg-[#C0851B] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
                     >
                         {{ plantIncidentForm.processing ? 'Guardando...' : 'Registrar incidencia' }}
                     </button>

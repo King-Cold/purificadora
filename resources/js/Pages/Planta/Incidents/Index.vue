@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
     AlertTriangle,
     Camera,
@@ -21,7 +21,18 @@ const props = defineProps({
 const page = usePage();
 const incidentFilter = ref('pendientes'); // 'pendientes' | 'resueltas' | 'todas'
 
-useAutoRefreshOnFocus(['inventoryState', 'customersWithFixed']);
+const handleIncidentsEscape = (e) => {
+    if (e.key !== 'Escape') return;
+    if (previewModalUrl.value) previewModalUrl.value = null;
+    else if (showIncidentModal.value) showIncidentModal.value = false;
+};
+
+onMounted(() => window.addEventListener('keydown', handleIncidentsEscape));
+onUnmounted(() => window.removeEventListener('keydown', handleIncidentsEscape));
+
+useAutoRefreshOnFocus(['inventoryState', 'customersWithFixed'], {
+    shouldSkip: () => showIncidentModal.value || Boolean(previewModalUrl.value) || incidentForm.processing,
+});
 
 const allIncidents = computed(() => props.inventoryState?.incidents || []);
 const pendingIncidents = computed(() =>
@@ -493,9 +504,17 @@ const translateStage = (stage) => {
                         </div>
                     </div>
 
+                    <div v-if="incidentForm.errors.incident || incidentForm.errors.stage || incidentForm.errors.location_status" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
+                        <p v-if="incidentForm.errors.incident">{{ incidentForm.errors.incident }}</p>
+                        <p v-if="incidentForm.errors.stage">{{ incidentForm.errors.stage }}</p>
+                        <p v-if="incidentForm.errors.location_status">{{ incidentForm.errors.location_status }}</p>
+                    </div>
+
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="showIncidentModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="incidentForm.processing" class="h-10 px-5 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white text-xs font-bold cursor-pointer">Registrar incidencia</button>
+                        <button type="submit" :disabled="incidentForm.processing" class="h-10 px-5 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                            {{ incidentForm.processing ? 'Guardando...' : 'Registrar incidencia' }}
+                        </button>
                     </div>
                 </form>
             </div>

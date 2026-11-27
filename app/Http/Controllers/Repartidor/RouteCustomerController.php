@@ -120,45 +120,45 @@ class RouteCustomerController extends Controller
         $validated = $request->validate([
             'nickname' => ['required', 'string', 'max:100'],
             'name' => ['nullable', 'string', 'max:150'],
-            'delivery_zone' => ['nullable', 'string', \Illuminate\Validation\Rule::in(app(\App\Services\SettingService::class)->getDeliveryZoneKeys())],
-            'bottle_type' => ['nullable', 'string', 'in:fixed,exchange,none'],
-            'bottles_count' => ['nullable', 'integer', 'min:0'],
-            'fixed_bottles_count' => ['nullable', 'integer', 'min:0'],
-            'exchange_bottles_count' => ['nullable', 'integer', 'min:0'],
+            'delivery_zone' => ['nullable', 'string', \Illuminate\Validation\Rule::in(app(\App\Services\SettingService::class)->getDeliveryZoneKeys(true))],
         ], [
             'nickname.required' => 'El apodo del cliente es obligatorio.',
             'nickname.max' => 'El apodo no debe superar los 100 caracteres.',
             'name.max' => 'El nombre no debe superar los 150 caracteres.',
-            'delivery_zone.in' => 'La zona de reparto seleccionada no es válida.',
+            'delivery_zone.in' => 'La zona de reparto seleccionada no es válida o está pausada.',
         ]);
 
         $nickname = trim($validated['nickname']);
         $name = !empty($validated['name']) ? trim($validated['name']) : null;
         $deliveryZone = !empty($validated['delivery_zone']) ? $validated['delivery_zone'] : null;
 
-        // Clientes sin cuenta: no registran inventario fijo ni de cambio en su ficha
-        $customer = Customer::create([
-            'user_id' => null,
-            'nickname' => $nickname,
-            'name' => $name,
-            'fixed_bottles_count' => 0,
-            'exchange_bottles_count' => 0,
-        ]);
-
-        $zoneLabel = null;
-        if ($deliveryZone) {
-            $addr = \App\Models\CustomerAddress::create([
-                'customer_id' => $customer->id,
-                'street' => 'Domicilio conocido',
-                'exterior_number' => 'S/N',
-                'neighborhood' => 'Centro',
-                'city' => 'Hocabá',
-                'state' => 'Yucatán',
-                'delivery_zone' => $deliveryZone,
-                'is_default' => true,
+        [$customer, $zoneLabel] = \Illuminate\Support\Facades\DB::transaction(function () use ($nickname, $name, $deliveryZone) {
+            // Clientes sin cuenta: no registran inventario fijo ni de cambio en su ficha
+            $created = Customer::create([
+                'user_id' => null,
+                'nickname' => $nickname,
+                'name' => $name,
+                'fixed_bottles_count' => 0,
+                'exchange_bottles_count' => 0,
             ]);
-            $zoneLabel = $addr->zone_label;
-        }
+
+            $resolvedZoneLabel = null;
+            if ($deliveryZone) {
+                $addr = \App\Models\CustomerAddress::create([
+                    'customer_id' => $created->id,
+                    'street' => 'Sin calle registrada',
+                    'exterior_number' => 'S/N',
+                    'neighborhood' => 'Hocabá',
+                    'city' => 'Hocabá',
+                    'state' => 'Yucatán',
+                    'delivery_zone' => $deliveryZone,
+                    'is_default' => true,
+                ]);
+                $resolvedZoneLabel = $addr->zone_label;
+            }
+
+            return [$created, $resolvedZoneLabel];
+        });
 
         return redirect()->route('repartidor.customers.create')
             ->with('createdCustomer', [

@@ -215,6 +215,26 @@ const fixedCancelled = computed(() => {
 
 const fixedDelivered = ref(props.truck.fixed_available_for_customer > 0 ? props.truck.fixed_available_for_customer : 0);
 
+watch(
+    () => [props.order?.id, props.order?.exchange_requested, props.order?.fixed_requested, props.truck?.exchange_full_available, props.truck?.fixed_available_for_customer],
+    () => {
+        if (serveForm.processing) return;
+        const maxEx = props.order.exchange_requested > 0
+            ? Math.min(props.order.exchange_requested, props.truck.exchange_full_available)
+            : 0;
+        if (!emptiesCustomized.value) {
+            exchangeDelivered.value = Math.min(exchangeDelivered.value, maxEx);
+            exchangeEmptyReceived.value = exchangeDelivered.value;
+        } else {
+            exchangeDelivered.value = Math.min(exchangeDelivered.value, exchangeEmptyReceived.value, maxEx);
+        }
+        const maxFixedReq = props.order.fixed_requested > 0 ? props.order.fixed_requested : 0;
+        fixedCollected.value = Math.min(fixedCollected.value, maxFixedReq);
+        const maxFixedTruck = props.truck.fixed_available_for_customer > 0 ? props.truck.fixed_available_for_customer : 0;
+        fixedDelivered.value = Math.min(fixedDelivered.value, maxFixedTruck);
+    }
+);
+
 const totalDeliveredBottles = computed(() => {
     return Number(exchangeDelivered.value || 0) + Number(fixedDelivered.value || 0);
 });
@@ -264,6 +284,10 @@ const cashAmountToPay = computed(() => {
 const cashTendered = ref(cashAmountToPay.value);
 watch(cashAmountToPay, (newVal) => {
     cashTendered.value = newVal;
+});
+
+const isCashInsufficient = computed(() => {
+    return unitsPaidCash.value > 0 && Number(cashTendered.value || 0) < cashAmountToPay.value;
 });
 
 const changeReturned = computed(() => {
@@ -748,10 +772,23 @@ useAutoRefreshOnFocus(['order', 'truck', 'pending_debt'], {
                         </div>
 
                         <!-- Botón de confirmación sticky al alcance del pulgar -->
-                        <div v-if="isPureExchange" class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
+                        <div v-if="isPureExchange" class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)] space-y-2">
+                            <div
+                                v-if="isCashInsufficient && !showAdvancedOptions"
+                                class="p-3 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-bold flex items-center justify-between gap-2 shadow-sm"
+                            >
+                                <span>El efectivo recibido ({{ formatCurrency(cashTendered) }}) es menor al total ({{ formatCurrency(cashAmountToPay) }}).</span>
+                                <button
+                                    type="button"
+                                    @click="showAdvancedOptions = true"
+                                    class="px-2.5 py-1.5 rounded-lg bg-white border border-[#F6C8D2] text-[#B91C3C] font-extrabold shrink-0 cursor-pointer"
+                                >
+                                    Ajustar
+                                </button>
+                            </div>
                             <button
                                 @click="submitServe"
-                                :disabled="serveForm.processing || isCreditExceeded || (unitsPaidCash > 0 && cashTendered < cashAmountToPay)"
+                                :disabled="serveForm.processing || isCreditExceeded || isCashInsufficient"
                                 type="button"
                                 class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#26845B] hover:bg-[#1F6D4B] text-white active:scale-[0.99] transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
                             >
@@ -913,10 +950,23 @@ useAutoRefreshOnFocus(['order', 'truck', 'pending_debt'], {
                         </div>
                     </section>
 
-                    <div class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
+                    <div class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)] space-y-2">
+                        <div
+                            v-if="isCashInsufficient && !showCashCalculator"
+                            class="p-3 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-bold flex items-center justify-between gap-2 shadow-sm"
+                        >
+                            <span>El efectivo recibido ({{ formatCurrency(cashTendered) }}) es menor al total ({{ formatCurrency(cashAmountToPay) }}).</span>
+                            <button
+                                type="button"
+                                @click="showCashCalculator = true"
+                                class="px-2.5 py-1.5 rounded-lg bg-white border border-[#F6C8D2] text-[#B91C3C] font-extrabold shrink-0 cursor-pointer"
+                            >
+                                Ajustar
+                            </button>
+                        </div>
                         <button
                             @click="submitServe"
-                            :disabled="serveForm.processing || isCreditExceeded || (unitsPaidCash > 0 && cashTendered < cashAmountToPay)"
+                            :disabled="serveForm.processing || isCreditExceeded || isCashInsufficient"
                             type="button"
                             class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#26845B] hover:bg-[#1F6D4B] text-white active:scale-[0.99] transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
                         >

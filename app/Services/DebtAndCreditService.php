@@ -19,6 +19,27 @@ class DebtAndCreditService
     ) {}
 
     /**
+     * Convierte un monto monetario decimal a centavos enteros para evitar imprecisiones de punto flotante.
+     */
+    protected function toCents(float|int|string|null $amount): int
+    {
+        return (int) round(((float) ($amount ?? 0)) * 100);
+    }
+
+    /**
+     * Calcula unidades cubiertas por pago acumulado sin redondear unidades parciales.
+     */
+    protected function coveredUnitsForCharge(OrderCharge $charge): int
+    {
+        $unitCents = $this->toCents($charge->unit_price);
+        if ($unitCents <= 0) {
+            return 0;
+        }
+
+        return intdiv($this->toCents($charge->paid_amount), $unitCents);
+    }
+
+    /**
      * Obtiene los cargos pendientes/parcialmente pagados reutilizando la relación si ya fue precargada.
      */
     protected function resolvePendingCharges(Customer $customer)
@@ -48,9 +69,8 @@ class DebtAndCreditService
         $pendingAmount = 0.0;
 
         foreach ($charges as $charge) {
-            $unitPrice = (float) $charge->unit_price;
-            if ($unitPrice > 0) {
-                $coveredUnits = (int) floor((float) $charge->paid_amount / $unitPrice);
+            if ($this->toCents($charge->unit_price) > 0) {
+                $coveredUnits = $this->coveredUnitsForCharge($charge);
                 $pendingBottles += max(0, (int) $charge->quantity_delivered - $coveredUnits);
             }
             $pendingAmount += (float) $charge->remainingAmount();
@@ -71,11 +91,10 @@ class DebtAndCreditService
     {
         $pendingBottles = 0;
         foreach ($this->resolvePendingCharges($customer) as $charge) {
-            $unitPrice = (float) $charge->unit_price;
-            if ($unitPrice <= 0) {
+            if ($this->toCents($charge->unit_price) <= 0) {
                 continue;
             }
-            $coveredUnits = (int) floor((float) $charge->paid_amount / $unitPrice);
+            $coveredUnits = $this->coveredUnitsForCharge($charge);
             $pendingBottles += max(0, (int) $charge->quantity_delivered - $coveredUnits);
         }
 
@@ -202,20 +221,20 @@ class DebtAndCreditService
      * Calcula el importe exacto requerido para liquidar una cantidad entera de botellones
      * utilizando los precios históricos de los cargos pendientes más antiguos.
      */
-    public function calculateExactAmountForBottles(Customer $customer, int $bottlesCount): array
+    public function calculateExactAmountForBottles(Customer $customer, int $bottlesCount, $preloadedCharges = null): array
     {
         if ($bottlesCount <= 0) {
             throw new OrderBusinessRuleException('La cantidad de botellones a liquidar debe ser al menos 1.', 'bottles', 422);
         }
 
-        $pendingCharges = OrderCharge::where('customer_id', $customer->id)
+        $pendingCharges = $preloadedCharges ?? OrderCharge::where('customer_id', $customer->id)
             ->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
             ->orderBy('created_at', 'asc')
             ->get();
 
         $plan = [];
         $neededBottles = $bottlesCount;
-        $totalExactAmount = 0.00;
+        $totalExactCents = 0;
 
         foreach ($pendingCharges as $charge) {
             if ($neededBottles <= 0) {
@@ -223,11 +242,12 @@ class DebtAndCreditService
             }
 
             $unitPrice = (float) $charge->unit_price;
-            if ($unitPrice <= 0) {
+            $unitCents = $this->toCents($unitPrice);
+            if ($unitCents <= 0) {
                 continue;
             }
 
-            $alreadyPaidUnits = (int) floor((float) $charge->paid_amount / $unitPrice);
+            $alreadyPaidUnits = $this->coveredUnitsForCharge($charge);
             $unpaidUnitsInCharge = max(0, (int) $charge->quantity_delivered - $alreadyPaidUnits);
 
             if ($unpaidUnitsInCharge <= 0) {
@@ -235,7 +255,8 @@ class DebtAndCreditService
             }
 
             $unitsFromThisCharge = min($neededBottles, $unpaidUnitsInCharge);
-            $amountFromThisCharge = round($unitsFromThisCharge * $unitPrice, 2);
+            $amountCentsFromThisCharge = $unitsFromThisCharge * $unitCents;
+            $amountFromThisCharge = round($amountCentsFromThisCharge / 100, 2);
 
             $plan[] = [
                 'charge' => $charge,
@@ -243,7 +264,7 @@ class DebtAndCreditService
                 'amount' => $amountFromThisCharge,
             ];
 
-            $totalExactAmount += $amountFromThisCharge;
+            $totalExactCents += $amountCentsFromThisCharge;
             $neededBottles -= $unitsFromThisCharge;
         }
 
@@ -257,7 +278,7 @@ class DebtAndCreditService
         }
 
         return [
-            'exact_amount' => round($totalExactAmount, 2),
+            'exact_amount' => round($totalExactCents / 100, 2),
             'bottles_count' => $bottlesCount,
             'plan' => $plan,
         ];
@@ -290,27 +311,31 @@ class DebtAndCreditService
             // CASO A: No hay cargos pendientes en BD (pago directo sin deuda previa)
             if ($pendingCharges->isEmpty()) {
                 $defaultUnitPrice = $this->settingService->getCurrentRefillPrice();
+                $unitCents = $this->toCents($defaultUnitPrice);
+                $cashCents = $this->toCents($cashTendered);
+
                 if ($bottlesToSettle !== null) {
-                    $exactAmount = round($bottlesToSettle * $defaultUnitPrice, 2);
-                    if ($cashTendered < $exactAmount) {
+                    $exactCents = $bottlesToSettle * $unitCents;
+                    $exactAmount = round($exactCents / 100, 2);
+                    if ($cashCents < $exactCents) {
                         throw new OrderBusinessRuleException(
                             "El efectivo recibido (\${$cashTendered}) es insuficiente para liquidar {$bottlesToSettle} botellón(es) (\${$exactAmount}).",
                             'cash_tendered',
                             422
                         );
                     }
-                    $changeReturned = round($cashTendered - $exactAmount, 2);
+                    $changeReturned = round(($cashCents - $exactCents) / 100, 2);
                     $settledBottles = $bottlesToSettle;
                 } else {
-                    if (fmod($cashTendered, $defaultUnitPrice) != 0.0) {
+                    if ($unitCents <= 0 || ($cashCents % $unitCents) !== 0) {
                         throw new OrderBusinessRuleException(
                             'No se permiten abonos parciales de un botellón. El pago debe liquidar unidades completas.',
                             'amount',
                             422
                         );
                     }
-                    $settledBottles = (int) ($cashTendered / $defaultUnitPrice);
-                    $exactAmount = $cashTendered;
+                    $settledBottles = intdiv($cashCents, $unitCents);
+                    $exactAmount = round($cashCents / 100, 2);
                     $changeReturned = 0.00;
                 }
 
@@ -329,11 +354,11 @@ class DebtAndCreditService
 
             // CASO B: Hay cargos pendientes con precios históricos
             if ($bottlesToSettle !== null) {
-                $calc = $this->calculateExactAmountForBottles($customer, $bottlesToSettle);
+                $calc = $this->calculateExactAmountForBottles($customer, $bottlesToSettle, $pendingCharges);
                 $exactAmount = $calc['exact_amount'];
                 $plan = $calc['plan'];
 
-                if ($cashTendered < $exactAmount) {
+                if ($this->toCents($cashTendered) < $this->toCents($exactAmount)) {
                     throw new OrderBusinessRuleException(
                         "El efectivo recibido (\${$cashTendered}) es insuficiente para liquidar {$bottlesToSettle} botellón(es) (\${$exactAmount}).",
                         'cash_tendered',
@@ -341,27 +366,28 @@ class DebtAndCreditService
                     );
                 }
 
-                $changeReturned = round($cashTendered - $exactAmount, 2);
+                $changeReturned = round(($this->toCents($cashTendered) - $this->toCents($exactAmount)) / 100, 2);
                 $settledBottles = $bottlesToSettle;
             } else {
                 // Si no se especificó botellones, determinar si cashTendered corresponde exactamente a unidades completas acumuladas
-                $accumulatedExact = 0.00;
+                $cashCents = $this->toCents($cashTendered);
+                $accumulatedCents = 0;
                 $accumulatedBottles = 0;
                 $foundExactMatch = false;
 
                 foreach ($pendingCharges as $charge) {
-                    $unitPrice = (float) $charge->unit_price;
-                    if ($unitPrice <= 0) {
+                    $unitCents = $this->toCents($charge->unit_price);
+                    if ($unitCents <= 0) {
                         continue;
                     }
-                    $alreadyPaidUnits = (int) floor((float) $charge->paid_amount / $unitPrice);
+                    $alreadyPaidUnits = $this->coveredUnitsForCharge($charge);
                     $unpaidUnitsInCharge = max(0, (int) $charge->quantity_delivered - $alreadyPaidUnits);
 
                     for ($i = 1; $i <= $unpaidUnitsInCharge; $i++) {
-                        $accumulatedExact = round($accumulatedExact + $unitPrice, 2);
+                        $accumulatedCents += $unitCents;
                         $accumulatedBottles++;
 
-                        if (abs($accumulatedExact - $cashTendered) < 0.001) {
+                        if ($accumulatedCents === $cashCents) {
                             $foundExactMatch = true;
                             break 2;
                         }
@@ -376,10 +402,10 @@ class DebtAndCreditService
                     );
                 }
 
-                $exactAmount = $cashTendered;
+                $exactAmount = round($cashCents / 100, 2);
                 $changeReturned = 0.00;
                 $settledBottles = $accumulatedBottles;
-                $calc = $this->calculateExactAmountForBottles($customer, $settledBottles);
+                $calc = $this->calculateExactAmountForBottles($customer, $settledBottles, $pendingCharges);
                 $plan = $calc['plan'];
             }
 
@@ -447,7 +473,7 @@ class DebtAndCreditService
             ->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
             ->map(function (OrderCharge $charge) {
                 $unitPrice = (float) $charge->unit_price;
-                $alreadyPaidUnits = $unitPrice > 0 ? (int) floor((float) $charge->paid_amount / $unitPrice) : 0;
+                $alreadyPaidUnits = $this->coveredUnitsForCharge($charge);
                 $unpaidUnits = max(0, (int) $charge->quantity_delivered - $alreadyPaidUnits);
 
                 return [

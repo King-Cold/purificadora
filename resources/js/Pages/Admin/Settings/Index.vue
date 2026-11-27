@@ -148,6 +148,7 @@ const resetBottleForm = () => {
 };
 
 const submitBottleForm = () => {
+    if (bottleForm.processing) return;
     const options = {
         preserveScroll: true,
         onSuccess: () => {
@@ -325,6 +326,7 @@ const resetScheduleForm = () => {
 };
 
 const submitSchedule = () => {
+    if (scheduleForm.processing) return;
     scheduleForm.put(route('admin.settings.schedule.update'), {
         preserveScroll: true,
         onError: () => {
@@ -391,6 +393,7 @@ const resetDebtLimitForm = () => {
 };
 
 const submitDebtLimit = () => {
+    if (debtLimitForm.processing) return;
     debtLimitForm.put(route('admin.settings.debt-limit.update'), {
         preserveScroll: true,
         onError: () => {
@@ -475,6 +478,7 @@ const isZonesFormDirty = computed(() => {
 });
 
 const submitZones = () => {
+    if (zonesForm.processing) return;
     zonesForm.put(route('admin.settings.zones.update'), {
         preserveScroll: true,
         onError: () => {

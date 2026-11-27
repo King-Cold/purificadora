@@ -49,6 +49,12 @@ class CustomerAddressRequest extends FormRequest
      */
     public function rules(): array
     {
+        $allowedZones = app(SettingService::class)->getDeliveryZoneKeys(true);
+        $currentAddress = $this->route('address');
+        if ($currentAddress && !empty($currentAddress->delivery_zone) && !in_array($currentAddress->delivery_zone, $allowedZones, true)) {
+            $allowedZones[] = $currentAddress->delivery_zone;
+        }
+
         return [
             'municipality_type' => ['required', 'in:hocaba,other'],
             'other_municipality' => ['required_if:municipality_type,other', 'nullable', 'string', 'max:100'],
@@ -56,7 +62,7 @@ class CustomerAddressRequest extends FormRequest
                 'required_if:municipality_type,hocaba',
                 'nullable',
                 'string',
-                Rule::in(app(SettingService::class)->getDeliveryZoneKeys()),
+                Rule::in($allowedZones),
             ],
             'street_and_number' => ['required', 'string', 'max:200'],
             'reference' => ['nullable', 'string', 'max:500'],

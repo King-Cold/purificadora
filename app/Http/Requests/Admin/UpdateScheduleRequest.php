@@ -76,7 +76,9 @@ class UpdateScheduleRequest extends FormRequest
 
             // 4. La hora límite de pedidos debe ser posterior al fin del descanso
             if ($cutoffMin <= $breakEndMin) {
-                $cutoffFormatted = Carbon::createFromTime((int) floor($cutoffMin / 60), $cutoffMin % 60)->format('H:i');
+                $cutoffFormatted = $cutoffMin >= 0
+                    ? Carbon::createFromTime((int) floor($cutoffMin / 60), $cutoffMin % 60)->format('H:i')
+                    : '00:00 (día anterior)';
                 $v->errors()->add(
                     'order_cutoff_advance_minutes',
                     "La hora límite de pedidos calculada ({$cutoffFormatted}) debe ser posterior al fin del descanso ({$breakEnd})."

@@ -67,7 +67,7 @@ class BranchSchedule extends Model
     {
         return Attribute::make(
             get: function (): string {
-                $closing = Carbon::createFromFormat('H:i', $this->opening_time ? substr($this->closing_time, 0, 5) : '19:00');
+                $closing = Carbon::createFromFormat('H:i', $this->closing_time ? substr($this->closing_time, 0, 5) : '19:00', \App\Support\BusinessDate::TIMEZONE);
                 $cutoff = $closing->subMinutes($this->order_cutoff_advance_minutes ?? 60);
                 return $cutoff->format('H:i');
             }
