@@ -591,4 +591,128 @@ class ClientTrackingAndAdminSupervisionTest extends TestCase
         $response->assertStatus(403);
         $this->assertNotEquals(Order::STATUS_CANCELLED, $order->fresh()->status);
     }
+
+    /**
+     * El detalle de pedido distingue el importe aplicado al pedido actual cuando un pago FIFO cubre adeudos previos.
+     */
+    public function test_admin_order_show_distinguishes_fifo_allocated_payment_amount(): void
+    {
+        $driver = User::factory()->create(['name' => 'Repartidor Prueba']);
+        $driver->assignRole('Repartidor');
+
+        $oldOrder = Order::create([
+            'folio' => 'PED-FIFO-OLD',
+            'customer_id' => $this->customer->id,
+            'recipient_name' => $this->customer->name,
+            'delivery_street' => 'Calle 18',
+            'delivery_city' => 'Hocabá',
+            'address_snapshot' => ['street' => 'Calle 18', 'city' => 'Hocabá'],
+            'status' => Order::STATUS_DELIVERED,
+            'total_bottles' => 1,
+            'subtotal' => 15.00,
+            'total_amount' => 15.00,
+        ]);
+
+        $oldItem = OrderItem::create([
+            'order_id' => $oldOrder->id,
+            'bottle_presentation_id' => $this->presentation->id,
+            'type' => OrderItem::TYPE_FIXED,
+            'bottle_type' => 'fijo',
+            'quantity' => 1,
+            'unit_price' => 15.00,
+            'subtotal' => 15.00,
+            'status' => OrderItem::STATUS_DELIVERED,
+            'delivered_quantity' => 1,
+            'cancelled_quantity' => 0,
+        ]);
+
+        $oldCharge = \App\Models\OrderCharge::create([
+            'order_id' => $oldOrder->id,
+            'order_item_id' => $oldItem->id,
+            'customer_id' => $this->customer->id,
+            'bottle_type' => OrderItem::TYPE_FIXED,
+            'quantity_delivered' => 1,
+            'unit_price' => 15.00,
+            'total_amount' => 15.00,
+            'paid_amount' => 15.00,
+            'status' => \App\Models\OrderCharge::STATUS_PAID,
+        ]);
+
+        $currentOrder = Order::create([
+            'folio' => 'PED-FIFO-CUR',
+            'customer_id' => $this->customer->id,
+            'recipient_name' => $this->customer->name,
+            'delivery_street' => 'Calle 18',
+            'delivery_city' => 'Hocabá',
+            'address_snapshot' => ['street' => 'Calle 18', 'city' => 'Hocabá'],
+            'status' => Order::STATUS_DELIVERED,
+            'total_bottles' => 2,
+            'subtotal' => 30.00,
+            'total_amount' => 30.00,
+        ]);
+
+        $curItem = OrderItem::create([
+            'order_id' => $currentOrder->id,
+            'bottle_presentation_id' => $this->presentation->id,
+            'type' => OrderItem::TYPE_FIXED,
+            'bottle_type' => 'fijo',
+            'quantity' => 2,
+            'unit_price' => 15.00,
+            'subtotal' => 30.00,
+            'status' => OrderItem::STATUS_DELIVERED,
+            'delivered_quantity' => 2,
+            'cancelled_quantity' => 0,
+        ]);
+
+        $currentCharge = \App\Models\OrderCharge::create([
+            'order_id' => $currentOrder->id,
+            'order_item_id' => $curItem->id,
+            'customer_id' => $this->customer->id,
+            'bottle_type' => OrderItem::TYPE_FIXED,
+            'quantity_delivered' => 2,
+            'unit_price' => 15.00,
+            'total_amount' => 30.00,
+            'paid_amount' => 15.00,
+            'status' => \App\Models\OrderCharge::STATUS_PARTIALLY_PAID,
+        ]);
+
+        $payment = OrderPayment::create([
+            'order_id' => $currentOrder->id,
+            'customer_id' => $this->customer->id,
+            'amount' => 30.00,
+            'cash_tendered' => 30.00,
+            'change_returned' => 0.00,
+            'bottles_covered_count' => 2,
+            'received_by_user_id' => $driver->id,
+            'payment_method' => 'cash',
+        ]);
+
+        \App\Models\PaymentChargeAllocation::create([
+            'order_payment_id' => $payment->id,
+            'order_charge_id' => $oldCharge->id,
+            'amount_applied' => 15.00,
+            'bottles_count' => 1,
+            'created_at' => now(),
+        ]);
+
+        \App\Models\PaymentChargeAllocation::create([
+            'order_payment_id' => $payment->id,
+            'order_charge_id' => $currentCharge->id,
+            'amount_applied' => 15.00,
+            'bottles_count' => 1,
+            'created_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.orders.show', $currentOrder->id));
+
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Orders/Show')
+            ->has('order.payments', 1)
+            ->where('order.payments.0.amount', 15)
+            ->where('order.payments.0.bottles_count', 1)
+            ->where('order.payments.0.total_payment_amount', 30)
+            ->where('order.payments.0.other_orders_amount', 15)
+            ->where('order.payments.0.other_folios.0', 'PED-FIFO-OLD')
+        );
+    }
 }

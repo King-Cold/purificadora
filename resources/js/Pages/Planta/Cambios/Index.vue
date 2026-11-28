@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
@@ -384,15 +384,14 @@ useAutoRefreshOnFocus(
                         <MoreHorizontal class="w-4 h-4" />
                     </button>
 
-                    <!-- Escritorio: botones directos -->
-                    <button
-                        type="button"
-                        @click="openInconvenienceModal"
-                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#FEF6E7] hover:bg-[#FDEBC8] text-[#9A670E] border border-[#F5DFB5] text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-sm"
+                    <!-- Escritorio: enlace limpio a Incidencias y acciones de conteo -->
+                    <Link
+                        :href="route('planta.incidents.index')"
+                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#FEF6E7] hover:bg-[#FDEBC8] text-[#9A670E] border border-[#F5DFB5] text-xs font-semibold transition-colors min-h-[40px]"
                     >
                         <AlertTriangle class="w-3.5 h-3.5" />
-                        <span>Reportar dañado / perdido</span>
-                    </button>
+                        <span>Incidencias</span>
+                    </Link>
 
                     <button
                         type="button"
@@ -506,115 +505,92 @@ useAutoRefreshOnFocus(
                 </div>
             </div>
 
-            <!-- Escritorio/Tablet: 3 tarjetas completas -->
+            <!-- Escritorio/Tablet: 3 tarjetas completas con encabezados pálidos -->
             <div class="hidden sm:grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- En Planta -->
-                <div class="bg-white rounded-2xl border border-[#E9E7F0] p-5 shadow-[0_2px_12px_-6px_rgba(30,21,69,0.06)] flex flex-col justify-between gap-3">
-                    <div class="flex items-start justify-between gap-3">
-                        <div>
-                            <span class="text-xs font-semibold text-[#747181] flex items-center gap-1.5">
-                                <span class="h-2 w-2 rounded-full bg-[#0071BA]"></span>
-                                En Planta
-                            </span>
-                            <div class="mt-1 text-3xl font-extrabold text-[#292638] tracking-tight tabular-nums">
-                                {{ plantTotal }}
-                            </div>
-                        </div>
-                        <div class="h-11 w-11 rounded-2xl bg-[#E9F3F8] text-[#0071BA] flex items-center justify-center shrink-0">
-                            <Factory class="w-5 h-5" />
-                        </div>
+                <!-- En Planta (Azul pálido) -->
+                <div class="bg-white rounded-2xl border border-[#C8E3F6] overflow-hidden flex flex-col justify-between">
+                    <div class="bg-gradient-to-r from-[#E6F2FC] via-[#EFF6FD] to-[#F7FBFF] px-5 py-3 border-b border-[#D2E6F7] flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">En Planta</span>
+                        <Factory class="w-4 h-4 text-[#0071BA]" />
                     </div>
-
-                    <div class="flex items-center gap-2 pt-2 border-t border-[#F4F3F8] text-xs font-semibold tabular-nums">
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F4F3F8] text-[#292638]">
-                            {{ balances.exchange_empty_available }} vacíos
-                        </span>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E8F2EC] text-[#26845B]">
-                            {{ balances.exchange_full_ready }} llenos
-                        </span>
+                    <div class="p-5 flex flex-col justify-between gap-3 flex-1">
+                        <div class="text-3xl font-extrabold text-[#292638] tracking-tight tabular-nums">
+                            {{ plantTotal }}
+                        </div>
+                        <div class="flex items-center gap-2 pt-2 border-t border-[#F4F3F8] text-xs font-semibold tabular-nums">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F4F3F8] text-[#292638]">
+                                {{ balances.exchange_empty_available }} vacíos
+                            </span>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E8F2EC] text-[#26845B]">
+                                {{ balances.exchange_full_ready }} llenos
+                            </span>
+                        </div>
                     </div>
                 </div>
 
-                <!-- En Camión -->
-                <div class="bg-white rounded-2xl border border-[#E9E7F0] p-5 shadow-[0_2px_12px_-6px_rgba(30,21,69,0.06)] flex flex-col justify-between gap-3">
-                    <div class="flex items-start justify-between gap-3">
-                        <div>
-                            <span class="text-xs font-semibold text-[#747181] flex items-center gap-1.5">
-                                <span class="h-2 w-2 rounded-full bg-[#1E1545]"></span>
-                                En Camión
-                            </span>
-                            <div class="mt-1 text-3xl font-extrabold text-[#292638] tracking-tight tabular-nums">
-                                {{ truckTotal }}
-                            </div>
-                        </div>
-                        <div class="h-11 w-11 rounded-2xl bg-[#EEEAF7] text-[#1E1545] flex items-center justify-center shrink-0">
-                            <Truck class="w-5 h-5" />
-                        </div>
+                <!-- En Camión (Verde pálido) -->
+                <div class="bg-white rounded-2xl border border-[#C3E5D3] overflow-hidden flex flex-col justify-between">
+                    <div class="bg-gradient-to-r from-[#E6F5ED] via-[#EFF9F4] to-[#F7FCFA] px-5 py-3 border-b border-[#CBE8D9] flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#1B5E42]">En Camión</span>
+                        <Truck class="w-4 h-4 text-[#26845B]" />
                     </div>
-
-                    <div class="flex items-center gap-2 pt-2 border-t border-[#F4F3F8] text-xs font-semibold tabular-nums">
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E8F2EC] text-[#26845B]">
-                            {{ truckSummary.exchange_full_available }} llenos
-                        </span>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E9F3F8] text-[#0071BA]">
-                            {{ truckSummary.exchange_empty_collected }} vacíos
-                        </span>
+                    <div class="p-5 flex flex-col justify-between gap-3 flex-1">
+                        <div class="text-3xl font-extrabold text-[#292638] tracking-tight tabular-nums">
+                            {{ truckTotal }}
+                        </div>
+                        <div class="flex items-center gap-2 pt-2 border-t border-[#F4F3F8] text-xs font-semibold tabular-nums">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E8F2EC] text-[#26845B]">
+                                {{ truckSummary.exchange_full_available }} llenos
+                            </span>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E9F3F8] text-[#0071BA]">
+                                {{ truckSummary.exchange_empty_collected }} vacíos
+                            </span>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Total Circuito (Meta visible solo para Administrador) -->
-                <div class="bg-white rounded-2xl border border-[#E9E7F0] p-5 shadow-[0_2px_12px_-6px_rgba(30,21,69,0.06)] flex flex-col justify-between gap-3">
-                    <div class="flex items-start justify-between gap-3">
-                        <div>
-                            <span class="text-xs font-semibold text-[#747181] flex items-center gap-1.5">
-                                <span
-                                    class="h-2 w-2 rounded-full"
-                                    :class="(!isAdmin || isTargetExact) ? 'bg-[#26845B]' : 'bg-[#A97827]'"
-                                ></span>
-                                Total en circuito
+                <!-- Total Circuito (Morado pálido) -->
+                <div class="bg-white rounded-2xl border border-[#DDD7EB] overflow-hidden flex flex-col justify-between">
+                    <div class="bg-gradient-to-r from-[#EEEAF7] via-[#F4F1FA] to-[#FAF9FD] px-5 py-3 border-b border-[#D8CEEE] flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#1E1545]">Total en circuito</span>
+                        <Scale class="w-4 h-4 text-[#1E1545]" />
+                    </div>
+                    <div class="p-5 flex flex-col justify-between gap-3 flex-1">
+                        <div class="flex items-baseline gap-2">
+                            <span class="text-3xl font-extrabold text-[#292638] tracking-tight tabular-nums">
+                                {{ activeTotal }}
                             </span>
-                            <div class="mt-1 flex items-baseline gap-2">
-                                <span class="text-3xl font-extrabold text-[#292638] tracking-tight tabular-nums">
-                                    {{ activeTotal }}
+                            <span v-if="isAdmin" class="text-xs font-semibold text-[#747181] tabular-nums">
+                                / {{ targetQuantity }} meta
+                            </span>
+                            <span v-else class="text-xs font-semibold text-[#747181]">
+                                botellones
+                            </span>
+                        </div>
+
+                        <div v-if="isAdmin" class="space-y-1.5 pt-2 border-t border-[#F4F3F8]">
+                            <div class="flex items-center justify-between text-[11px] font-semibold">
+                                <span :class="isTargetExact ? 'text-[#26845B]' : 'text-[#9A670E]'">
+                                    <template v-if="isTargetExact">Cuadra al 100% con la meta</template>
+                                    <template v-else-if="targetDifference < 0">Faltan {{ Math.abs(targetDifference) }} para la meta</template>
+                                    <template v-else>+{{ targetDifference }} sobre la meta</template>
                                 </span>
-                                <span v-if="isAdmin" class="text-xs font-semibold text-[#747181] tabular-nums">
-                                    / {{ targetQuantity }} meta
-                                </span>
-                                <span v-else class="text-xs font-semibold text-[#747181]">
-                                    botellones
-                                </span>
+                                <span class="text-[#747181] tabular-nums">{{ targetProgressPct }}%</span>
+                            </div>
+                            <div class="h-1.5 w-full rounded-full bg-[#F4F3F8] overflow-hidden">
+                                <div
+                                    class="h-full rounded-full transition-all duration-300"
+                                    :class="isTargetExact ? 'bg-[#26845B]' : 'bg-[#D99A27]'"
+                                    :style="{ width: `${targetProgressPct}%` }"
+                                ></div>
                             </div>
                         </div>
-                        <div
-                            class="h-11 w-11 rounded-2xl flex items-center justify-center shrink-0"
-                            :class="(!isAdmin || isTargetExact) ? 'bg-[#E8F2EC] text-[#26845B]' : 'bg-[#FEF5E6] text-[#A97827]'"
-                        >
-                            <Scale class="w-5 h-5" />
+                        <div v-else class="flex items-center justify-between pt-2 border-t border-[#F4F3F8] text-xs text-[#747181]">
+                            <span>Planta {{ plantTotal }} + Camión {{ truckTotal }}</span>
+                            <button type="button" @click="openRecountModal" class="font-bold text-[#0071BA] hover:text-[#1E1545] cursor-pointer">
+                                Ajustar
+                            </button>
                         </div>
-                    </div>
-
-                    <div v-if="isAdmin" class="space-y-1.5 pt-2 border-t border-[#F4F3F8]">
-                        <div class="flex items-center justify-between text-[11px] font-semibold">
-                            <span :class="isTargetExact ? 'text-[#26845B]' : 'text-[#9A670E]'">
-                                <template v-if="isTargetExact">Cuadra al 100% con la meta</template>
-                                <template v-else-if="targetDifference < 0">Faltan {{ Math.abs(targetDifference) }} para la meta</template>
-                                <template v-else>+{{ targetDifference }} sobre la meta</template>
-                            </span>
-                            <span class="text-[#747181] tabular-nums">{{ targetProgressPct }}%</span>
-                        </div>
-                        <div class="h-1.5 w-full rounded-full bg-[#F4F3F8] overflow-hidden">
-                            <div
-                                class="h-full rounded-full transition-all duration-300"
-                                :class="isTargetExact ? 'bg-[#26845B]' : 'bg-[#D99A27]'"
-                                :style="{ width: `${targetProgressPct}%` }"
-                            ></div>
-                        </div>
-                    </div>
-                    <div v-else class="flex items-center justify-between pt-2 border-t border-[#F4F3F8] text-xs text-[#747181]">
-                        <span>Planta {{ plantTotal }} + Camión {{ truckTotal }}</span>
-                        <button type="button" @click="openRecountModal" class="font-bold text-[#0071BA] hover:text-[#1E1545] cursor-pointer">
-                            Ajustar
-                        </button>
                     </div>
                 </div>
             </div>
@@ -1440,14 +1416,14 @@ useAutoRefreshOnFocus(
                         <span>Ajustar / Reiniciar conteo</span>
                     </button>
 
-                    <button
-                        type="button"
-                        @click="showActionsSheet = false; openInconvenienceModal()"
-                        class="w-full h-11 px-4 rounded-xl bg-[#FEF5E6] border border-[#F5DFB5] text-[#9A670E] text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                    <Link
+                        :href="route('planta.incidents.index')"
+                        @click="showActionsSheet = false"
+                        class="w-full h-11 px-4 rounded-xl bg-[#FEF5E6] border border-[#F5DFB5] text-[#9A670E] text-xs font-bold flex items-center gap-2.5"
                     >
                         <AlertTriangle class="w-4 h-4" />
-                        <span>Reportar dañado o perdido</span>
-                    </button>
+                        <span>Ir a Incidencias</span>
+                    </Link>
 
                     <button
                         v-if="isAdmin"

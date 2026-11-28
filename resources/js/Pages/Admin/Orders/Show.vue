@@ -1,10 +1,19 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import InputError from '@/Components/InputError.vue';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
+import {
+    ArrowLeft,
+    ArrowUpRight,
+    Ban,
+    MapPin,
+    Phone,
+    RefreshCw,
+    ShieldAlert,
+} from 'lucide-vue-next';
 
 const props = defineProps({
     order: {
@@ -18,6 +27,8 @@ const props = defineProps({
 });
 
 const isReloading = ref(false);
+const activityTab = ref('history');
+
 const reloadData = () => {
     isReloading.value = true;
     router.reload({
@@ -61,54 +72,90 @@ const submitCancellation = () => {
 const getStageBadgeClass = (stageKey) => {
     switch (stageKey) {
         case 'entregado':
-            return 'bg-emerald-50 text-emerald-800 border-emerald-300';
+            return 'bg-[#E8F5EE] text-[#26845B] border-[#BBE4CE]';
         case 'en_reparticion':
-            return 'bg-indigo-50 text-indigo-900 border-indigo-300';
         case 'asignado_a_ruta':
-            return 'bg-purple-50 text-purple-900 border-purple-300';
+            return 'bg-[#EEEAF7] text-[#1E1545] border-[#D8CEEE]';
         case 'llevando_a_planta':
         case 'lavando':
         case 'listo_para_entregar':
-            return 'bg-sky-50 text-sky-900 border-sky-300';
         case 'confirmed':
         case 'confirmado':
-            return 'bg-blue-50 text-blue-900 border-blue-300';
+            return 'bg-[#EAF4FB] text-[#0071BA] border-[#C8E3F6]';
         case 'cancelled':
         case 'cancelado':
-            return 'bg-rose-50 text-rose-800 border-rose-300';
+            return 'bg-[#FDECF3] text-[#B91C3C] border-[#F6C8DB]';
         case 'pending':
         case 'pendiente':
         default:
-            return 'bg-amber-50 text-amber-900 border-amber-300';
+            return 'bg-[#FEF6E7] text-[#B87A14] border-[#F5DFB5]';
     }
 };
 
-const getStageIconClass = (stageKey) => {
-    switch (stageKey) {
-        case 'entregado':
-            return 'fa-solid fa-check-double text-emerald-600';
-        case 'en_reparticion':
-            return 'fa-solid fa-truck-fast text-indigo-600';
-        case 'asignado_a_ruta':
-            return 'fa-solid fa-route text-purple-600';
-        case 'llevando_a_planta':
-            return 'fa-solid fa-truck-arrow-right text-sky-600';
-        case 'lavando':
-            return 'fa-solid fa-soap text-sky-600';
-        case 'listo_para_entregar':
-            return 'fa-solid fa-boxes-packing text-sky-600';
-        case 'confirmed':
-        case 'confirmado':
-            return 'fa-solid fa-circle-check text-blue-700';
-        case 'cancelled':
-        case 'cancelado':
-            return 'fa-solid fa-ban text-rose-600';
-        case 'pending':
-        case 'pendiente':
-        default:
-            return 'fa-regular fa-clock text-amber-600';
-    }
+const movementLabel = (type) => {
+    const map = {
+        collection_fixed_from_customer: 'Recolección de fijos del cliente',
+        collection_exchange_empty: 'Recolección de vacíos',
+        plant_reception_fixed: 'Recepción de fijos en planta',
+        plant_prepared_fixed: 'Llenado listo en planta',
+        truck_load_fixed: 'Carga de fijos a reparto',
+        truck_load_exchange: 'Carga a reparto',
+        truck_unload_exchange: 'Descarga a planta',
+        delivery_refill_to_customer: 'Entrega al cliente',
+        return_empty_fixed_to_customer: 'Devolución de vacíos al cliente',
+        plant_initial_count: 'Conteo inicial en planta',
+        plant_physical_recount: 'Revisión física en planta',
+        plant_washing_started: 'Inicio de lavado en planta',
+        plant_washing_finished: 'Fin de lavado en planta',
+        exchange_new_entry: 'Ingreso de envases',
+        exchange_write_off: 'Baja de envases',
+        exchange_recovery: 'Recuperación de envases',
+        exchange_target_updated: 'Actualización de envases',
+        exchange_inconvenience_reported: 'Incidencia reportada',
+        bottle_incident: 'Incidencia de envases',
+    };
+    return map[type] || String(type || '').replace(/_/g, ' ');
 };
+
+const locationLabel = (loc) => {
+    const map = {
+        customer: 'Cliente',
+        truck: 'Reparto',
+        plant: 'Planta',
+        truck_load_process: 'Carga a reparto',
+        delivery_route: 'Ruta de reparto',
+    };
+    return map[loc] || String(loc || '').replace(/_/g, ' ');
+};
+
+const conditionLabel = (cond) => {
+    const map = {
+        empty: 'Vacíos',
+        full: 'Llenos',
+        damaged: 'Dañados',
+    };
+    return map[cond] || cond;
+};
+
+const bottleTypeLabel = (type) => {
+    if (String(type).toLowerCase().includes('fix') || String(type).toLowerCase() === 'fijo') return 'Fijo';
+    if (String(type).toLowerCase().includes('exch') || String(type).toLowerCase() === 'cambio') return 'Cambio';
+    return type;
+};
+
+const chargesTotals = computed(() => {
+    const list = props.order.charges || [];
+    const total = list.reduce((sum, c) => sum + Number(c.total_amount || 0), 0);
+    const paid = list.reduce((sum, c) => sum + Number(c.paid_amount || 0), 0);
+    const pending = Math.max(0, total - paid);
+    return { total, paid, pending };
+});
+
+const hasDistinctRecipient = computed(() => {
+    const recName = props.order.address?.recipient_name?.trim();
+    const custName = props.order.customer?.name?.trim();
+    return Boolean(recName && recName !== custName);
+});
 </script>
 
 <template>
@@ -118,9 +165,10 @@ const getStageIconClass = (stageKey) => {
         <template #header>
             <AdminPageHeader
                 :title="`Pedido ${order.folio}`"
-                :subtitle="`Registrado el ${order.created_at} · Botellones de 20 Litros`"
                 icon="fa-solid fa-file-invoice"
                 accent="blue"
+                compact-mobile
+                stack-actions-on-mobile
                 :mono-title="true"
                 :breadcrumbs="[
                     { label: 'Administración', href: route('dashboard') },
@@ -130,596 +178,398 @@ const getStageIconClass = (stageKey) => {
             >
                 <template #badges>
                     <span
-                        :class="[
-                            'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border',
-                            getStageBadgeClass(order.operational_progress?.overall_stage_key || order.status)
-                        ]"
+                        class="inline-flex items-center px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold border"
+                        :class="getStageBadgeClass(order.operational_progress?.overall_stage_key || order.status)"
                     >
-                        <i :class="getStageIconClass(order.operational_progress?.overall_stage_key || order.status)" class="text-[11px]"></i>
-                        <span>{{ order.operational_progress?.overall_stage_label || order.status_label }}</span>
+                        {{ order.operational_progress?.overall_stage_label || order.status_label }}
                     </span>
+
                     <span
                         v-if="order.has_collected_fixed_custody"
-                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300"
-                        title="Hay botellones fijos bajo custodia de la empresa"
+                        class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FEF6E7] text-[#B87A14] border border-[#F5DFB5]"
                     >
-                        <i class="fa-solid fa-shield-halved text-amber-700"></i>
-                        <span>Fijos en Custodia</span>
+                        <ShieldAlert class="w-3 h-3" />
+                        <span>Fijos en custodia</span>
                     </span>
                 </template>
 
                 <template #actions>
-                    <Link
-                        :href="route('admin.orders.index')"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] transition duration-150 shadow-sm"
+                    <button
+                        v-if="order.can_cancel && (order.is_pending || order.is_confirmed) && !order.has_collected_fixed_custody"
+                        type="button"
+                        @click="openCancelModal"
+                        class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#B91C3C] bg-[#FDECF3] hover:bg-[#FADCE8] border border-[#F6C8DB] transition cursor-pointer"
                     >
-                        <i class="fa-solid fa-arrow-left text-xs"></i>
-                        <span>Volver</span>
-                    </Link>
+                        <Ban class="w-3.5 h-3.5" />
+                        <span>Cancelar</span>
+                    </button>
 
                     <button
                         type="button"
                         @click="reloadData"
                         :disabled="isReloading"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] transition duration-150 shadow-sm cursor-pointer"
-                        title="Recalcular supervisión operativa"
+                        class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] transition cursor-pointer"
+                        title="Actualizar información"
                     >
-                        <i class="fa-solid fa-arrows-rotate text-xs" :class="{ 'fa-spin text-[#0071BA]': isReloading }"></i>
+                        <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin text-[#0071BA]': isReloading }" />
                         <span>{{ isReloading ? 'Actualizando...' : 'Actualizar' }}</span>
                     </button>
 
-                    <!-- Botón Cancelar Ordinario (Bloqueado si hay fijos en custodia por regla de negocio) -->
-                    <button
-                        v-if="order.can_cancel && (order.is_pending || order.is_confirmed) && !order.has_collected_fixed_custody"
-                        type="button"
-                        @click="openCancelModal"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#B91C3C] bg-[#FDECF3] hover:bg-[#FADCE8] border border-[#F6C8DB] transition duration-150 shadow-sm cursor-pointer"
+                    <Link
+                        :href="route('admin.orders.index')"
+                        class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] transition"
                     >
-                        <i class="fa-solid fa-ban text-xs"></i>
-                        <span>Cancelar Pedido</span>
-                    </button>
+                        <ArrowLeft class="w-3.5 h-3.5" />
+                        <span>Volver</span>
+                    </Link>
                 </template>
             </AdminPageHeader>
         </template>
 
-        <div class="py-6 sm:py-8 lg:py-10 bg-slate-50/60 min-h-[calc(100vh-8rem)]">
-            <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="py-6 sm:py-8">
+            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8 space-y-6">
 
-                <!-- ALERTA DE CUSTODIA BLOQUEANTE DE CANCELACIÓN -->
+                <!-- Avisos puntuales (solo cuando aplican) -->
                 <div
                     v-if="order.has_collected_fixed_custody"
-                    class="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 shadow-sm flex items-start gap-3.5"
+                    class="px-4 py-3.5 rounded-2xl bg-[#FEF6E7] border border-[#F5DFB5] text-[#8A460D] flex items-start gap-3 text-xs sm:text-sm"
                 >
-                    <div class="h-10 w-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-                        <i class="fa-solid fa-shield-halved text-lg"></i>
-                    </div>
-                    <div class="flex-1 space-y-1">
-                        <h4 class="text-sm font-bold text-amber-950">Envases Fijos Bajo Custodia Activa</h4>
-                        <p class="text-xs sm:text-sm text-amber-900 leading-relaxed">
-                            Este pedido cuenta con botellones de propiedad del cliente recolectados por reparto. Por integridad física y contable, <strong>no se permite la cancelación ordinaria</strong> mientras existan botellones fijos bajo custodia de la purificadora sin haber sido devueltos formalmente al propietario.
-                        </p>
-                        <p class="text-xs text-amber-800">
-                            Cualquier discrepancia o siniestro físico debe gestionarse como incidencia de custodia para preservar la trazabilidad.
-                        </p>
-                    </div>
+                    <ShieldAlert class="w-4 h-4 mt-0.5 shrink-0 text-[#B87A14]" />
+                    <p class="leading-relaxed">
+                        <strong class="font-semibold">Fijos bajo custodia activa:</strong> este pedido tiene botellones del cliente recolectados; no puede cancelarse de forma ordinaria hasta devolverlos o registrar incidencia.
+                    </p>
                 </div>
 
-                <!-- 2. AVISO DE CANCELACIÓN (SI EL PEDIDO ESTÁ CANCELADO) -->
                 <div
                     v-if="order.is_cancelled"
-                    class="p-4 sm:p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 shadow-sm flex items-start gap-3.5"
+                    class="px-4 py-3.5 rounded-2xl bg-[#FDECF3] border border-[#F6C8DB] text-[#B91C3C] flex items-start gap-3 text-xs sm:text-sm"
                 >
-                    <div class="h-10 w-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                        <i class="fa-solid fa-ban text-lg"></i>
-                    </div>
-                    <div class="flex-1">
-                        <h4 class="text-sm font-bold text-rose-950">Este pedido se encuentra cancelado</h4>
-                        <p v-if="order.cancellation_reason" class="text-xs sm:text-sm text-rose-800 mt-1 leading-relaxed">
-                            <span class="font-bold">Motivo registrado:</span> "{{ order.cancellation_reason }}"
-                        </p>
-                        <p class="text-xs text-rose-700 mt-1">
-                            Los pedidos cancelados son inmutables y liberan el límite transaccional de pedido activo.
-                        </p>
-                    </div>
+                    <Ban class="w-4 h-4 mt-0.5 shrink-0" />
+                    <p class="leading-relaxed">
+                        <strong class="font-semibold">Pedido cancelado</strong>
+                        <span v-if="order.cancellation_reason"> · Motivo: "{{ order.cancellation_reason }}"</span>
+                    </p>
                 </div>
 
-                <!-- 3. SEGUIMIENTO OPERATIVO GRANULAR (DESGLOSE COMPLETO) -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                            <i class="fa-solid fa-diagram-project text-blue-900"></i>
-                            <span>Progreso Operativo Granular</span>
-                        </h3>
-                        <span v-if="last_updated_at" class="text-[11px] text-slate-400 font-mono">
-                            Calculado al: {{ last_updated_at }}
-                        </span>
-                    </div>
+                <!-- Layout principal minimalista de 2 columnas -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-                    <div v-if="order.operational_progress?.explanation" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 leading-relaxed">
-                        <span class="font-bold text-blue-950">Estado actual:</span> {{ order.operational_progress.explanation }}
-                    </div>
+                    <!-- COLUMNA IZQUIERDA (7 cols): Pedido, Domicilio y Seguimiento -->
+                    <div class="lg:col-span-7 space-y-6">
 
-                    <!-- Desglose independiente de modalidades -->
-                    <div v-if="order.operational_progress" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Modalidad Cambio -->
-                        <div v-if="order.operational_progress.exchange" class="p-4 rounded-xl border border-sky-200 bg-sky-50/30 space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold uppercase tracking-wider text-sky-900">Botellones de Cambio</span>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-white text-sky-900 border border-sky-300">
-                                    {{ order.operational_progress.exchange.stage_label }}
+                        <!-- 1. Resumen del Pedido y Envases -->
+                        <section class="bg-white rounded-2xl border border-[#E7E4ED] overflow-hidden">
+                            <div class="bg-[#F8F7FC] px-5 sm:px-6 py-3 border-b border-[#ECEAF3] flex flex-wrap items-center justify-between gap-2">
+                                <h2 class="text-xs font-semibold uppercase tracking-wider text-[#211B35]">
+                                    Detalle del pedido
+                                </h2>
+                                <span class="text-xs text-[#777386] tabular-nums">
+                                    {{ order.created_at }}
                                 </span>
                             </div>
-                            <div class="grid grid-cols-3 gap-2 text-center text-xs">
-                                <div class="bg-white p-2 rounded-lg border border-sky-100">
-                                    <span class="text-[10px] text-slate-400 block">Solicitados</span>
-                                    <span class="font-mono font-bold text-slate-900">{{ order.operational_progress.exchange.quantity_requested }}</span>
+
+                            <div class="p-5 sm:p-6 space-y-5">
+                                <!-- Cifras principales sin cajas repetitivas -->
+                                <div class="grid grid-cols-3 gap-4 pb-5 border-b border-[#F1EFF6]">
+                                    <div>
+                                        <span class="text-[11px] font-medium uppercase tracking-wider text-[#777386] block">Total</span>
+                                        <span class="mt-1 text-2xl font-bold text-[#211B35] tabular-nums block">{{ order.total_bottles }}</span>
+                                        <span class="text-[11px] text-[#777386]">Botellones 20L</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-[11px] font-medium uppercase tracking-wider text-[#777386] block">Fijos</span>
+                                        <span class="mt-1 text-2xl font-bold text-[#0071BA] tabular-nums block">{{ order.fixed_quantity }}</span>
+                                        <span v-if="order.operational_progress?.fixed" class="text-[11px] text-[#777386]">
+                                            Rec. {{ order.operational_progress.fixed.collected_quantity }} · Ent. {{ order.operational_progress.fixed.delivered_quantity }}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span class="text-[11px] font-medium uppercase tracking-wider text-[#777386] block">Cambio</span>
+                                        <span class="mt-1 text-2xl font-bold text-[#211B35] tabular-nums block">{{ order.exchange_quantity }}</span>
+                                        <span v-if="order.operational_progress?.exchange" class="text-[11px] text-[#777386]">
+                                            Ent. {{ order.operational_progress.exchange.delivered_quantity }}
+                                        </span>
+                                    </div>
                                 </div>
-                                <div class="bg-white p-2 rounded-lg border border-sky-100">
-                                    <span class="text-[10px] text-emerald-600 block">Entregados</span>
-                                    <span class="font-mono font-bold text-emerald-700">{{ order.operational_progress.exchange.delivered_quantity }}</span>
+
+                                <p v-if="order.operational_progress?.explanation" class="text-sm text-[#4B475C] leading-relaxed">
+                                    {{ order.operational_progress.explanation }}
+                                </p>
+
+                                <div v-if="order.operational_progress?.fixed?.cancellation_reason" class="text-xs text-[#B91C3C]">
+                                    Motivo cancelación (Fijos): {{ order.operational_progress.fixed.cancellation_reason }}
                                 </div>
-                                <div class="bg-white p-2 rounded-lg border border-sky-100">
-                                    <span class="text-[10px] text-rose-500 block">Cancelados</span>
-                                    <span class="font-mono font-bold text-rose-700">{{ order.operational_progress.exchange.cancelled_quantity }}</span>
+                                <div v-if="order.operational_progress?.exchange?.cancellation_reason" class="text-xs text-[#B91C3C]">
+                                    Motivo cancelación (Cambio): {{ order.operational_progress.exchange.cancellation_reason }}
+                                </div>
+
+                                <div v-if="order.notes" class="pt-4 border-t border-[#F1EFF6]">
+                                    <span class="text-[11px] font-medium uppercase tracking-wider text-[#777386] block mb-1">Observaciones</span>
+                                    <p class="text-sm text-[#211B35]">{{ order.notes }}</p>
                                 </div>
                             </div>
-                            <p v-if="order.operational_progress.exchange.cancellation_reason" class="text-xs text-rose-800 pt-1">
-                                <span class="font-semibold">Motivo cancelación:</span> {{ order.operational_progress.exchange.cancellation_reason }}
-                            </p>
-                        </div>
+                        </section>
 
-                        <!-- Modalidad Fijos -->
-                        <div v-if="order.operational_progress.fixed" class="p-4 rounded-xl border border-blue-200 bg-blue-50/30 space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold uppercase tracking-wider text-blue-950">Botellones Fijos (Identificados)</span>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-white text-blue-900 border border-blue-300">
-                                    {{ order.operational_progress.fixed.stage_label }}
-                                </span>
-                            </div>
-                            <div class="grid grid-cols-4 gap-1 text-center text-xs">
-                                <div class="bg-white p-1.5 rounded-lg border border-blue-100">
-                                    <span class="text-[9px] text-slate-400 block">Solicitados</span>
-                                    <span class="font-mono font-bold text-slate-900">{{ order.operational_progress.fixed.quantity_requested }}</span>
+                        <!-- 2. Domicilio de Entrega y Paradas (solo si hay paradas) -->
+                        <section class="bg-white rounded-2xl border border-[#E7E4ED] overflow-hidden">
+                            <div class="bg-[#F8F7FC] px-5 sm:px-6 py-3 border-b border-[#ECEAF3] flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 text-[#211B35]">
+                                    <MapPin class="w-3.5 h-3.5 text-[#0071BA]" />
+                                    <h2 class="text-xs font-semibold uppercase tracking-wider">Entrega y domicilio</h2>
                                 </div>
-                                <div class="bg-white p-1.5 rounded-lg border border-blue-100">
-                                    <span class="text-[9px] text-sky-600 block">Recolectados</span>
-                                    <span class="font-mono font-bold text-sky-800">{{ order.operational_progress.fixed.collected_quantity }}</span>
-                                </div>
-                                <div class="bg-white p-1.5 rounded-lg border border-blue-100">
-                                    <span class="text-[9px] text-emerald-600 block">Devueltos</span>
-                                    <span class="font-mono font-bold text-emerald-700">{{ order.operational_progress.fixed.delivered_quantity }}</span>
-                                </div>
-                                <div class="bg-white p-1.5 rounded-lg border border-blue-100">
-                                    <span class="text-[9px] text-rose-500 block">Cancelados</span>
-                                    <span class="font-mono font-bold text-rose-700">{{ order.operational_progress.fixed.cancelled_quantity }}</span>
-                                </div>
-                            </div>
-                            <p v-if="order.operational_progress.fixed.cancellation_reason" class="text-xs text-rose-800 pt-1">
-                                <span class="font-semibold">Motivo:</span> {{ order.operational_progress.fixed.cancellation_reason }}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 4. CUADRÍCULA DE DETALLES PRINCIPALES -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-                    <!-- COLUMNA IZQUIERDA: CLIENTE Y REGISTRO (1 COL) -->
-                    <div class="space-y-6">
-
-                        <!-- TARJETA: INFORMACIÓN DEL CLIENTE -->
-                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
-                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                    Cliente Solicitante
-                                </h3>
-                                <Link
-                                    v-if="order.customer"
-                                    :href="route('admin.customers.show', order.customer.id)"
-                                    class="text-xs font-semibold text-blue-900 hover:text-blue-700 transition"
+                                <span
+                                    v-if="order.address?.zone_label"
+                                    class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EAF4FB] text-[#0071BA] border border-[#C8E3F6]"
                                 >
-                                    Ver perfil <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5"></i>
-                                </Link>
+                                    Zona {{ order.address.zone_label }}
+                                </span>
                             </div>
 
-                            <div v-if="order.customer" class="space-y-3">
+                            <div class="p-5 sm:p-6 space-y-4">
                                 <div>
-                                    <h4 class="text-base font-bold text-slate-900">{{ order.customer.name }}</h4>
-                                    <p v-if="order.customer.nickname" class="text-xs text-slate-600 font-medium">
-                                        "{{ order.customer.nickname }}"
+                                    <p class="text-sm font-semibold text-[#211B35]">
+                                        {{ order.address?.full_address || 'Sin dirección registrada' }}
+                                    </p>
+                                    <p v-if="order.address?.reference" class="mt-1 text-xs text-[#777386]">
+                                        Referencia: {{ order.address.reference }}
+                                    </p>
+                                    <p v-if="order.address?.between_streets" class="mt-0.5 text-xs text-[#777386]">
+                                        Entre calles: {{ order.address.between_streets }}
+                                    </p>
+                                    <p v-if="hasDistinctRecipient || order.address?.recipient_phone" class="mt-2 text-xs text-[#4B475C]">
+                                        <span v-if="hasDistinctRecipient">Recibe: {{ order.address.recipient_name }}</span>
+                                        <span v-if="hasDistinctRecipient && order.address?.recipient_phone"> · </span>
+                                        <span v-if="order.address?.recipient_phone">Tel: {{ order.address.recipient_phone }}</span>
                                     </p>
                                 </div>
 
-                                <div class="flex flex-wrap gap-2 pt-1">
-                                    <span
-                                        :class="[
-                                            'px-2.5 py-1 rounded-lg text-xs font-bold border',
-                                            order.customer.has_account
-                                                ? 'bg-blue-50 text-blue-900 border-blue-200'
-                                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                        ]"
+                                <!-- Paradas de ruta (solo cuando existen) -->
+                                <div v-if="order.route_stops?.length > 0" class="pt-4 border-t border-[#F1EFF6]">
+                                    <h3 class="text-[11px] font-medium uppercase tracking-wider text-[#777386] mb-2.5">
+                                        Visitas de reparto
+                                    </h3>
+                                    <div class="divide-y divide-[#F5F4F8] text-xs">
+                                        <div
+                                            v-for="stop in order.route_stops"
+                                            :key="stop.id"
+                                            class="py-2 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2"
+                                        >
+                                            <div>
+                                                <span class="font-mono font-semibold text-[#211B35]">{{ stop.route_folio || 'Ruta' }}</span>
+                                                <span class="text-[#777386] ml-2">Parada #{{ stop.stop_number }} · {{ stop.driver_name }}</span>
+                                                <span v-if="stop.failure_reason" class="block text-[#B91C3C] mt-0.5">{{ stop.failure_reason }}</span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="text-[#777386] font-mono">{{ stop.completed_at || '' }}</span>
+                                                <span
+                                                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold border"
+                                                    :class="stop.status === 'completed'
+                                                        ? 'bg-[#E8F5EE] text-[#26845B] border-[#BBE4CE]'
+                                                        : stop.status === 'failed'
+                                                            ? 'bg-[#FDECF3] text-[#B91C3C] border-[#F6C8DB]'
+                                                            : 'bg-[#FEF6E7] text-[#B87A14] border-[#F5DFB5]'"
+                                                >
+                                                    {{ stop.status_label }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 3. Seguimiento: Pestañas limpias (Historial | Movimientos) -->
+                        <section class="bg-white rounded-2xl border border-[#E7E4ED] overflow-hidden">
+                            <div class="bg-[#F8F7FC] px-5 sm:px-6 border-b border-[#ECEAF3] flex items-center justify-between gap-4">
+                                <div class="flex items-center gap-5">
+                                    <button
+                                        type="button"
+                                        @click="activityTab = 'history'"
+                                        class="py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition cursor-pointer"
+                                        :class="activityTab === 'history'
+                                            ? 'border-[#1E1545] text-[#1E1545]'
+                                            : 'border-transparent text-[#777386] hover:text-[#211B35]'"
                                     >
-                                        {{ order.customer.has_account ? 'Con Cuenta' : 'Sin Cuenta' }}
+                                        Historial ({{ order.history?.length || 0 }})
+                                    </button>
+                                    <button
+                                        type="button"
+                                        @click="activityTab = 'movements'"
+                                        class="py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition cursor-pointer"
+                                        :class="activityTab === 'movements'
+                                            ? 'border-[#1E1545] text-[#1E1545]'
+                                            : 'border-transparent text-[#777386] hover:text-[#211B35]'"
+                                    >
+                                        Movimientos ({{ order.custody_movements?.length || 0 }})
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Pestaña Historial -->
+                            <div v-if="activityTab === 'history'" class="p-5 sm:p-6">
+                                <div v-if="order.history && order.history.length > 0" class="divide-y divide-[#F5F4F8]">
+                                    <div
+                                        v-for="(hist, idx) in order.history"
+                                        :key="hist.id || idx"
+                                        class="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5"
+                                    >
+                                        <div class="space-y-0.5">
+                                            <div class="text-sm font-semibold text-[#211B35]">
+                                                {{ hist.new_status_label }}
+                                                <span v-if="hist.reason" class="font-normal text-xs text-[#777386]">
+                                                    — {{ hist.reason }}
+                                                </span>
+                                            </div>
+                                            <div class="text-xs text-[#777386]">
+                                                {{ hist.user_name }} · {{ hist.user_role }}
+                                            </div>
+                                        </div>
+                                        <span class="text-xs text-[#777386] font-mono tabular-nums shrink-0">
+                                            {{ hist.created_at }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <p v-else class="text-xs text-[#9B96AA]">Sin registros de cambio de estado.</p>
+                            </div>
+
+                            <!-- Pestaña Movimientos de Envases -->
+                            <div v-else class="p-5 sm:p-6">
+                                <div v-if="order.custody_movements?.length > 0" class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs">
+                                        <thead class="text-[11px] uppercase text-[#777386] border-b border-[#ECEAF3]">
+                                            <tr>
+                                                <th class="pb-2 pr-3 font-medium">Fecha</th>
+                                                <th class="pb-2 pr-3 font-medium">Movimiento</th>
+                                                <th class="pb-2 pr-3 font-medium">Trayecto</th>
+                                                <th class="pb-2 pr-3 text-center font-medium">Cant.</th>
+                                                <th class="pb-2 font-medium">Responsable</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-[#F5F4F8]">
+                                            <tr v-for="m in order.custody_movements" :key="m.id">
+                                                <td class="py-2.5 pr-3 font-mono text-[#777386] whitespace-nowrap">{{ m.created_at }}</td>
+                                                <td class="py-2.5 pr-3 font-medium text-[#211B35]">
+                                                    {{ movementLabel(m.movement_type) }}
+                                                    <span class="block text-[11px] text-[#777386] font-normal">
+                                                        {{ bottleTypeLabel(m.bottle_type) }} · {{ conditionLabel(m.bottle_condition) }}
+                                                    </span>
+                                                </td>
+                                                <td class="py-2.5 pr-3 text-[#4B475C] whitespace-nowrap">
+                                                    {{ locationLabel(m.origin) }} &rarr; {{ locationLabel(m.destination) }}
+                                                </td>
+                                                <td class="py-2.5 pr-3 text-center font-mono font-semibold text-[#211B35]">{{ m.quantity }}</td>
+                                                <td class="py-2.5 text-[#4B475C]">
+                                                    {{ m.user_name }}
+                                                    <span v-if="m.confirmed_by_name && m.confirmed_by_name !== m.user_name" class="text-[#777386]">
+                                                        ({{ m.confirmed_by_name }})
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p v-else class="text-xs text-[#9B96AA]">Sin movimientos físicos registrados.</p>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- COLUMNA DERECHA (5 cols): Cliente + Cobros -->
+                    <div class="lg:col-span-5 space-y-6">
+
+                        <!-- 4. Cliente Solicitante y Registro (unificado) -->
+                        <section class="bg-white rounded-2xl border border-[#E7E4ED] overflow-hidden">
+                            <div class="bg-[#F8F7FC] px-5 sm:px-6 py-3 border-b border-[#ECEAF3] flex items-center justify-between gap-2">
+                                <h2 class="text-xs font-semibold uppercase tracking-wider text-[#211B35]">Cliente</h2>
+                                <Link
+                                    v-if="order.customer"
+                                    :href="route('admin.customers.show', order.customer.id)"
+                                    class="inline-flex items-center gap-1 text-xs font-semibold text-[#0071BA] hover:text-[#0F4C81] transition"
+                                >
+                                    <span>Ver ficha</span>
+                                    <ArrowUpRight class="w-3.5 h-3.5" />
+                                </Link>
+                            </div>
+
+                            <div v-if="order.customer" class="p-5 sm:p-6 space-y-4">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                        <p class="text-base font-semibold text-[#211B35]">{{ order.customer.name }}</p>
+                                        <p v-if="order.customer.nickname" class="text-xs text-[#0071BA] font-medium mt-0.5">
+                                            "{{ order.customer.nickname }}"
+                                        </p>
+                                    </div>
+                                    <span
+                                        class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                                        :class="order.customer.has_account
+                                            ? 'bg-[#EAF4FB] text-[#0071BA] border-[#C8E3F6]'
+                                            : 'bg-[#F5F4F8] text-[#777386] border-[#E7E4ED]'"
+                                    >
+                                        {{ order.customer.has_account ? 'Con cuenta' : 'Sin cuenta' }}
                                     </span>
                                 </div>
 
-                                <div v-if="order.customer.phone" class="text-xs text-slate-600 flex items-center gap-2 pt-1">
-                                    <i class="fa-solid fa-phone text-slate-400 text-xs"></i>
+                                <div v-if="order.customer.phone" class="flex items-center gap-2 text-xs text-[#4B475C]">
+                                    <Phone class="w-3.5 h-3.5 text-[#777386]" />
                                     <span>{{ order.customer.phone }}</span>
                                 </div>
-                            </div>
-                        </div>
 
-                        <!-- TARJETA: USUARIO QUE REGISTRÓ EL PEDIDO -->
-                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 pb-3 border-b border-slate-100">
-                                Registro del Pedido
-                            </h3>
-
-                            <div v-if="order.creator" class="flex items-center gap-3">
-                                <div class="h-9 w-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-sm shrink-0">
-                                    <i class="fa-solid fa-user-shield text-slate-500"></i>
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                                        Registrado por
-                                    </div>
-                                    <div class="text-sm font-bold text-slate-900 truncate">
-                                        {{ order.creator.name }}
-                                    </div>
-                                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
-                                        {{ order.creator.role }}
+                                <div class="pt-3.5 border-t border-[#F1EFF6] flex items-center justify-between gap-2 text-xs">
+                                    <span class="text-[#777386]">Registrado por</span>
+                                    <span class="font-medium text-[#211B35]">
+                                        {{ order.creator ? `${order.creator.name} (${order.creator.role})` : 'Cliente web' }}
                                     </span>
                                 </div>
                             </div>
-                            <div v-else class="text-xs text-slate-500">
-                                Registrado directamente por el cliente desde el portal web.
-                            </div>
-                        </div>
+                        </section>
 
-                    </div>
-
-                    <!-- COLUMNA CENTRAL Y DERECHA: BOTELLONES Y DOMICILIO (2 COLS) -->
-                    <div class="lg:col-span-2 space-y-6">
-
-                        <!-- TARJETA: BOTELLONES SOLICITADOS -->
-                        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
-                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                    Botellones de 20 Litros Solicitados
-                                </h3>
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-900">
-                                    Capacidad 20L
+                        <!-- 5. Cobros y Pagos -->
+                        <section class="bg-white rounded-2xl border border-[#E7E4ED] overflow-hidden">
+                            <div class="bg-[#F8F7FC] px-5 sm:px-6 py-3 border-b border-[#ECEAF3] flex items-center justify-between gap-2">
+                                <h2 class="text-xs font-semibold uppercase tracking-wider text-[#211B35]">Cobro y pagos</h2>
+                                <span
+                                    v-if="order.charges?.length > 0"
+                                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                                    :class="chargesTotals.pending === 0
+                                        ? 'bg-[#E8F5EE] text-[#26845B] border-[#BBE4CE]'
+                                        : 'bg-[#FEF6E7] text-[#B87A14] border-[#F5DFB5]'"
+                                >
+                                    {{ chargesTotals.pending === 0 ? 'Liquidado' : 'Saldo pendiente' }}
                                 </span>
                             </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200/80 text-center">
-                                    <span class="text-xs font-bold text-blue-900 uppercase tracking-wider block">Fijos</span>
-                                    <span class="text-2xl font-black text-blue-950 mt-1 block">{{ order.fixed_quantity }}</span>
-                                    <span class="text-[11px] text-blue-800">Botellones 20L</span>
-                                </div>
-
-                                <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200/80 text-center">
-                                    <span class="text-xs font-bold text-sky-900 uppercase tracking-wider block">De Cambio</span>
-                                    <span class="text-2xl font-black text-sky-950 mt-1 block">{{ order.exchange_quantity }}</span>
-                                    <span class="text-[11px] text-sky-800">Botellones 20L</span>
-                                </div>
-
-                                <div class="p-4 rounded-xl bg-slate-100/80 border border-slate-200 text-center">
-                                    <span class="text-xs font-bold text-slate-700 uppercase tracking-wider block">Total Solicitado</span>
-                                    <span class="text-2xl font-black text-slate-900 mt-1 block">{{ order.total_bottles }}</span>
-                                    <span class="text-[11px] text-slate-600">Botellones de 20L</span>
-                                </div>
-                            </div>
-
-                            <!-- Observaciones -->
-                            <div v-if="order.notes" class="pt-3 border-t border-slate-100">
-                                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                                    Observaciones de entrega:
-                                </span>
-                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 italic">
-                                    "{{ order.notes }}"
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- TARJETA: CONTACTO Y DOMICILIO HISTÓRICO -->
-                        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
-                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                    Domicilio y Contacto Histórico del Pedido
-                                </h3>
-                                <span class="text-[11px] text-slate-400 font-medium">
-                                    Instantánea inmutable del pedido
-                                </span>
-                            </div>
-
-                            <div class="space-y-3 text-xs sm:text-sm">
-                                <div class="flex items-start gap-3">
-                                    <div class="h-8 w-8 rounded-lg bg-blue-50 text-blue-900 flex items-center justify-center shrink-0 mt-0.5">
-                                        <i class="fa-solid fa-location-dot text-sm"></i>
+                            <div class="p-5 sm:p-6">
+                                <!-- Resumen financiero -->
+                                <div v-if="order.charges?.length > 0" class="grid grid-cols-3 gap-3">
+                                    <div>
+                                        <span class="text-[11px] text-[#777386] block">Total</span>
+                                        <span class="mt-0.5 text-lg font-bold text-[#211B35] tabular-nums block">
+                                            ${{ chargesTotals.total.toFixed(2) }}
+                                        </span>
                                     </div>
-                                    <div class="flex-1">
-                                        <div class="font-bold text-slate-900">
-                                            {{ order.address?.full_address || 'Sin dirección registrada' }}
-                                        </div>
-                                        <div v-if="order.address?.zone_label" class="mt-1">
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-900">
-                                                Zona {{ order.address.zone_label }}
-                                            </span>
-                                        </div>
-                                        <div v-if="order.address?.reference" class="text-xs text-slate-500 mt-1">
-                                            <span class="font-semibold text-slate-700">Referencia:</span> {{ order.address.reference }}
-                                        </div>
-                                        <div v-if="order.address?.between_streets" class="text-xs text-slate-500">
-                                            <span class="font-semibold text-slate-700">Entre calles:</span> {{ order.address.between_streets }}
-                                        </div>
+                                    <div>
+                                        <span class="text-[11px] text-[#777386] block">Pagado</span>
+                                        <span class="mt-0.5 text-lg font-bold text-[#26845B] tabular-nums block">
+                                            ${{ chargesTotals.paid.toFixed(2) }}
+                                        </span>
                                     </div>
-                                </div>
-
-                                <div v-if="order.address?.recipient_name || order.address?.recipient_phone" class="pt-2 border-t border-slate-100 flex flex-wrap gap-4 text-xs text-slate-600">
-                                    <div v-if="order.address?.recipient_name">
-                                        <span class="text-slate-400">Receptor:</span> <span class="font-semibold text-slate-800">{{ order.address.recipient_name }}</span>
-                                    </div>
-                                    <div v-if="order.address?.recipient_phone">
-                                        <span class="text-slate-400">Teléfono contacto:</span> <span class="font-semibold text-slate-800">{{ order.address.recipient_phone }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <!-- 5. PARADAS DE RUTA ASOCIADAS Y VISITAS -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 pb-3 border-b border-slate-100 flex items-center gap-2">
-                        <i class="fa-solid fa-route text-blue-900"></i>
-                        <span>Paradas de Ruta y Visitas de Reparto</span>
-                    </h3>
-
-                    <div v-if="order.route_stops?.length > 0" class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
-                                <tr>
-                                    <th class="py-2.5 px-3">Ruta</th>
-                                    <th class="py-2.5 px-3">Repartidor</th>
-                                    <th class="py-2.5 px-3 text-center">Parada #</th>
-                                    <th class="py-2.5 px-3">Estado</th>
-                                    <th class="py-2.5 px-3">Atendida el</th>
-                                    <th class="py-2.5 px-3">Motivo / Notas</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                <tr v-for="stop in order.route_stops" :key="stop.id">
-                                    <td class="py-3 px-3 font-mono font-bold text-slate-900">{{ stop.route_folio || '-' }}</td>
-                                    <td class="py-3 px-3 font-medium text-slate-700">{{ stop.driver_name }}</td>
-                                    <td class="py-3 px-3 text-center font-mono font-bold">{{ stop.stop_number }}</td>
-                                    <td class="py-3 px-3">
+                                    <div>
+                                        <span class="text-[11px] text-[#777386] block">Pendiente</span>
                                         <span
-                                            :class="[
-                                                'px-2 py-0.5 rounded-full text-[10px] font-bold border',
-                                                stop.status === 'completed' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' :
-                                                stop.status === 'failed' ? 'bg-rose-50 text-rose-800 border-rose-300' :
-                                                'bg-amber-50 text-amber-900 border-amber-300'
-                                            ]"
+                                            class="mt-0.5 text-lg font-bold tabular-nums block"
+                                            :class="chargesTotals.pending > 0 ? 'text-[#B91C3C]' : 'text-[#777386]'"
                                         >
-                                            {{ stop.status_label }}
+                                            ${{ chargesTotals.pending.toFixed(2) }}
                                         </span>
-                                    </td>
-                                    <td class="py-3 px-3 font-mono text-slate-600">{{ stop.completed_at || '-' }}</td>
-                                    <td class="py-3 px-3 text-slate-600">
-                                        <span v-if="stop.failure_reason" class="text-rose-700 font-medium block">
-                                            Fallo: {{ stop.failure_reason }}
-                                        </span>
-                                        <span v-if="stop.notes" class="text-slate-500 italic block">
-                                            {{ stop.notes }}
-                                        </span>
-                                        <span v-if="!stop.failure_reason && !stop.notes">-</span>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div v-else class="text-xs text-slate-400 italic py-2">
-                        Este pedido no ha sido asignado a ninguna hoja de ruta aún.
-                    </div>
-                </div>
-
-                <!-- 6. MOVIMIENTOS AUDITABLES DE CUSTODIA (BOTTLE CUSTODY MOVEMENTS) -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                            <i class="fa-solid fa-boxes-stacked text-blue-900"></i>
-                            <span>Trazabilidad de Custodia Física de Envases</span>
-                        </h3>
-                        <span class="text-[11px] text-slate-400">
-                            Cargas, recolecciones y entregas auditables
-                        </span>
-                    </div>
-
-                    <div v-if="order.custody_movements?.length > 0" class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
-                                <tr>
-                                    <th class="py-2.5 px-3">Fecha</th>
-                                    <th class="py-2.5 px-3">Movimiento</th>
-                                    <th class="py-2.5 px-3">Modalidad / Condición</th>
-                                    <th class="py-2.5 px-3 text-center">Cant.</th>
-                                    <th class="py-2.5 px-3">Origen &rarr; Destino</th>
-                                    <th class="py-2.5 px-3">Responsable</th>
-                                    <th class="py-2.5 px-3">Confirmado por</th>
-                                    <th class="py-2.5 px-3">Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                <tr v-for="m in order.custody_movements" :key="m.id">
-                                    <td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">{{ m.created_at }}</td>
-                                    <td class="py-2.5 px-3 font-semibold text-slate-900 capitalize">{{ m.movement_type.replace('_', ' ') }}</td>
-                                    <td class="py-2.5 px-3">
-                                        <span class="capitalize font-medium text-slate-700">{{ m.bottle_type }}</span>
-                                        <span class="text-slate-400 ml-1 font-mono">({{ m.bottle_condition }})</span>
-                                    </td>
-                                    <td class="py-2.5 px-3 text-center font-mono font-bold text-blue-950">{{ m.quantity }}</td>
-                                    <td class="py-2.5 px-3 text-slate-600 font-mono text-[11px]">{{ m.origin }} &rarr; {{ m.destination }}</td>
-                                    <td class="py-2.5 px-3 text-slate-700 font-medium">{{ m.user_name }}</td>
-                                    <td class="py-2.5 px-3 text-slate-600">{{ m.confirmed_by_name || '-' }}</td>
-                                    <td class="py-2.5 px-3">
-                                        <span
-                                            :class="[
-                                                'px-2 py-0.5 rounded text-[10px] font-bold border',
-                                                m.status === 'accepted' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' :
-                                                m.status === 'proposed' ? 'bg-amber-50 text-amber-900 border-amber-300' :
-                                                'bg-slate-100 text-slate-700 border-slate-300'
-                                            ]"
-                                        >
-                                            {{ m.status === 'accepted' ? 'Aceptado' : m.status === 'proposed' ? 'Propuesto' : m.status }}
-                                        </span>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div v-else class="text-xs text-slate-400 italic py-2">
-                        No hay movimientos físicos de custodia registrados para este pedido.
-                    </div>
-                </div>
-
-                <!-- 7. CARGOS Y PAGOS DEL PEDIDO (CON PRECIOS HISTÓRICOS Y AUDITORÍA) -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                            <i class="fa-solid fa-receipt text-blue-900"></i>
-                            <span>Cargos Generados y Pagos Recibidos</span>
-                        </h3>
-                        <span class="text-[11px] text-slate-400">
-                            Precios históricos inmutables
-                        </span>
-                    </div>
-
-                    <!-- Tabla de Cargos -->
-                    <div class="space-y-2">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Cargos por entrega</h4>
-                        <div v-if="order.charges?.length > 0" class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
-                                <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
-                                    <tr>
-                                        <th class="py-2 px-3">Modalidad</th>
-                                        <th class="py-2 px-3 text-center">Cant. Entregada</th>
-                                        <th class="py-2 px-3 text-right">Precio Unitario</th>
-                                        <th class="py-2 px-3 text-right">Importe Total</th>
-                                        <th class="py-2 px-3 text-right">Importe Pagado</th>
-                                        <th class="py-2 px-3 text-center">Estado de Cobro</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100">
-                                    <tr v-for="c in order.charges" :key="c.id">
-                                        <td class="py-2.5 px-3 font-semibold text-slate-900 capitalize">{{ c.bottle_type }} (20L)</td>
-                                        <td class="py-2.5 px-3 text-center font-mono font-bold">{{ c.quantity_delivered }}</td>
-                                        <td class="py-2.5 px-3 text-right font-mono">${{ Number(c.unit_price).toFixed(2) }}</td>
-                                        <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">${{ Number(c.total_amount).toFixed(2) }}</td>
-                                        <td class="py-2.5 px-3 text-right font-mono text-emerald-700 font-bold">${{ Number(c.paid_amount).toFixed(2) }}</td>
-                                        <td class="py-2.5 px-3 text-center">
-                                            <span
-                                                :class="[
-                                                    'px-2 py-0.5 rounded-full text-[10px] font-bold border',
-                                                    c.status === 'paid' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' :
-                                                    c.status === 'waived_promotion' ? 'bg-purple-50 text-purple-900 border-purple-300' :
-                                                    'bg-amber-50 text-amber-900 border-amber-300'
-                                                ]"
-                                            >
-                                                {{ c.status_label }}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div v-else class="text-xs text-slate-400 italic py-1">Sin cargos registrados aún.</div>
-                    </div>
-
-                    <!-- Tabla de Pagos -->
-                    <div class="space-y-2 pt-3 border-t border-slate-100">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Pagos en efectivo liquidados</h4>
-                        <div v-if="order.payments?.length > 0" class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
-                                <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
-                                    <tr>
-                                        <th class="py-2 px-3">Fecha</th>
-                                        <th class="py-2 px-3 text-right">Monto Liquidado</th>
-                                        <th class="py-2 px-3 text-right">Efectivo Recibido</th>
-                                        <th class="py-2 px-3 text-right">Cambio Devuelto</th>
-                                        <th class="py-2 px-3 text-center">Botellones Cubiertos</th>
-                                        <th class="py-2 px-3">Cobrado por</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100">
-                                    <tr v-for="p in order.payments" :key="p.id">
-                                        <td class="py-2.5 px-3 font-mono text-slate-500">{{ p.date }}</td>
-                                        <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-700">${{ Number(p.amount).toFixed(2) }}</td>
-                                        <td class="py-2.5 px-3 text-right font-mono text-slate-700">${{ Number(p.cash_tendered).toFixed(2) }}</td>
-                                        <td class="py-2.5 px-3 text-right font-mono text-slate-500">${{ Number(p.change_returned).toFixed(2) }}</td>
-                                        <td class="py-2.5 px-3 text-center font-mono font-bold">{{ p.bottles_count }} u.</td>
-                                        <td class="py-2.5 px-3 text-slate-800 font-medium">{{ p.received_by }}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div v-else class="text-xs text-slate-400 italic py-1">Sin pagos en efectivo registrados aún.</div>
-                    </div>
-                </div>
-
-                <!-- 8. TARJETA: HISTORIAL CRONOLÓGICO DE ESTADOS -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 pb-3 border-b border-slate-100">
-                        Historial de Estados y Responsables
-                    </h3>
-
-                    <div v-if="order.history && order.history.length > 0" class="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
-                        <div
-                            v-for="(hist, idx) in order.history"
-                            :key="hist.id || idx"
-                            class="relative text-xs sm:text-sm"
-                        >
-                            <!-- Punto en la línea de tiempo -->
-                            <span class="absolute -left-6 top-1 h-5 w-5 rounded-full bg-white border-2 border-blue-900 flex items-center justify-center">
-                                <span class="h-2 w-2 rounded-full bg-blue-900"></span>
-                            </span>
-
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                                <div class="font-bold text-slate-900 flex items-center gap-2">
-                                    <span>Estado: {{ hist.new_status_label }}</span>
-                                    <span v-if="hist.previous_status_label" class="text-xs text-slate-400 font-normal">
-                                        (anterior: {{ hist.previous_status_label }})
-                                    </span>
+                                    </div>
                                 </div>
-                                <span class="text-xs text-slate-400 font-mono">{{ hist.created_at }}</span>
+                                <p v-else class="text-xs text-[#9B96AA]">Sin cargos generados aún.</p>
                             </div>
+                        </section>
 
-                            <div class="text-xs text-slate-600 mt-1 flex flex-wrap items-center gap-2">
-                                <span>Responsable: <span class="font-semibold text-slate-800">{{ hist.user_name }}</span></span>
-                                <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 text-slate-600 font-medium">
-                                    {{ hist.user_role }}
-                                </span>
-                            </div>
-
-                            <div v-if="hist.reason" class="mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 italic">
-                                "{{ hist.reason }}"
-                            </div>
-                        </div>
-                    </div>
-
-                    <div v-else class="text-xs text-slate-500 italic py-2">
-                        No hay registros adicionales de cambio de estado.
                     </div>
                 </div>
-
             </div>
         </div>
-
-
 
         <!-- MODAL: CANCELAR PEDIDO (MOTIVO OBLIGATORIO) -->
         <transition
@@ -732,34 +582,30 @@ const getStageIconClass = (stageKey) => {
         >
             <div
                 v-if="showCancelModal"
-                class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+                class="fixed inset-0 z-50 bg-[#1E1545]/50 backdrop-blur-[2px] flex items-center justify-center p-4"
                 @click.self="closeCancelModal"
             >
-                <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5 animate-scale-in">
-                    <div class="flex items-center gap-3.5">
-                        <div class="h-12 w-12 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-xl shrink-0">
-                            <i class="fa-solid fa-triangle-exclamation text-rose-700"></i>
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-[#E7E4ED] shadow-xl space-y-5">
+                    <div class="flex items-center gap-3">
+                        <div class="h-10 w-10 rounded-xl bg-[#FDECF3] text-[#B91C3C] flex items-center justify-center shrink-0">
+                            <Ban class="w-5 h-5" />
                         </div>
                         <div>
-                            <h3 class="text-base font-bold text-slate-900">
+                            <h3 class="text-base font-semibold text-[#211B35]">
                                 Cancelar Pedido {{ order.folio }}
                             </h3>
-                            <p class="text-xs text-slate-500">
-                                Acción definitiva &bull; Registro de motivo obligatorio
+                            <p class="text-xs text-[#777386]">
+                                Acción definitiva · Motivo obligatorio
                             </p>
                         </div>
                     </div>
 
-                    <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200/80 text-xs text-rose-900 leading-relaxed">
-                        ¿Estás seguro de cancelar este pedido? Esta acción es definitiva: el pedido no podrá volver a activarse y liberará el bloqueo de pedido activo para el cliente.
-                    </div>
-
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between">
-                            <label for="cancel_reason" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                                Motivo de cancelación <span class="text-rose-600">*</span>
+                            <label for="cancel_reason" class="block text-xs font-semibold uppercase tracking-wider text-[#211B35]">
+                                Motivo de cancelación <span class="text-[#D9266F]">*</span>
                             </label>
-                            <span class="text-[11px] text-slate-400">
+                            <span class="text-[11px] text-[#777386]">
                                 {{ (cancelForm.reason || '').length }} / 500
                             </span>
                         </div>
@@ -768,18 +614,18 @@ const getStageIconClass = (stageKey) => {
                             v-model="cancelForm.reason"
                             rows="3"
                             maxlength="500"
-                            placeholder="Explica el motivo por el cual se cancela el pedido (mínimo 3 caracteres)..."
-                            class="w-full rounded-xl border-slate-200 text-xs sm:text-sm focus:border-rose-600 focus:ring-rose-600 transition"
+                            placeholder="Explica el motivo de cancelación (mínimo 3 caracteres)..."
+                            class="w-full rounded-xl border-[#E7E4ED] text-xs sm:text-sm focus:border-[#B91C3C] focus:ring-[#B91C3C] transition"
                         ></textarea>
                         <InputError :message="cancelForm.errors.reason" class="mt-1" />
                     </div>
 
-                    <div class="flex items-center justify-end gap-3 pt-2">
+                    <div class="flex items-center justify-end gap-2.5 pt-2">
                         <button
                             type="button"
                             @click="closeCancelModal"
                             :disabled="cancelForm.processing"
-                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-[#F5F4F8] hover:bg-[#EEEAF7] transition cursor-pointer"
                         >
                             Volver
                         </button>
@@ -787,11 +633,10 @@ const getStageIconClass = (stageKey) => {
                             type="button"
                             @click="submitCancellation"
                             :disabled="cancelForm.processing || !cancelForm.reason || cancelForm.reason.trim().length < 3"
-                            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 transition shadow-sm cursor-pointer"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#B91C3C] hover:bg-[#991B3B] disabled:opacity-50 transition cursor-pointer"
                         >
-                            <i v-if="cancelForm.processing" class="fa-solid fa-spinner fa-spin"></i>
-                            <i v-else class="fa-solid fa-ban"></i>
-                            <span>{{ cancelForm.processing ? 'Cancelando...' : 'Confirmar Cancelación' }}</span>
+                            <Ban class="w-3.5 h-3.5" />
+                            <span>{{ cancelForm.processing ? 'Cancelando...' : 'Confirmar cancelación' }}</span>
                         </button>
                     </div>
                 </div>

@@ -46,6 +46,10 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    stackActionsOnMobile: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const homeUrl = computed(() => {
@@ -133,7 +137,7 @@ const accentStyles = computed(() => {
         <!-- Identidad + Acciones -->
         <div
             class="flex justify-between gap-3 sm:gap-4"
-            :class="compactMobile ? 'flex-row items-center' : 'flex-col md:flex-row md:items-center'"
+            :class="(compactMobile && !stackActionsOnMobile) ? 'flex-row items-center' : 'flex-col md:flex-row md:items-center'"
         >
             <div class="flex items-start sm:items-center gap-3.5 min-w-0">
                 <div
@@ -150,8 +154,11 @@ const accentStyles = computed(() => {
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2.5">
                         <h1
-                            class="text-xl sm:text-[22px] font-bold text-[#211B35] tracking-tight leading-snug"
-                            :class="{ 'font-mono': monoTitle }"
+                            class="font-bold text-[#211B35] tracking-tight leading-snug"
+                            :class="[
+                                compactMobile ? 'text-lg sm:text-[22px]' : 'text-xl sm:text-[22px]',
+                                { 'font-mono': monoTitle },
+                            ]"
                         >
                             {{ title }}
                         </h1>

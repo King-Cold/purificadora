@@ -1,9 +1,26 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import { confirmAction } from '@/utils/swal';
+import {
+    Plus,
+    Search,
+    X,
+    Phone,
+    Mail,
+    MapPin,
+    SlidersHorizontal,
+    Tag,
+    RefreshCw,
+    Eye,
+    Pencil,
+    Trash2,
+    Users,
+    Loader2,
+} from 'lucide-vue-next';
 
 const props = defineProps({
     customers: {
@@ -92,26 +109,40 @@ const getInitials = (customer) => {
     return text.substring(0, 2).toUpperCase();
 };
 
+const hasValidPhone = (customer) => {
+    return Boolean(customer?.phone && customer.phone !== 'No registrado');
+};
+
+const hasValidEmail = (customer) => {
+    return Boolean(customer?.email && customer.email !== 'Sin correo registrado');
+};
+
+const getAvatarClasses = (customer) => {
+    return customer?.has_account
+        ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#DBEAFE]'
+        : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]';
+};
+
 const getZoneBadgeClass = (zoneLabel) => {
     if (!zoneLabel || zoneLabel === 'Sin zona asignada') {
-        return 'bg-[#F4F3F8] text-[#747181] border-[#E9E7F0] font-medium';
+        return 'bg-[#F4F3F8] text-[#747181] border-[#E7E4ED] font-medium';
     }
     if (zoneLabel === 'Otro municipio') {
-        return 'bg-[#FCECEF] text-[#E82147] border-[#E82147]/20 font-semibold';
+        return 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3] font-semibold';
     }
     if (zoneLabel.includes('Norte')) {
-        return 'bg-[#E9F3F8] text-[#0071BA] border-[#DCECF7] font-semibold';
+        return 'bg-[#EFF6FF] text-[#1D4ED8] border-[#DBEAFE] font-semibold';
     }
     if (zoneLabel.includes('Sur')) {
-        return 'bg-[#E8F2EC] text-[#34785A] border-[#34785A]/25 font-semibold';
+        return 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0] font-semibold';
     }
     if (zoneLabel.includes('Este')) {
-        return 'bg-[#F4F3F8] text-[#1E1545] border-[#DAD6E8] font-semibold';
+        return 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF] font-semibold';
     }
     if (zoneLabel.includes('Oeste')) {
-        return 'bg-[#F8F0DF] text-[#A97827] border-[#A97827]/25 font-semibold';
+        return 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] font-semibold';
     }
-    return 'bg-[#E9F3F8] text-[#0071BA] border-[#DCECF7] font-semibold';
+    return 'bg-[#EFF6FF] text-[#1D4ED8] border-[#DBEAFE] font-semibold';
 };
 
 // Control de borrado de cliente con SweetAlert2
@@ -154,39 +185,46 @@ const confirmDelete = async (customer) => {
                         :href="route('admin.customers.create')"
                         class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-[0_1px_2px_rgba(30,21,69,0.12)] transition duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E1545]/30"
                     >
-                        <i class="fa-solid fa-plus text-xs"></i>
+                        <Plus class="w-4 h-4" />
                         <span>Nuevo Cliente</span>
                     </Link>
                 </template>
             </AdminPageHeader>
         </template>
 
-        <div class="py-6 sm:py-8">
-            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8 space-y-5">
+        <div class="py-5 sm:py-7">
+            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
 
                 <!-- Barra de Búsqueda y Filtros -->
-                <div class="bg-white rounded-2xl shadow-sm border border-[#E9E7F0] p-4 sm:p-5">
-                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                <div class="bg-white rounded-2xl border border-[#E7E4ED] shadow-[0_1px_2px_rgba(30,21,69,0.04)] p-4 sm:p-5">
+                    <div class="flex flex-col md:flex-row md:items-center gap-3">
                         <!-- Buscador -->
-                        <div class="md:col-span-5 relative">
-                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#A6A3B2]">
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
+                        <div class="flex-1 min-w-0 relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8E8A9B]">
+                                <Search class="w-4 h-4" />
                             </div>
                             <input
                                 v-model="search"
                                 type="text"
                                 placeholder="Buscar por nombre, apodo, teléfono..."
-                                class="block w-full pl-10 pr-4 py-2 text-sm bg-[#F4F3F8]/60 focus:bg-white border border-[#E9E7F0] rounded-xl focus:ring-2 focus:ring-[#0071BA]/15 focus:border-[#0071BA] text-[#292638] placeholder-[#A6A3B2] transition"
+                                class="block w-full pl-10 pr-9 py-2.5 text-sm bg-[#F8F7FB] focus:bg-white border border-[#E7E4ED] rounded-xl focus:ring-2 focus:ring-[#2563EB]/15 focus:border-[#2563EB] text-[#1E1545] placeholder-[#9B97A8] transition"
                             />
+                            <button
+                                v-if="search"
+                                type="button"
+                                @click="search = ''"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-[#9B97A8] hover:text-[#1E1545] transition"
+                                aria-label="Borrar búsqueda"
+                            >
+                                <X class="w-3.5 h-3.5" />
+                            </button>
                         </div>
 
-                        <!-- Filtro por Zona de Reparto -->
-                        <div class="md:col-span-3">
+                        <div class="grid grid-cols-2 md:flex items-center gap-2.5 sm:gap-3 shrink-0">
+                            <!-- Filtro por Zona de Reparto -->
                             <select
                                 v-model="zone"
-                                class="block w-full py-2 px-3 text-sm bg-[#F4F3F8]/60 focus:bg-white border border-[#E9E7F0] rounded-xl focus:ring-2 focus:ring-[#0071BA]/15 focus:border-[#0071BA] text-[#292638] font-medium transition"
+                                class="w-full md:w-48 lg:w-52 py-2.5 px-3 text-xs sm:text-sm bg-[#F8F7FB] focus:bg-white border border-[#E7E4ED] rounded-xl focus:ring-2 focus:ring-[#2563EB]/15 focus:border-[#2563EB] text-[#1E1545] font-medium transition"
                             >
                                 <option value="all">Todas las zonas</option>
                                 <option v-for="(label, key) in zones" :key="key" :value="key">
@@ -195,13 +233,11 @@ const confirmDelete = async (customer) => {
                                 <option value="no_zone">Sin zona asignada</option>
                                 <option value="other_municipality">Otros municipios</option>
                             </select>
-                        </div>
 
-                        <!-- Filtro por Tipo de Acceso al Sistema -->
-                        <div class="md:col-span-3">
+                            <!-- Filtro por Tipo de Acceso -->
                             <select
                                 v-model="access"
-                                class="block w-full py-2 px-3 text-sm bg-[#F4F3F8]/60 focus:bg-white border border-[#E9E7F0] rounded-xl focus:ring-2 focus:ring-[#0071BA]/15 focus:border-[#0071BA] text-[#292638] font-medium transition"
+                                class="w-full md:w-44 lg:w-48 py-2.5 px-3 text-xs sm:text-sm bg-[#F8F7FB] focus:bg-white border border-[#E7E4ED] rounded-xl focus:ring-2 focus:ring-[#2563EB]/15 focus:border-[#2563EB] text-[#1E1545] font-medium transition"
                             >
                                 <option value="all">Todos los accesos</option>
                                 <option value="with_account">Con cuenta</option>
@@ -210,179 +246,223 @@ const confirmDelete = async (customer) => {
                         </div>
 
                         <!-- Botón Limpiar Filtros -->
-                        <div class="md:col-span-1 flex justify-end">
-                            <button
-                                v-if="hasActiveFilters()"
-                                @click="resetFilters"
-                                type="button"
-                                class="h-9 w-9 inline-flex items-center justify-center text-[#747181] hover:text-[#E82147] rounded-xl hover:bg-[#FCECEF] transition"
-                                title="Limpiar todos los filtros"
-                                aria-label="Limpiar todos los filtros"
-                            >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
+                        <button
+                            v-if="hasActiveFilters()"
+                            @click="resetFilters"
+                            type="button"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-[#BE123C] bg-[#FFF1F2] hover:bg-[#FFE4E6] border border-[#FECDD3] rounded-xl transition shrink-0 cursor-pointer"
+                            title="Limpiar todos los filtros"
+                        >
+                            <X class="w-3.5 h-3.5" />
+                            <span>Limpiar</span>
+                        </button>
                     </div>
 
                     <!-- Resumen de resultados filtrados -->
-                    <div class="mt-3.5 pt-3 border-t border-[#E9E7F0]/80 flex items-center justify-between text-xs text-[#747181]">
-                        <div>
-                            <span>Mostrando <strong class="text-[#292638] tabular-nums">{{ customers.total }}</strong> clientes encontrados</span>
-                            <span v-if="hasActiveFilters()" class="text-[#0071BA] ml-1.5 font-medium">(filtros aplicados)</span>
+                    <div class="mt-3 pt-3 border-t border-[#F4F3F8] flex items-center justify-between gap-2 text-xs text-[#747181]">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span>
+                                Mostrando <strong class="text-[#1E1545] tabular-nums">{{ customers.total }}</strong>
+                                {{ customers.total === 1 ? 'cliente encontrado' : 'clientes encontrados' }}
+                            </span>
+                            <span
+                                v-if="hasActiveFilters()"
+                                class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EFF6FF] text-[#1D4ED8] border border-[#DBEAFE]"
+                            >
+                                Filtros activos
+                            </span>
                         </div>
-                        <div v-if="isLoading" class="flex items-center gap-1.5 text-[#0071BA] font-medium">
-                            <svg class="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" />
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                            </svg>
+                        <div v-if="isLoading" class="flex items-center gap-1.5 text-[#1D4ED8] font-medium">
+                            <Loader2 class="w-3.5 h-3.5 animate-spin" />
                             <span>Actualizando...</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Contenedor de Clientes: Tarjetas en móvil y Tabla en escritorio -->
-                <div class="bg-white rounded-2xl shadow-sm border border-[#E9E7F0] overflow-hidden">
-
-                    <!-- VISTA MÓVIL (PANTALLAS < MD): TARJETAS COMPACTAS -->
-                    <div class="md:hidden divide-y divide-[#E9E7F0]">
-                        <div
-                            v-for="customer in customers.data"
-                            :key="customer.id"
-                            class="p-4 space-y-3"
-                        >
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="flex items-start gap-3 min-w-0">
-                                    <div class="h-10 w-10 rounded-xl bg-[#1E1545] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                                        {{ getInitials(customer) }}
-                                    </div>
-                                    <div class="min-w-0">
-                                        <div class="flex items-center gap-1.5 flex-wrap">
-                                            <span class="font-semibold text-sm text-[#292638] leading-tight">
-                                                {{ customer.name || (customer.nickname ? `"${customer.nickname}"` : 'Cliente Particular') }}
-                                            </span>
-                                            <span v-if="customer.name && customer.nickname" class="text-[#1E1545] bg-[#F4F3F8] border border-[#DAD6E8] px-1.5 py-0.5 rounded-md text-[10px] font-semibold">
-                                                "{{ customer.nickname }}"
-                                            </span>
-                                        </div>
-                                        <div class="flex items-center gap-2 mt-1">
-                                            <span
-                                                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
-                                                :class="customer.has_account ? 'bg-[#E8F2EC] text-[#34785A] border-[#34785A]/20' : 'bg-[#F8F0DF] text-[#A97827] border-[#A97827]/25'"
-                                            >
-                                                <span class="h-1.5 w-1.5 rounded-full" :class="customer.has_account ? 'bg-[#34785A]' : 'bg-[#A97827]'"></span>
-                                                {{ customer.has_account ? 'Con cuenta' : 'Sin cuenta' }}
-                                            </span>
-                                        </div>
-                                    </div>
+                <!-- VISTA MÓVIL (< MD): TARJETAS AIRY INDEPENDIENTES -->
+                <div class="md:hidden space-y-3">
+                    <div
+                        v-for="customer in customers.data"
+                        :key="`m-${customer.id}`"
+                        class="bg-white rounded-2xl border border-[#E7E4ED] shadow-[0_1px_2px_rgba(30,21,69,0.03)] p-4 space-y-3"
+                    >
+                        <!-- Cabecera tarjeta -->
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3 min-w-0">
+                                <div
+                                    class="h-10 w-10 rounded-xl border flex items-center justify-center font-bold text-xs shrink-0"
+                                    :class="getAvatarClasses(customer)"
+                                >
+                                    {{ getInitials(customer) }}
                                 </div>
-
-                                <div v-if="customer.phone" class="text-right shrink-0">
-                                    <a :href="`tel:${customer.phone}`" class="text-xs font-semibold text-[#0071BA] hover:underline tabular-nums">
-                                        <i class="fa-solid fa-phone text-[10px] mr-1"></i>{{ customer.phone }}
-                                    </a>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-bold text-sm text-[#1E1545] leading-snug">
+                                            {{ customer.name || (customer.nickname ? `"${customer.nickname}"` : 'Cliente Particular') }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                                        <span
+                                            v-if="customer.name && customer.nickname"
+                                            class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#1E1545] bg-[#F4F3F8] border border-[#E7E4ED]"
+                                        >
+                                            "{{ customer.nickname }}"
+                                        </span>
+                                        <span
+                                            v-if="customer.code"
+                                            class="text-[11px] font-medium text-[#8E8A9B] tabular-nums"
+                                        >
+                                            {{ customer.code }}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Botellones 20L y Domicilio -->
-                            <div class="grid grid-cols-2 gap-2 pt-1">
-                                <div class="p-2.5 rounded-xl bg-[#F4F3F8]/70 border border-[#E9E7F0]">
-                                    <span class="text-[10px] text-[#747181] font-semibold uppercase tracking-wide block">Botellones (20L)</span>
-                                    <div class="mt-1">
-                                        <span
-                                            v-if="!customer.has_account"
-                                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F4F3F8] text-[#747181] border border-[#E9E7F0]"
-                                        >
-                                            <i class="fa-solid fa-sliders text-[9px]"></i>
-                                            Modalidad libre
-                                        </span>
-                                        <span
-                                            v-else-if="customer.bottle_type === 'fixed'"
-                                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F4F3F8] text-[#1E1545] border border-[#DAD6E8] tabular-nums"
-                                        >
-                                            <i class="fa-solid fa-tag text-[9px]"></i>
-                                            Fijos: {{ customer.fixed_bottles_count }}
-                                        </span>
-                                        <span
-                                            v-else-if="customer.bottle_type === 'exchange'"
-                                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E9F3F8] text-[#0071BA] border border-[#DCECF7] tabular-nums"
-                                        >
-                                            <i class="fa-solid fa-arrows-rotate text-[9px]"></i>
-                                            Cambios: {{ customer.exchange_bottles_count }}
-                                        </span>
-                                        <span
-                                            v-else
-                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8F0DF] text-[#A97827] border border-[#A97827]/25"
-                                        >
-                                            Sin configurar
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-[#F4F3F8]/70 border border-[#E9E7F0]">
-                                    <span class="text-[10px] text-[#747181] font-semibold uppercase tracking-wide block">Zona / Ubicación</span>
-                                    <span
-                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] border mt-1"
-                                        :class="getZoneBadgeClass(customer.zone_label)"
-                                    >
-                                        {{ customer.zone_label }}
-                                    </span>
-                                    <span class="text-[10px] text-[#747181] truncate block mt-1">{{ customer.main_address || 'Sin domicilio' }}</span>
-                                </div>
+                            <span
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0"
+                                :class="customer.has_account ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]' : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'"
+                            >
+                                <span class="h-1.5 w-1.5 rounded-full" :class="customer.has_account ? 'bg-[#059669]' : 'bg-[#D97706]'"></span>
+                                {{ customer.has_account ? 'Con cuenta' : 'Sin cuenta' }}
+                            </span>
+                        </div>
+
+                        <!-- Metadatos en chips limpios sin cajas pesadas -->
+                        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                            <!-- Botellones -->
+                            <span
+                                v-if="!customer.has_account"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8F7FB] text-[#5B5868] border border-[#E7E4ED]"
+                            >
+                                <SlidersHorizontal class="w-3 h-3 text-[#8E8A9B]" />
+                                Modalidad libre
+                            </span>
+                            <span
+                                v-else-if="customer.bottle_type === 'fixed'"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F4F3F8] text-[#1E1545] border border-[#E7E4ED] tabular-nums"
+                            >
+                                <Tag class="w-3 h-3 text-[#6E6A7C]" />
+                                Fijos: {{ customer.fixed_bottles_count }}
+                            </span>
+                            <span
+                                v-else-if="customer.bottle_type === 'exchange'"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#EFF6FF] text-[#1D4ED8] border border-[#DBEAFE] tabular-nums"
+                            >
+                                <RefreshCw class="w-3 h-3" />
+                                Cambios: {{ customer.exchange_bottles_count }}
+                            </span>
+                            <span
+                                v-else
+                                class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]"
+                            >
+                                Sin configurar
+                            </span>
+
+                            <!-- Zona -->
+                            <span
+                                class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] border"
+                                :class="getZoneBadgeClass(customer.zone_label)"
+                            >
+                                {{ customer.zone_label }}
+                            </span>
+                        </div>
+
+                        <!-- Contacto y Domicilio -->
+                        <div class="space-y-1.5 text-xs pt-1">
+                            <div class="flex items-center justify-between gap-3 flex-wrap">
+                                <a
+                                    v-if="hasValidPhone(customer)"
+                                    :href="`tel:${customer.phone}`"
+                                    class="inline-flex items-center gap-1.5 font-semibold text-[#1D4ED8] hover:underline tabular-nums"
+                                >
+                                    <Phone class="w-3.5 h-3.5 shrink-0" />
+                                    <span>{{ customer.phone }}</span>
+                                </a>
+                                <span v-else class="inline-flex items-center gap-1.5 text-[#A6A3B2] italic">
+                                    <Phone class="w-3.5 h-3.5 shrink-0" />
+                                    <span>Sin teléfono</span>
+                                </span>
+
+                                <span
+                                    v-if="hasValidEmail(customer)"
+                                    class="inline-flex items-center gap-1.5 text-[#747181] truncate max-w-[200px]"
+                                >
+                                    <Mail class="w-3.5 h-3.5 text-[#9B97A8] shrink-0" />
+                                    <span class="truncate">{{ customer.email }}</span>
+                                </span>
                             </div>
 
-                            <!-- Acciones en móvil -->
-                            <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-[#E9E7F0]/70 flex-wrap">
-                                <Link
-                                    :href="route('admin.customers.show', customer.id)"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#0071BA] bg-[#E9F3F8] hover:bg-[#DCECF7] transition"
-                                >
-                                    <i class="fa-solid fa-eye text-[11px]"></i>
-                                    <span>Ver</span>
-                                </Link>
-                                <Link
-                                    :href="route('admin.customers.edit', customer.id)"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#292638] bg-[#F4F3F8] hover:bg-[#E9E7F0] transition"
-                                >
-                                    <i class="fa-solid fa-pen text-[11px]"></i>
-                                    <span>Editar</span>
-                                </Link>
-                                <button
-                                    type="button"
-                                    @click="confirmDelete(customer)"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#E82147] bg-[#FCECEF] hover:bg-[#FCECEF]/80 transition cursor-pointer"
-                                    title="Borrar cliente"
-                                >
-                                    <i class="fa-solid fa-trash-can text-[11px]"></i>
-                                    <span>Borrar</span>
-                                </button>
+                            <div class="flex items-start gap-1.5 text-[#5B5868]">
+                                <MapPin class="w-3.5 h-3.5 text-[#9B97A8] mt-0.5 shrink-0" />
+                                <span v-if="customer.has_address" class="line-clamp-2 leading-relaxed text-[#292638]">
+                                    {{ customer.main_address }}
+                                </span>
+                                <span v-else class="text-[#A6A3B2] italic">Sin domicilio registrado</span>
                             </div>
                         </div>
 
-                        <!-- Estado vacío en móvil -->
-                        <div v-if="customers.data.length === 0" class="p-10 text-center">
-                            <div class="mx-auto h-12 w-12 text-[#747181] flex items-center justify-center rounded-2xl bg-[#F4F3F8] border border-[#E9E7F0] mb-3">
-                                <i class="fa-solid fa-users-slash text-lg"></i>
-                            </div>
-                            <h4 class="text-sm font-semibold text-[#292638]">No se encontraron clientes</h4>
-                            <p class="text-xs text-[#747181] mt-1">No hay registros con los filtros seleccionados.</p>
-                            <button
-                                v-if="hasActiveFilters()"
-                                @click="resetFilters"
-                                type="button"
-                                class="mt-4 inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[#1E1545] bg-[#F4F3F8] hover:bg-[#DAD6E8] transition cursor-pointer"
+                        <!-- Acciones táctiles equilibradas -->
+                        <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#F4F3F8]">
+                            <Link
+                                :href="route('admin.customers.show', customer.id)"
+                                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#DBEAFE] transition"
                             >
-                                Restablecer filtros
+                                <Eye class="w-3.5 h-3.5" />
+                                <span>Ver</span>
+                            </Link>
+                            <Link
+                                :href="route('admin.customers.edit', customer.id)"
+                                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#1E1545] bg-[#F8F7FB] hover:bg-[#EFEDF5] border border-[#E7E4ED] transition"
+                            >
+                                <Pencil class="w-3.5 h-3.5" />
+                                <span>Editar</span>
+                            </Link>
+                            <button
+                                type="button"
+                                @click="confirmDelete(customer)"
+                                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#BE123C] bg-[#FFF1F2] hover:bg-[#FFE4E6] border border-[#FECDD3] transition cursor-pointer"
+                            >
+                                <Trash2 class="w-3.5 h-3.5" />
+                                <span>Borrar</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- VISTA ESCRITORIO (PANTALLAS >= MD): TABLA -->
-                    <div class="hidden md:block overflow-x-auto">
-                        <table class="min-w-full divide-y divide-[#E9E7F0] text-left">
-                            <thead class="bg-[#F4F3F8] text-[11px] uppercase tracking-wider text-[#747181] font-semibold">
+                    <!-- Estado vacío en móvil -->
+                    <div
+                        v-if="customers.data.length === 0"
+                        class="bg-white rounded-2xl border border-[#E7E4ED] p-10 text-center"
+                    >
+                        <div class="mx-auto h-12 w-12 text-[#747181] flex items-center justify-center rounded-2xl bg-[#F8F7FB] border border-[#E7E4ED] mb-3">
+                            <Users class="w-5 h-5" />
+                        </div>
+                        <h4 class="text-sm font-semibold text-[#1E1545]">No se encontraron clientes</h4>
+                        <p class="text-xs text-[#747181] mt-1">No hay registros con los filtros seleccionados.</p>
+                        <button
+                            v-if="hasActiveFilters()"
+                            @click="resetFilters"
+                            type="button"
+                            class="mt-4 inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-semibold text-[#1E1545] bg-[#F4F3F8] hover:bg-[#E7E4ED] transition cursor-pointer"
+                        >
+                            Restablecer filtros
+                        </button>
+                    </div>
+
+                    <div
+                        v-if="customers.total > 0"
+                        class="bg-white rounded-2xl border border-[#E7E4ED] px-4 py-3"
+                    >
+                        <PaginationBar :paginator="customers" item-label="clientes" />
+                    </div>
+                </div>
+
+                <!-- VISTA ESCRITORIO (>= MD): TABLA LIMPIA -->
+                <div class="hidden md:block bg-white rounded-2xl border border-[#E7E4ED] shadow-[0_1px_2px_rgba(30,21,69,0.04)] overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-[#F0EEF5] text-left">
+                            <thead class="bg-[#F8F7FB] text-[11px] uppercase tracking-wider text-[#747181] font-semibold border-b border-[#E7E4ED]">
                                 <tr>
-                                    <th scope="col" class="py-3.5 pl-6 pr-4">Cliente Particular</th>
+                                    <th scope="col" class="py-3.5 pl-6 pr-4">Cliente</th>
                                     <th scope="col" class="px-4 py-3.5">Contacto</th>
                                     <th scope="col" class="px-4 py-3.5">Botellones (20L)</th>
                                     <th scope="col" class="px-4 py-3.5">Domicilio y Zona</th>
@@ -390,26 +470,35 @@ const confirmDelete = async (customer) => {
                                     <th scope="col" class="relative py-3.5 pl-4 pr-6 text-right">Acciones</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-[#E9E7F0] bg-white text-sm">
+                            <tbody class="divide-y divide-[#F0EEF5] bg-white text-sm">
                                 <tr
                                     v-for="customer in customers.data"
                                     :key="customer.id"
-                                    class="hover:bg-[#F4F3F8]/60 transition-colors duration-150"
+                                    class="hover:bg-[#F8F7FB]/80 transition-colors duration-150"
                                 >
-                                    <!-- Cliente: Avatar, Nombre y Apodo -->
+                                    <!-- Cliente: Avatar suave, Nombre, Apodo y Código -->
                                     <td class="py-3.5 pl-6 pr-4">
                                         <div class="flex items-center gap-3">
-                                            <div class="h-9 w-9 rounded-xl bg-[#1E1545] text-white flex items-center justify-center font-bold text-xs tracking-wide shrink-0">
+                                            <div
+                                                class="h-10 w-10 rounded-xl border flex items-center justify-center font-bold text-xs tracking-wide shrink-0"
+                                                :class="getAvatarClasses(customer)"
+                                            >
                                                 {{ getInitials(customer) }}
                                             </div>
                                             <div class="min-w-0">
                                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="font-semibold text-[#292638] leading-tight">
+                                                    <span class="font-semibold text-[#1E1545] leading-snug">
                                                         {{ customer.name || (customer.nickname ? `"${customer.nickname}"` : 'Cliente Particular') }}
                                                     </span>
-                                                    <span v-if="customer.name && customer.nickname" class="text-[#1E1545] bg-[#F4F3F8] border border-[#DAD6E8] px-1.5 py-0.5 rounded-md text-[10px] font-semibold">
+                                                    <span
+                                                        v-if="customer.name && customer.nickname"
+                                                        class="text-[#1E1545] bg-[#F4F3F8] border border-[#E7E4ED] px-1.5 py-0.5 rounded-md text-[10px] font-semibold"
+                                                    >
                                                         "{{ customer.nickname }}"
                                                     </span>
+                                                </div>
+                                                <div v-if="customer.code" class="text-[11px] text-[#8E8A9B] mt-0.5 tabular-nums">
+                                                    {{ customer.code }}
                                                 </div>
                                             </div>
                                         </div>
@@ -417,11 +506,29 @@ const confirmDelete = async (customer) => {
 
                                     <!-- Contacto: Teléfono y Correo -->
                                     <td class="px-4 py-3.5">
-                                        <div class="text-xs text-[#292638] font-medium tabular-nums">
-                                            {{ customer.phone || '—' }}
-                                        </div>
-                                        <div v-if="customer.email" class="text-[11px] text-[#747181] mt-0.5 truncate max-w-xs" :title="customer.email">
-                                            {{ customer.email }}
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-1.5 text-xs">
+                                                <Phone class="w-3.5 h-3.5 text-[#9B97A8] shrink-0" />
+                                                <a
+                                                    v-if="hasValidPhone(customer)"
+                                                    :href="`tel:${customer.phone}`"
+                                                    class="font-semibold text-[#1E1545] hover:text-[#1D4ED8] tabular-nums transition"
+                                                >
+                                                    {{ customer.phone }}
+                                                </a>
+                                                <span v-else class="text-[#A6A3B2] italic">Sin teléfono</span>
+                                            </div>
+                                            <div class="flex items-center gap-1.5 text-[11px]">
+                                                <Mail class="w-3 h-3 text-[#A6A3B2] shrink-0" />
+                                                <span
+                                                    v-if="hasValidEmail(customer)"
+                                                    class="text-[#747181] truncate max-w-[220px]"
+                                                    :title="customer.email"
+                                                >
+                                                    {{ customer.email }}
+                                                </span>
+                                                <span v-else class="text-[#A6A3B2] italic">Sin correo</span>
+                                            </div>
                                         </div>
                                     </td>
 
@@ -429,28 +536,28 @@ const confirmDelete = async (customer) => {
                                     <td class="whitespace-nowrap px-4 py-3.5 text-xs">
                                         <span
                                             v-if="!customer.has_account"
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F4F3F8] text-[#747181] border border-[#E9E7F0]"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F8F7FB] text-[#5B5868] border border-[#E7E4ED]"
                                         >
-                                            <i class="fa-solid fa-sliders text-[10px]"></i>
+                                            <SlidersHorizontal class="w-3 h-3 text-[#8E8A9B]" />
                                             <span>Modalidad libre</span>
                                         </span>
                                         <span
                                             v-else-if="customer.bottle_type === 'fixed'"
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F4F3F8] text-[#1E1545] border border-[#DAD6E8] tabular-nums"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F4F3F8] text-[#1E1545] border border-[#E7E4ED] tabular-nums"
                                         >
-                                            <i class="fa-solid fa-tag text-[10px]"></i>
+                                            <Tag class="w-3 h-3 text-[#6E6A7C]" />
                                             <span>Fijos: {{ customer.fixed_bottles_count }}</span>
                                         </span>
                                         <span
                                             v-else-if="customer.bottle_type === 'exchange'"
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E9F3F8] text-[#0071BA] border border-[#DCECF7] tabular-nums"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EFF6FF] text-[#1D4ED8] border border-[#DBEAFE] tabular-nums"
                                         >
-                                            <i class="fa-solid fa-arrows-rotate text-[10px]"></i>
+                                            <RefreshCw class="w-3 h-3" />
                                             <span>Cambios: {{ customer.exchange_bottles_count }}</span>
                                         </span>
                                         <span
                                             v-else
-                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F8F0DF] text-[#A97827] border border-[#A97827]/25"
+                                            class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]"
                                         >
                                             Sin configurar
                                         </span>
@@ -458,16 +565,16 @@ const confirmDelete = async (customer) => {
 
                                     <!-- Domicilio y Zona -->
                                     <td class="px-4 py-3.5 text-xs text-[#747181] max-w-xs md:max-w-sm lg:max-w-md xl:max-w-xl">
-                                        <div v-if="customer.has_address" class="space-y-1">
+                                        <div v-if="customer.has_address" class="space-y-1.5">
                                             <div class="flex items-start gap-1.5">
-                                                <i class="fa-solid fa-location-dot text-[11px] text-[#A6A3B2] mt-0.5 shrink-0"></i>
-                                                <span class="line-clamp-2 text-xs text-[#292638]" :title="customer.main_address">
+                                                <MapPin class="w-3.5 h-3.5 text-[#9B97A8] mt-0.5 shrink-0" />
+                                                <span class="line-clamp-2 text-xs text-[#292638] leading-snug" :title="customer.main_address">
                                                     {{ customer.main_address }}
                                                 </span>
                                             </div>
-                                            <div class="pl-4">
+                                            <div class="pl-5">
                                                 <span
-                                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] border"
+                                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] border"
                                                     :class="getZoneBadgeClass(customer.zone_label)"
                                                 >
                                                     {{ customer.zone_label }}
@@ -483,59 +590,49 @@ const confirmDelete = async (customer) => {
                                     <td class="whitespace-nowrap px-4 py-3.5">
                                         <span
                                             v-if="customer.has_account"
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E8F2EC] text-[#34785A] border border-[#34785A]/20"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]"
                                         >
-                                            <span class="h-1.5 w-1.5 rounded-full bg-[#34785A]"></span>
+                                            <span class="h-1.5 w-1.5 rounded-full bg-[#059669]"></span>
                                             <span>Con cuenta</span>
                                         </span>
                                         <span
                                             v-else
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F8F0DF] text-[#A97827] border border-[#A97827]/25"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]"
                                         >
-                                            <span class="h-1.5 w-1.5 rounded-full bg-[#A97827]"></span>
+                                            <span class="h-1.5 w-1.5 rounded-full bg-[#D97706]"></span>
                                             <span>Sin cuenta</span>
                                         </span>
                                     </td>
 
                                     <!-- Columna Acciones -->
                                     <td class="whitespace-nowrap py-3.5 pl-4 pr-6 text-right text-xs">
-                                        <div class="inline-flex items-center justify-end gap-1">
-                                            <!-- Ver detalles -->
+                                        <div class="inline-flex items-center justify-end gap-1.5">
                                             <Link
                                                 :href="route('admin.customers.show', customer.id)"
-                                                class="h-8 w-8 inline-flex items-center justify-center text-[#747181] hover:text-[#0071BA] hover:bg-[#E9F3F8] rounded-lg transition"
+                                                class="h-8 w-8 inline-flex items-center justify-center text-[#5B5868] hover:text-[#1D4ED8] bg-white hover:bg-[#EFF6FF] border border-[#E7E4ED] hover:border-[#DBEAFE] rounded-lg transition"
                                                 title="Ver detalles del cliente"
                                                 aria-label="Ver detalles del cliente"
                                             >
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                                </svg>
+                                                <Eye class="w-4 h-4" />
                                             </Link>
 
-                                            <!-- Editar -->
                                             <Link
                                                 :href="route('admin.customers.edit', customer.id)"
-                                                class="h-8 w-8 inline-flex items-center justify-center text-[#747181] hover:text-[#1E1545] hover:bg-[#F4F3F8] rounded-lg transition"
+                                                class="h-8 w-8 inline-flex items-center justify-center text-[#5B5868] hover:text-[#1E1545] bg-white hover:bg-[#F4F3F8] border border-[#E7E4ED] rounded-lg transition"
                                                 title="Editar datos del cliente"
                                                 aria-label="Editar datos del cliente"
                                             >
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                                </svg>
+                                                <Pencil class="w-4 h-4" />
                                             </Link>
 
-                                            <!-- Borrar -->
                                             <button
                                                 type="button"
                                                 @click="confirmDelete(customer)"
-                                                class="h-8 w-8 inline-flex items-center justify-center text-[#747181] hover:text-[#E82147] hover:bg-[#FCECEF] rounded-lg transition cursor-pointer"
+                                                class="h-8 w-8 inline-flex items-center justify-center text-[#5B5868] hover:text-[#BE123C] bg-white hover:bg-[#FFF1F2] border border-[#E7E4ED] hover:border-[#FECDD3] rounded-lg transition cursor-pointer"
                                                 title="Borrar cliente"
                                                 aria-label="Borrar cliente"
                                             >
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                </svg>
+                                                <Trash2 class="w-4 h-4" />
                                             </button>
                                         </div>
                                     </td>
@@ -545,10 +642,10 @@ const confirmDelete = async (customer) => {
                                 <tr v-if="customers.data.length === 0">
                                     <td colspan="6" class="px-6 py-14 text-center">
                                         <div class="max-w-xs mx-auto">
-                                            <div class="mx-auto h-12 w-12 text-[#747181] flex items-center justify-center rounded-2xl bg-[#F4F3F8] border border-[#E9E7F0] mb-3">
-                                                <i class="fa-solid fa-users-slash text-lg"></i>
+                                            <div class="mx-auto h-12 w-12 text-[#747181] flex items-center justify-center rounded-2xl bg-[#F8F7FB] border border-[#E7E4ED] mb-3">
+                                                <Users class="w-5 h-5" />
                                             </div>
-                                            <h4 class="text-sm font-semibold text-[#292638]">No se encontraron clientes</h4>
+                                            <h4 class="text-sm font-semibold text-[#1E1545]">No se encontraron clientes</h4>
                                             <p class="text-xs text-[#747181] mt-1">
                                                 No existen clientes particulares que coincidan con los filtros aplicados.
                                             </p>
@@ -556,7 +653,7 @@ const confirmDelete = async (customer) => {
                                                 v-if="hasActiveFilters()"
                                                 @click="resetFilters"
                                                 type="button"
-                                                class="mt-4 inline-flex items-center px-3.5 py-1.5 text-xs font-semibold rounded-xl text-[#1E1545] bg-[#F4F3F8] hover:bg-[#DAD6E8] transition cursor-pointer"
+                                                class="mt-4 inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-xl text-[#1E1545] bg-[#F4F3F8] hover:bg-[#E7E4ED] transition cursor-pointer"
                                             >
                                                 Restablecer filtros
                                             </button>
@@ -570,30 +667,9 @@ const confirmDelete = async (customer) => {
                     <!-- Paginación -->
                     <div
                         v-if="customers.total > 0"
-                        class="bg-[#F4F3F8]/40 px-4 py-3.5 sm:px-6 border-t border-[#E9E7F0] flex flex-col sm:flex-row items-center justify-between gap-4"
+                        class="px-6 pb-4 bg-white border-t border-[#F0EEF5]"
                     >
-                        <div class="text-xs text-[#747181] tabular-nums">
-                            Mostrando del <span class="font-semibold text-[#292638]">{{ customers.from || 0 }}</span> al <span class="font-semibold text-[#292638]">{{ customers.to || 0 }}</span> de <span class="font-semibold text-[#292638]">{{ customers.total }}</span> clientes
-                        </div>
-
-                        <div v-if="customers.links && customers.links.length > 3" class="flex flex-wrap gap-1.5 items-center">
-                            <template v-for="(link, key) in customers.links" :key="key">
-                                <span
-                                    v-if="link.url === null"
-                                    class="px-3 py-1.5 text-xs text-[#A6A3B2] bg-white/60 border border-[#E9E7F0] rounded-lg cursor-not-allowed tabular-nums"
-                                    v-html="link.label"
-                                />
-                                <Link
-                                    v-else
-                                    :href="link.url"
-                                    preserve-scroll
-                                    preserve-state
-                                    class="px-3 py-1.5 text-xs rounded-lg border transition font-medium tabular-nums"
-                                    :class="link.active ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-sm' : 'bg-white text-[#292638] border-[#E9E7F0] hover:bg-[#F4F3F8]'"
-                                    v-html="link.label"
-                                />
-                            </template>
-                        </div>
+                        <PaginationBar :paginator="customers" item-label="clientes" />
                     </div>
                 </div>
 

@@ -8,9 +8,12 @@ import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { computed, ref, watch } from 'vue';
 import {
     AlertTriangle,
+    ArrowUpRight,
     CheckCircle2,
     Coins,
     HandCoins,
+    Phone,
+    Receipt,
     Search,
     Users,
     X,
@@ -146,9 +149,23 @@ const submitSettle = () => {
 };
 
 const trafficBadge = (color) => {
-    if (color === 'red') return 'bg-[#FCECEF] text-[#B91C3C] border-[#F6C8DB]';
-    if (color === 'yellow') return 'bg-[#FEF3C7] text-[#92400E] border-[#D99A27]/30';
-    return 'bg-[#E6F7EE] text-[#26845B] border-[#26845B]/25';
+    if (color === 'red') return 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]';
+    if (color === 'yellow') return 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]';
+    return 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]';
+};
+
+const getCustomerInitials = (cust) => {
+    const text = (cust?.nickname && cust.nickname.trim()) || (cust?.name && cust.name.trim()) || 'C';
+    const parts = text.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return text.slice(0, 2).toUpperCase();
+};
+
+const getAvatarClasses = (color) => {
+    if (color === 'red') return 'bg-[#FCECEF] text-[#B91C3C] border border-[#F6C8DB]';
+    return 'bg-[#FEF3C7]/85 text-[#92400E] border border-[#FDE68A]';
 };
 </script>
 
@@ -193,73 +210,97 @@ const trafficBadge = (color) => {
 
                 <!-- KPIs DE CARTERA -->
                 <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex items-center justify-between gap-3">
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">Total por cobrar</p>
-                            <p class="mt-1 text-2xl sm:text-3xl font-bold text-[#1E1545] tabular-nums">
+                    <div class="rounded-2xl border border-[#E7E4ED] bg-white p-5 shadow-[0_1px_3px_rgba(30,21,69,0.03)] hover:border-[#D5D0E2] transition-colors">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="h-8 w-8 rounded-lg bg-[#FEF3C7]/75 text-[#B45309] flex items-center justify-center shrink-0">
+                                    <Coins class="w-4 h-4" :stroke-width="2" />
+                                </span>
+                                <span class="text-xs font-semibold text-[#5B566B] truncate">Total por cobrar</span>
+                            </div>
+                            <span class="text-[11px] font-semibold text-[#9B96AA] uppercase tracking-wider shrink-0">MXN</span>
+                        </div>
+                        <div class="mt-4 flex items-baseline justify-between gap-3">
+                            <p class="text-2xl sm:text-[28px] font-bold tracking-tight text-[#1E1545] tabular-nums leading-none">
                                 ${{ formatCurrency(summary.total_receivable) }}
                             </p>
-                        </div>
-                        <div class="h-10 w-10 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center">
-                            <Coins class="w-5 h-5" />
+                            <span class="text-xs text-[#777386] truncate">Saldo vigente</span>
                         </div>
                     </div>
 
-                    <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex items-center justify-between gap-3">
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">Clientes con saldo</p>
-                            <p class="mt-1 text-2xl sm:text-3xl font-bold text-[#0071BA] tabular-nums">
+                    <div class="rounded-2xl border border-[#E7E4ED] bg-white p-5 shadow-[0_1px_3px_rgba(30,21,69,0.03)] hover:border-[#D5D0E2] transition-colors">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="h-8 w-8 rounded-lg bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                                    <Users class="w-4 h-4" :stroke-width="2" />
+                                </span>
+                                <span class="text-xs font-semibold text-[#5B566B] truncate">Clientes con saldo</span>
+                            </div>
+                            <span class="text-[11px] font-semibold text-[#9B96AA] uppercase tracking-wider shrink-0">Cartera</span>
+                        </div>
+                        <div class="mt-4 flex items-baseline justify-between gap-3">
+                            <p class="text-2xl sm:text-[28px] font-bold tracking-tight text-[#1E1545] tabular-nums leading-none">
                                 {{ summary.debtors_count }}
                             </p>
-                        </div>
-                        <div class="h-10 w-10 rounded-xl bg-[#E5F4FD] text-[#0071BA] flex items-center justify-center">
-                            <Users class="w-5 h-5" />
+                            <span class="text-xs text-[#777386] truncate">
+                                {{ summary.debtors_count === 1 ? 'Cuenta por liquidar' : 'Cuentas por liquidar' }}
+                            </span>
                         </div>
                     </div>
 
-                    <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex items-center justify-between gap-3">
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">En límite rojo (≥ {{ summary.debt_limit_bottles }} u.)</p>
+                    <div class="rounded-2xl border border-[#E7E4ED] bg-white p-5 shadow-[0_1px_3px_rgba(30,21,69,0.03)] hover:border-[#D5D0E2] transition-colors">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span
+                                    class="h-8 w-8 rounded-lg flex items-center justify-center shrink-0"
+                                    :class="summary.red_limit_count > 0 ? 'bg-[#FFF1F2] text-[#E11D48]' : 'bg-[#ECFDF5] text-[#059669]'"
+                                >
+                                    <AlertTriangle v-if="summary.red_limit_count > 0" class="w-4 h-4" :stroke-width="2" />
+                                    <CheckCircle2 v-else class="w-4 h-4" :stroke-width="2" />
+                                </span>
+                                <span class="text-xs font-semibold text-[#5B566B] truncate">En límite rojo</span>
+                            </div>
+                            <span class="text-[11px] font-semibold text-[#9B96AA] tabular-nums shrink-0">
+                                ≥ {{ summary.debt_limit_bottles }} u.
+                            </span>
+                        </div>
+                        <div class="mt-4 flex items-baseline justify-between gap-3">
                             <p
-                                class="mt-1 text-2xl sm:text-3xl font-bold tabular-nums"
-                                :class="summary.red_limit_count > 0 ? 'text-[#E82147]' : 'text-[#26845B]'"
+                                class="text-2xl sm:text-[28px] font-bold tracking-tight tabular-nums leading-none"
+                                :class="summary.red_limit_count > 0 ? 'text-[#E11D48]' : 'text-[#1E1545]'"
                             >
                                 {{ summary.red_limit_count }}
                             </p>
-                        </div>
-                        <div
-                            class="h-10 w-10 rounded-xl flex items-center justify-center"
-                            :class="summary.red_limit_count > 0 ? 'bg-[#FCECEF] text-[#E82147]' : 'bg-[#E6F7EE] text-[#26845B]'"
-                        >
-                            <AlertTriangle v-if="summary.red_limit_count > 0" class="w-5 h-5" />
-                            <CheckCircle2 v-else class="w-5 h-5" />
+                            <span class="text-xs truncate" :class="summary.red_limit_count > 0 ? 'text-[#BE123C] font-medium' : 'text-[#777386]'">
+                                {{ summary.red_limit_count > 0 ? 'Cobro prioritario' : 'Sin cuentas bloqueadas' }}
+                            </span>
                         </div>
                     </div>
                 </section>
 
                 <!-- LISTADO PAGINADO DE DEUDORES -->
-                <section class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6 space-y-4">
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#F4F3F8]">
+                <section class="rounded-2xl border border-[#E7E4ED] bg-white shadow-[0_2px_10px_rgba(30,21,69,0.04)] overflow-hidden">
+                    <div class="p-5 sm:px-6 border-b border-[#F1EFF6] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-base font-bold text-[#1E1545]">Clientes con adeudo</h2>
-                            <p class="text-xs text-[#747181]">Liquidación por botellones completos con precios históricos</p>
+                            <h2 class="text-base font-bold text-[#1E1545] tracking-tight">Clientes con adeudo</h2>
+                            <p class="text-xs text-[#777386] mt-0.5">Liquidación por botellones completos con precios históricos</p>
                         </div>
 
                         <form @submit.prevent="applyFilters" class="flex flex-wrap items-center gap-2">
                             <div class="relative">
-                                <Search class="w-3.5 h-3.5 text-[#747181] absolute left-3 top-1/2 -translate-y-1/2" />
+                                <Search class="w-3.5 h-3.5 text-[#9B96AA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 <input
                                     v-model="searchQuery"
                                     type="text"
                                     placeholder="Nombre, apodo, código o tel..."
-                                    class="h-10 pl-8 pr-3 text-xs rounded-xl border-[#E9E7F0] text-[#1E1545] focus:border-[#0071BA] focus:ring-[#0071BA] w-56 sm:w-64"
+                                    class="h-10 pl-8 pr-3 text-xs rounded-xl border-[#E7E4ED] bg-[#F8F7FB] focus:bg-white text-[#1E1545] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15 w-56 sm:w-64 transition"
                                 />
                             </div>
 
                             <select
                                 v-model="statusFilter"
                                 @change="applyFilters"
-                                class="h-10 text-xs font-semibold rounded-xl border-[#E9E7F0] text-[#1E1545] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                class="h-10 text-xs font-semibold rounded-xl border-[#E7E4ED] bg-[#F8F7FB] focus:bg-white text-[#1E1545] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15 transition"
                             >
                                 <option value="all">Todos los estados</option>
                                 <option value="red">Límite alcanzado (Rojo)</option>
@@ -268,7 +309,7 @@ const trafficBadge = (color) => {
 
                             <button
                                 type="submit"
-                                class="h-10 px-4 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold cursor-pointer"
+                                class="h-10 px-4 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-bold shadow-sm transition cursor-pointer"
                             >
                                 Buscar
                             </button>
@@ -277,70 +318,98 @@ const trafficBadge = (color) => {
                                 v-if="searchQuery || statusFilter !== 'all'"
                                 type="button"
                                 @click="clearFilters"
-                                class="h-10 px-3 rounded-xl bg-[#F4F3F8] hover:bg-[#E9E7F0] text-[#1E1545] text-xs font-bold cursor-pointer"
+                                class="h-10 px-3 rounded-xl bg-[#FFF1F2] hover:bg-[#FFE4E6] text-[#BE123C] border border-[#FECDD3] text-xs font-bold transition cursor-pointer"
                             >
                                 Limpiar
                             </button>
                         </form>
                     </div>
 
-                    <div v-if="debtorRows.length === 0" class="py-10 text-center space-y-1.5">
-                        <CheckCircle2 class="w-7 h-7 text-[#26845B] mx-auto" />
+                    <div v-if="debtorRows.length === 0" class="py-14 px-6 text-center space-y-2.5">
+                        <div class="h-12 w-12 rounded-2xl bg-[#ECFDF5] text-[#059669] flex items-center justify-center mx-auto border border-[#A7F3D0]">
+                            <CheckCircle2 class="w-6 h-6" />
+                        </div>
                         <p class="text-sm font-bold text-[#1E1545]">Sin adeudos pendientes con los filtros seleccionados</p>
-                        <p class="text-xs text-[#747181]">Todos los clientes mostrados están al día con sus pagos.</p>
+                        <p class="text-xs text-[#777386]">Todos los clientes mostrados están al día con sus pagos.</p>
                     </div>
 
-                    <div v-else class="divide-y divide-[#F4F3F8]">
+                    <div v-else class="divide-y divide-[#F1EFF6]">
                         <article
                             v-for="c in debtorRows"
                             :key="c.id"
-                            class="py-4 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                            class="p-4 sm:px-6 hover:bg-[#F8F7FB]/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
                         >
-                            <div class="space-y-1 min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <Link
-                                        :href="route('admin.customers.show', c.id)"
-                                        class="text-sm font-bold text-[#1E1545] hover:text-[#0071BA] hover:underline"
-                                    >
-                                        {{ c.nickname ? `"${c.nickname}"` : (c.name || 'Cliente particular') }}
-                                    </Link>
-                                    <span v-if="c.name && c.nickname" class="text-xs text-[#747181]">· {{ c.name }}</span>
-                                    <span class="px-2 py-0.5 rounded-md bg-[#F4F3F8] text-[#1E1545] font-mono text-[11px] font-bold">
-                                        {{ c.code }}
-                                    </span>
-                                    <span
-                                        class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
-                                        :class="trafficBadge(c.traffic_light?.color)"
-                                    >
-                                        {{ c.traffic_light?.label || `${c.pending_bottles} pendiente(s)` }}
-                                    </span>
+                            <div class="flex items-start gap-3.5 min-w-0">
+                                <div
+                                    class="h-11 w-11 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 tracking-wide"
+                                    :class="getAvatarClasses(c.traffic_light?.color)"
+                                >
+                                    {{ getCustomerInitials(c) }}
                                 </div>
 
-                                <div class="flex flex-wrap items-center gap-3 text-xs text-[#747181]">
-                                    <span v-if="c.phone" class="font-mono">{{ c.phone }}</span>
-                                    <span v-if="c.charges?.length">
-                                        Pedidos: {{ c.charges.map((ch) => `${ch.order_folio} (${ch.unpaid_units} u.)`).join(', ') }}
-                                    </span>
+                                <div class="space-y-1.5 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <Link
+                                            :href="route('admin.customers.show', c.id)"
+                                            class="text-sm font-bold text-[#1E1545] hover:text-[#2563EB] hover:underline"
+                                        >
+                                            {{ c.nickname ? `"${c.nickname}"` : (c.name || 'Cliente particular') }}
+                                        </Link>
+                                        <span v-if="c.name && c.nickname" class="text-xs text-[#777386]">· {{ c.name }}</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-[#F5F4F8] border border-[#E7E4ED] text-[#1E1545] font-mono text-[11px] font-bold">
+                                            {{ c.code }}
+                                        </span>
+                                        <span
+                                            class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                                            :class="trafficBadge(c.traffic_light?.color)"
+                                        >
+                                            {{ c.traffic_light?.label || `${c.pending_bottles} pendiente(s)` }}
+                                        </span>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-2 text-xs text-[#5B566B]">
+                                        <span
+                                            v-if="c.phone"
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F8F7FB] border border-[#ECEAF3] font-mono text-[11px]"
+                                        >
+                                            <Phone class="w-3 h-3 text-[#2563EB]" />
+                                            {{ c.phone }}
+                                        </span>
+                                        <span
+                                            v-for="ch in (c.charges || [])"
+                                            :key="ch.id"
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFF6FF]/70 border border-[#DBEAFE] text-[11px] font-medium text-[#1E40AF] tabular-nums"
+                                        >
+                                            <Receipt class="w-3 h-3 text-[#3B82F6]" />
+                                            <span class="font-mono font-bold">{{ ch.order_folio }}</span>
+                                            <span>· {{ ch.unpaid_units }} u.</span>
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="flex items-center justify-between md:justify-end gap-3 shrink-0">
-                                <div class="text-left md:text-right tabular-nums">
-                                    <p class="text-sm font-black text-[#E82147]">${{ formatCurrency(c.pending_amount) }}</p>
-                                    <p class="text-[11px] font-semibold text-[#747181]">{{ c.pending_bottles }} botellón(es)</p>
+                            <div class="flex items-center justify-between md:justify-end gap-3 shrink-0 pl-14 md:pl-0">
+                                <div class="text-left md:text-right tabular-nums pr-1">
+                                    <p class="text-base font-extrabold text-[#E11D48] leading-tight">
+                                        ${{ formatCurrency(c.pending_amount) }}
+                                    </p>
+                                    <p class="text-[11px] font-semibold text-[#777386]">
+                                        {{ c.pending_bottles }} {{ c.pending_bottles === 1 ? 'botellón' : 'botellones' }}
+                                    </p>
                                 </div>
 
                                 <Link
                                     :href="route('admin.customers.show', c.id)"
-                                    class="h-9 px-3 rounded-xl bg-[#F4F3F8] hover:bg-[#E9E7F0] text-[#1E1545] text-xs font-bold inline-flex items-center"
+                                    class="h-9 px-3 rounded-xl bg-[#F5F4F8] hover:bg-[#EAE7F2] border border-[#E7E4ED] text-[#1E1545] text-xs font-semibold inline-flex items-center gap-1 transition"
                                 >
-                                    Ver ficha
+                                    <span>Ver ficha</span>
+                                    <ArrowUpRight class="w-3.5 h-3.5 text-[#777386]" />
                                 </Link>
 
                                 <button
                                     type="button"
                                     @click="openSettleModal(c)"
-                                    class="h-9 px-4 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                                    class="h-9 px-4 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition cursor-pointer"
                                 >
                                     <HandCoins class="w-3.5 h-3.5" />
                                     <span>Cobrar</span>
@@ -349,7 +418,9 @@ const trafficBadge = (color) => {
                         </article>
                     </div>
 
-                    <PaginationBar :paginator="debtors" item-label="clientes con adeudo" />
+                    <div v-if="debtors.total > 0" class="px-4 py-2 sm:px-6 bg-[#F8F7FB] border-t border-[#F1EFF6]">
+                        <PaginationBar :paginator="debtors" item-label="clientes con adeudo" />
+                    </div>
                 </section>
             </div>
         </div>
@@ -360,23 +431,31 @@ const trafficBadge = (color) => {
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]"
             @click.self="closeSettleModal"
         >
-            <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4 max-h-[90vh] overflow-y-auto">
-                <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
-                    <div class="min-w-0">
-                        <h3 class="text-base font-bold text-[#1E1545] truncate">
-                            Cobrar adeudo · {{ activeCustomer.nickname || activeCustomer.name || activeCustomer.code }}
-                        </h3>
-                        <p class="text-xs text-[#747181]">
-                            Adeudo total: {{ activeCustomer.pending_bottles }} botellón(es) (${{ formatCurrency(activeCustomer.pending_amount) }})
-                        </p>
+            <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[#E7E4ED] space-y-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-[#F1EFF6] pb-3.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div
+                            class="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0"
+                            :class="getAvatarClasses(activeCustomer.traffic_light?.color)"
+                        >
+                            {{ getCustomerInitials(activeCustomer) }}
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-base font-bold text-[#1E1545] truncate">
+                                Cobrar adeudo · {{ activeCustomer.nickname || activeCustomer.name || activeCustomer.code }}
+                            </h3>
+                            <p class="text-xs text-[#777386]">
+                                Adeudo total: {{ activeCustomer.pending_bottles }} {{ activeCustomer.pending_bottles === 1 ? 'botellón' : 'botellones' }} (${{ formatCurrency(activeCustomer.pending_amount) }})
+                            </p>
+                        </div>
                     </div>
-                    <button type="button" @click="closeSettleModal" class="text-[#747181] hover:text-[#1E1545] cursor-pointer">
+                    <button type="button" @click="closeSettleModal" class="h-8 w-8 rounded-lg flex items-center justify-center text-[#777386] hover:text-[#1E1545] hover:bg-[#F5F4F8] transition cursor-pointer">
                         <X class="w-4 h-4" />
                     </button>
                 </div>
 
                 <div v-if="activeCustomer.pending_bottles <= 0" class="py-6 text-center space-y-2">
-                    <CheckCircle2 class="w-8 h-8 text-[#26845B] mx-auto" />
+                    <CheckCircle2 class="w-8 h-8 text-[#059669] mx-auto" />
                     <p class="text-sm font-bold text-[#1E1545]">Este cliente ya está al corriente</p>
                     <button
                         type="button"
@@ -388,7 +467,7 @@ const trafficBadge = (color) => {
                 </div>
 
                 <template v-else>
-                    <div class="bg-[#F8F7FC] rounded-xl p-3 border border-[#E9E7F0] divide-y divide-[#E9E7F0] text-xs">
+                    <div class="bg-[#F8F7FB] rounded-xl p-3.5 border border-[#E7E4ED] divide-y divide-[#ECEAF3] text-xs">
                         <div
                             v-for="ch in activeCustomer.charges"
                             :key="ch.id"
@@ -396,11 +475,11 @@ const trafficBadge = (color) => {
                         >
                             <div>
                                 <span class="font-bold text-[#1E1545] font-mono">{{ ch.order_folio }}</span>
-                                <span class="text-[11px] text-[#747181] block">{{ ch.date }}</span>
+                                <span class="text-[11px] text-[#777386] block">{{ ch.date }}</span>
                             </div>
                             <div class="text-right tabular-nums">
                                 <span class="font-bold text-[#1E1545]">{{ ch.unpaid_units }} u. × ${{ formatCurrency(ch.unit_price) }}</span>
-                                <span class="text-[11px] text-[#747181] block">Saldo: ${{ formatCurrency(ch.remaining_amount) }}</span>
+                                <span class="text-[11px] text-[#777386] block">Saldo: ${{ formatCurrency(ch.remaining_amount) }}</span>
                             </div>
                         </div>
                     </div>
@@ -408,19 +487,19 @@ const trafficBadge = (color) => {
                     <form @submit.prevent="submitSettle" class="space-y-3.5 text-xs">
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Botellones a liquidar *</label>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-[#777386] mb-1">Botellones a liquidar *</label>
                                 <input
                                     v-model.number="bottlesToSettle"
                                     type="number"
                                     min="1"
                                     :max="activeCustomer.pending_bottles"
                                     required
-                                    class="w-full h-11 text-base font-bold text-center text-[#1E1545] rounded-xl border-[#E9E7F0]"
+                                    class="w-full h-11 text-base font-bold text-center text-[#1E1545] rounded-xl border-[#E7E4ED] bg-[#F8F7FB] focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
                                 />
                             </div>
-                            <div class="rounded-xl bg-[#E5F4FD]/60 border border-[#0071BA]/20 p-2.5 flex flex-col justify-center">
-                                <span class="text-[11px] font-semibold text-[#0071BA]">Importe exacto</span>
-                                <span class="text-lg font-black text-[#1E1545] tabular-nums">${{ formatCurrency(exactAmountToLiquidate) }}</span>
+                            <div class="rounded-xl bg-[#E6F7EE]/80 border border-[#26845B]/25 p-2.5 flex flex-col justify-center">
+                                <span class="text-[11px] font-semibold text-[#047857]">Importe exacto</span>
+                                <span class="text-lg font-extrabold text-[#1E1545] tabular-nums">${{ formatCurrency(exactAmountToLiquidate) }}</span>
                             </div>
                         </div>
 
@@ -432,34 +511,34 @@ const trafficBadge = (color) => {
                         />
 
                         <div>
-                            <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Observación</label>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#777386] mb-1">Observación</label>
                             <input
                                 v-model="settleForm.notes"
                                 type="text"
-                                class="w-full h-10 text-xs rounded-xl border-[#E9E7F0]"
+                                class="w-full h-10 text-xs rounded-xl border-[#E7E4ED] bg-[#F8F7FB] focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
                             />
                         </div>
 
                         <div
                             v-if="Object.keys(settleForm.errors || {}).length > 0"
                             role="alert"
-                            class="p-3 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                            class="p-3 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-[#BE123C] text-xs font-semibold space-y-1"
                         >
                             <p v-for="(err, key) in settleForm.errors" :key="key">{{ err }}</p>
                         </div>
 
-                        <div class="flex justify-end gap-2 pt-2">
+                        <div class="flex justify-end gap-2 pt-2 border-t border-[#F1EFF6]">
                             <button
                                 type="button"
                                 @click="closeSettleModal"
-                                class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer"
+                                class="h-10 px-4 rounded-xl text-xs font-bold text-[#5B566B] bg-[#F5F4F8] hover:bg-[#EAE7F2] transition cursor-pointer"
                             >
                                 Cancelar
                             </button>
                             <button
                                 type="submit"
                                 :disabled="settleForm.processing || isInsufficientCash"
-                                class="h-10 px-5 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                                class="h-10 px-5 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold shadow-sm transition cursor-pointer disabled:opacity-50"
                             >
                                 {{ settleForm.processing ? 'Registrando...' : 'Confirmar cobro' }}
                             </button>

@@ -10,7 +10,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -382,7 +384,7 @@ class CustomerController extends Controller
             abort(403, 'No tiene autorización para editar la información del cliente.');
         }
 
-        $customer->load('user:id,email');
+        $customer->load('user:id,email,email_verified_at,status');
 
         return Inertia::render('Admin/Customers/Edit', [
             'customer' => [
@@ -392,7 +394,7 @@ class CustomerController extends Controller
                 'nickname' => $customer->nickname ?? '',
                 'phone' => $customer->phone ?? '',
                 'secondary_phone' => $customer->secondary_phone ?? '',
-                'email' => $customer->email ?? '',
+                'email' => $customer->email ?: ($customer->user?->email ?? ''),
                 'notes' => $customer->notes ?? '',
                 'bottle_type' => $customer->bottle_type,
                 'bottle_type_label' => $customer->bottle_type_label,
@@ -403,6 +405,8 @@ class CustomerController extends Controller
                 'user' => $customer->user ? [
                     'id' => $customer->user->id,
                     'email' => $customer->user->email,
+                    'is_verified' => !is_null($customer->user->email_verified_at),
+                    'email_verified_at' => $customer->user->email_verified_at?->format('d/m/Y H:i'),
                 ] : null,
             ],
         ]);
@@ -418,18 +422,29 @@ class CustomerController extends Controller
             abort(403, 'No tiene autorización para editar la información del cliente.');
         }
 
-        $validated = $request->validate([
+        $emailRules = ['nullable', 'email', 'max:120'];
+        if ($customer->user_id) {
+            $emailRules[] = Rule::unique('users', 'email')->ignore($customer->user_id);
+        }
+
+        $rules = [
             'name' => ['nullable', 'string', 'max:150'],
             'nickname' => ['nullable', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:25'],
             'secondary_phone' => ['nullable', 'string', 'max:25'],
-            'email' => ['nullable', 'email', 'max:120'],
+            'email' => $emailRules,
             'bottle_type' => ['nullable', 'string', 'in:fixed,exchange,none'],
             'bottles_count' => ['nullable', 'integer', 'min:0'],
             'fixed_bottles_count' => ['nullable', 'integer', 'min:0'],
             'exchange_bottles_count' => ['nullable', 'integer', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+        ];
+
+        if ($customer->user_id) {
+            $rules['password'] = ['nullable', 'confirmed', Rules\Password::defaults()];
+        }
+
+        $validated = $request->validate($rules);
 
         // Solo clientes con cuenta manejan modalidad y tope registrado en ficha;
         // clientes sin cuenta mantienen libre su operación sin inventario fijo asignado.
@@ -511,17 +526,39 @@ class CustomerController extends Controller
             }
         }
 
-        // Protegemos explícitamente id, code, user_id y cualquier credencial de acceso
-        $customer->update([
-            'name' => !empty($validated['name']) ? trim($validated['name']) : null,
-            'nickname' => !empty($validated['nickname']) ? trim($validated['nickname']) : null,
-            'phone' => !empty($validated['phone']) ? trim($validated['phone']) : null,
-            'secondary_phone' => !empty($validated['secondary_phone']) ? trim($validated['secondary_phone']) : null,
-            'email' => !empty($validated['email']) ? trim($validated['email']) : null,
-            'fixed_bottles_count' => $fixedCount,
-            'exchange_bottles_count' => $exchangeCount,
-            'notes' => !empty($validated['notes']) ? trim($validated['notes']) : null,
-        ]);
+        $resolvedName = !empty($validated['name']) ? trim($validated['name']) : null;
+        $resolvedEmail = array_key_exists('email', $validated)
+            ? (!empty($validated['email']) ? trim($validated['email']) : null)
+            : $customer->email;
+
+        DB::transaction(function () use ($customer, $validated, $fixedCount, $exchangeCount, $resolvedName, $resolvedEmail) {
+            $customer->update([
+                'name' => $resolvedName,
+                'nickname' => !empty($validated['nickname']) ? trim($validated['nickname']) : null,
+                'phone' => !empty($validated['phone']) ? trim($validated['phone']) : null,
+                'secondary_phone' => !empty($validated['secondary_phone']) ? trim($validated['secondary_phone']) : null,
+                'email' => $resolvedEmail,
+                'fixed_bottles_count' => $fixedCount,
+                'exchange_bottles_count' => $exchangeCount,
+                'notes' => !empty($validated['notes']) ? trim($validated['notes']) : null,
+            ]);
+
+            if ($customer->user) {
+                $userUpdates = [];
+                if (!empty($resolvedName)) {
+                    $userUpdates['name'] = $resolvedName;
+                }
+                if (!empty($resolvedEmail)) {
+                    $userUpdates['email'] = $resolvedEmail;
+                }
+                if (!empty($validated['password'])) {
+                    $userUpdates['password'] = Hash::make($validated['password']);
+                }
+                if (!empty($userUpdates)) {
+                    $customer->user->update($userUpdates);
+                }
+            }
+        });
 
         $displayName = $customer->name ?: ($customer->nickname ? "Cliente conocido como '{$customer->nickname}'" : 'Cliente');
 

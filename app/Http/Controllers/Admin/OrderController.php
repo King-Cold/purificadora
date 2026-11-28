@@ -84,7 +84,7 @@ class OrderController extends Controller
                 'is_pending' => $order->isPending(),
                 'is_confirmed' => $order->isConfirmed(),
                 'is_cancelled' => $order->isCancelled(),
-                'created_at' => $order->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y H:i'),
+                'created_at' => $order->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y h:i a'),
                 'fixed_quantity' => $order->fixed_quantity,
                 'exchange_quantity' => $order->exchange_quantity,
                 'total_bottles' => $order->total_bottles,
@@ -125,8 +125,10 @@ class OrderController extends Controller
             'statusHistories.user.roles',
             'deliveryRoute.driver',
             'routeStops.deliveryRoute.driver',
-            'charges',
+            'charges.allocations.payment.receivedBy',
+            'charges.allocations.payment.allocations.charge.order',
             'payments.receivedBy',
+            'payments.allocations.charge.order',
             'custodyMovements.user.roles',
             'custodyMovements.confirmedByUser.roles',
         ]);
@@ -161,7 +163,7 @@ class OrderController extends Controller
                 'user_name' => $h->user?->name ?? 'Sistema',
                 'user_role' => $h->user?->roles->first()?->name ?? 'Usuario',
                 'reason' => $h->reason,
-                'created_at' => $h->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y H:i'),
+                'created_at' => $h->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y h:i a'),
             ];
         });
 
@@ -190,7 +192,7 @@ class OrderController extends Controller
             },
             'failure_reason' => $s->failure_reason,
             'notes' => $s->notes,
-            'completed_at' => $s->completed_at?->setTimezone('America/Merida')->format('d/m/Y H:i'),
+            'completed_at' => $s->completed_at?->setTimezone('America/Merida')->format('d/m/Y h:i a'),
         ]);
 
         // Movimientos auditables de custodia de botellones
@@ -207,7 +209,7 @@ class OrderController extends Controller
             'difference_reason' => $m->difference_reason,
             'user_name' => $m->user?->name ?? 'Sistema',
             'confirmed_by_name' => $m->confirmedByUser?->name,
-            'created_at' => $m->created_at?->setTimezone('America/Merida')->format('d/m/Y H:i'),
+            'created_at' => $m->created_at?->setTimezone('America/Merida')->format('d/m/Y h:i a'),
         ]);
 
         // Cargos con precios unitarios históricos
@@ -228,18 +230,56 @@ class OrderController extends Controller
             },
         ]);
 
-        // Pagos en efectivo registrados
-        $payments = $order->payments->map(fn ($p) => [
-            'id' => $p->id,
-            'amount' => (float) $p->amount,
-            'cash_tendered' => (float) $p->cash_tendered,
-            'change_returned' => (float) $p->change_returned,
-            'bottles_count' => (int) $p->bottles_covered_count,
-            'payment_method' => $p->payment_method,
-            'received_by' => $p->receivedBy?->name ?? 'Repartidor',
-            'notes' => $p->notes,
-            'date' => $p->created_at?->setTimezone('America/Merida')->format('d/m/Y H:i'),
-        ]);
+        // Pagos aplicados a este pedido (distinguiendo abonos a adeudos previos por regla FIFO)
+        $orderChargeIds = $order->charges->pluck('id');
+        $allOrderPayments = $order->payments
+            ->concat(
+                $order->charges
+                    ->flatMap(fn ($c) => $c->allocations->map(fn ($a) => $a->payment))
+                    ->filter()
+            )
+            ->unique('id')
+            ->sortBy('id')
+            ->values();
+
+        $payments = $allOrderPayments->map(function ($p) use ($orderChargeIds) {
+            $hasAllocations = $p->allocations->isNotEmpty();
+            $allocationsForOrder = $p->allocations->whereIn('order_charge_id', $orderChargeIds);
+            $otherAllocations = $p->allocations->whereNotIn('order_charge_id', $orderChargeIds);
+
+            $amountForOrder = $hasAllocations
+                ? round((float) $allocationsForOrder->sum('amount_applied'), 2)
+                : (float) $p->amount;
+            $bottlesForOrder = $hasAllocations
+                ? (int) $allocationsForOrder->sum('bottles_count')
+                : (int) $p->bottles_covered_count;
+
+            $otherAmount = $hasAllocations
+                ? round(max(0, (float) $p->amount - $amountForOrder), 2)
+                : 0.0;
+            $otherFolios = $otherAllocations
+                ->map(fn ($a) => $a->charge?->order?->folio)
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            return [
+                'id' => $p->id,
+                'amount' => $amountForOrder,
+                'total_payment_amount' => (float) $p->amount,
+                'other_orders_amount' => $otherAmount,
+                'other_folios' => $otherFolios,
+                'cash_tendered' => (float) $p->cash_tendered,
+                'change_returned' => (float) $p->change_returned,
+                'bottles_count' => $bottlesForOrder,
+                'total_bottles_count' => (int) $p->bottles_covered_count,
+                'payment_method' => $p->payment_method,
+                'received_by' => $p->receivedBy?->name ?? 'Repartidor',
+                'notes' => $p->notes,
+                'date' => $p->created_at?->setTimezone('America/Merida')->format('d/m/Y H:i'),
+            ];
+        });
 
         $hasCollectedFixedCustody = $order->hasCollectedFixedCustody();
 
@@ -259,7 +299,7 @@ class OrderController extends Controller
                 'exchange_quantity' => $order->exchange_quantity,
                 'total_bottles' => $order->total_bottles,
                 'notes' => $order->notes,
-                'created_at' => $order->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y H:i'),
+                'created_at' => $order->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y h:i a'),
                 'cancellation_reason' => $cancellationReason,
                 'address' => $historicalAddress,
                 'history' => $history,

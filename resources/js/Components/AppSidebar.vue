@@ -325,7 +325,7 @@ const navGroups = computed(() => {
                         active: isRouteActive('admin.customers.*'),
                     },
                     {
-                        label: 'Usuarios',
+                        label: 'Personal',
                         href: getRouteUrl('admin.users.index'),
                         icon: 'fa-solid fa-users',
                         active: isRouteActive('admin.users.*'),

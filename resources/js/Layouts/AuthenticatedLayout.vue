@@ -111,7 +111,7 @@ const currentSectionTitle = computed(() => {
 
         // Rutas de administración y otros roles
         if (route().current('admin.dashboard')) return 'Inicio';
-        if (route().current('admin.users.*')) return 'Usuarios';
+        if (route().current('admin.users.*')) return 'Personal';
         if (route().current('admin.customers.*')) return 'Clientes';
         if (route().current('admin.orders.*')) return 'Pedidos';
         if (route().current('admin.reviews.*')) return 'Comentarios';
@@ -400,7 +400,7 @@ const isPlantaOnly = computed(() => {
                 <div
                     :class="[
                         wide ? 'mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8' : 'mx-auto max-w-7xl 2xl:max-w-screen-2xl px-4 sm:px-6 lg:px-8',
-                        (isRepartidorOnly || isPlantaOnly) ? 'py-3 sm:py-5' : 'py-6',
+                        (isRepartidorOnly || isPlantaOnly) ? 'py-3 sm:py-5' : 'py-4 sm:py-6',
                     ]"
                 >
                     <slot name="header" />

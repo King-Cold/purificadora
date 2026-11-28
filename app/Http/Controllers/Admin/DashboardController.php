@@ -60,7 +60,6 @@ class DashboardController extends Controller
 
         $ordersToday = Order::whereBetween('created_at', [$todayStartUtc, $todayEndUtc])->count();
         $ordersYesterday = Order::whereBetween('created_at', [$yesterdayStartUtc, $yesterdayEndUtc])->count();
-        $pendingOrdersCount = Order::where('status', Order::STATUS_PENDING)->count();
 
         $routeBottlesToday = (int) OrderCharge::whereBetween('created_at', [$todayStartUtc, $todayEndUtc])->sum('quantity_delivered');
         $counterBottlesToday = (int) PlantCounterRefill::whereBetween('created_at', [$todayStartUtc, $todayEndUtc])->sum('quantity');
@@ -95,7 +94,7 @@ class DashboardController extends Controller
                 $timeLabel = '—';
                 if ($createdLocal) {
                     if ($createdLocal->isSameDay($now)) {
-                        $timeLabel = $createdLocal->format('H:i');
+                        $timeLabel = $createdLocal->format('h:i a');
                     } elseif ($createdLocal->isSameDay($now->copy()->subDay())) {
                         $timeLabel = 'Ayer';
                     } else {
@@ -181,7 +180,6 @@ class DashboardController extends Controller
             ->pluck('total', 'status');
 
         $pipeline = [
-            'pending' => Order::where('status', Order::STATUS_PENDING)->count(),
             'confirmed' => Order::where('status', Order::STATUS_CONFIRMED)->count(),
             'in_route' => Order::where('status', Order::STATUS_IN_ROUTE)->count(),
             'in_process' => Order::where('status', Order::STATUS_IN_PROCESS)->count(),
@@ -233,7 +231,6 @@ class DashboardController extends Controller
                 'orders_today' => $ordersToday,
                 'orders_yesterday' => $ordersYesterday,
                 'orders_diff' => $ordersToday - $ordersYesterday,
-                'pending_orders_count' => $pendingOrdersCount,
                 'orders_sparkline' => $ordersSparkline,
 
                 'bottles_today' => $bottlesToday,
@@ -279,12 +276,15 @@ class DashboardController extends Controller
                     'truck_full_available' => (int) ($invSummary['truck_full_available'] ?? 0),
                     'plant_in_preparation' => (int) ($invSummary['plant_in_preparation'] ?? 0),
                     'plant_empty_available' => (int) ($invSummary['plant_empty_available'] ?? 0),
+                    'truck_empty_collected' => (int) ($invSummary['truck_empty_collected'] ?? 0),
                     'active_total' => (int) ($invSummary['active_total'] ?? 0),
                     'target_quantity' => (int) ($invSummary['target_quantity'] ?? 0),
                     'diff_status' => $invSummary['diff_status'] ?? 'exact',
                     'diff_label' => $invSummary['diff_label'] ?? '',
                     'in_review_total' => (int) ($invSummary['in_review_total'] ?? 0),
-                    'pending_incidents_count' => count($exchangeState['pending_incidents'] ?? []),
+                    'pending_incidents_count' => count($exchangeState['pending_incidents'] ?? [])
+                        + count($exchangeState['pending_fixed_incidents'] ?? [])
+                        + ((int) ($invSummary['unlocated_in_review'] ?? 0) > 0 ? 1 : 0),
                 ],
                 'pipeline' => $pipeline,
             ],

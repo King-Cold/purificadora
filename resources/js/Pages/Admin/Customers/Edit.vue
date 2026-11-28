@@ -6,6 +6,18 @@ import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
+import {
+    Droplets,
+    KeyRound,
+    Minus,
+    MinusCircle,
+    Plus,
+    RefreshCw,
+    Save,
+    StickyNote,
+    Tag,
+    User,
+} from 'lucide-vue-next';
 
 const props = defineProps({
     customer: {
@@ -41,6 +53,8 @@ const form = useForm({
     fixed_bottles_count: props.customer.fixed_bottles_count ?? 0,
     exchange_bottles_count: props.customer.exchange_bottles_count ?? 0,
     notes: props.customer.notes || '',
+    password: '',
+    password_confirmation: '',
 });
 
 const selectType = (type) => {
@@ -88,7 +102,9 @@ const totalBottles = computed(() => {
 
 const submit = () => {
     syncCounts();
-    form.put(route('admin.customers.update', props.customer.id));
+    form.put(route('admin.customers.update', props.customer.id), {
+        onFinish: () => form.reset('password', 'password_confirmation'),
+    });
 };
 </script>
 
@@ -99,281 +115,344 @@ const submit = () => {
         <template #header>
             <AdminPageHeader
                 title="Editar Cliente"
-                subtitle="Actualice los datos del cliente y la cantidad de botellones registrados."
                 icon="fa-solid fa-user-pen"
                 accent="green"
+                compact-mobile
                 :breadcrumbs="[
                     { label: 'Administración', href: route('dashboard') },
                     { label: 'Clientes', href: route('admin.customers.index') },
-                    { label: customer.name || customer.nickname || 'Detalle', href: route('admin.customers.show', customer.id) },
+                    { label: customer.code || customer.name || customer.nickname || 'Detalle', href: route('admin.customers.show', customer.id) },
                     { label: 'Editar' },
                 ]"
             >
                 <template #badges>
                     <span
-                        v-if="customer.has_account"
-                        class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EAF4FB] text-[#0071BA] border border-[#C8E3F6]"
+                        v-if="customer.code"
+                        class="text-[11px] sm:text-xs font-mono font-semibold px-2 py-0.5 rounded-lg bg-[#F5F4F8] text-[#211B35] border border-[#E7E4ED]"
                     >
+                        {{ customer.code }}
+                    </span>
+                    <span
+                        v-if="customer.has_account"
+                        class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold bg-[#EAF4FB] text-[#0071BA] border border-[#C8E3F6]"
+                    >
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#0071BA]"></span>
                         Con cuenta
                     </span>
                     <span
                         v-else
-                        class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F5F4F8] text-[#777386] border border-[#E7E4ED]"
+                        class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold bg-[#F5F4F8] text-[#777386] border border-[#E7E4ED]"
                     >
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#A6A3B2]"></span>
                         Sin cuenta
                     </span>
                 </template>
 
                 <template #actions>
-                    <Link
-                        :href="route('admin.customers.show', customer.id)"
-                        class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-sm"
-                    >
-                        <i class="fa-solid fa-arrow-left text-xs"></i>
-                        <span>Ver ficha del cliente</span>
-                    </Link>
+                    <div class="hidden md:flex items-center gap-2.5">
+                        <Link
+                            :href="route('admin.customers.show', customer.id)"
+                            class="inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-[#F5F4F8] hover:bg-[#EEEAF7] border border-[#E7E4ED] rounded-xl transition"
+                        >
+                            Cancelar
+                        </Link>
+
+                        <button
+                            type="button"
+                            @click="submit"
+                            :disabled="form.processing"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#26845B] hover:bg-[#1F6D4B] rounded-xl font-semibold text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#26845B]/30 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                            <Save v-if="!form.processing" class="w-4 h-4" />
+                            <span>{{ form.processing ? 'Guardando...' : 'Guardar cambios' }}</span>
+                        </button>
+                    </div>
                 </template>
             </AdminPageHeader>
         </template>
 
-        <div class="py-8">
-            <div class="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8">
-                <!-- Error general de cambio de modalidad si existen envases en custodia o pedidos activos -->
+        <div class="py-6 sm:py-8 pb-24 md:pb-8">
+            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8">
+
+                <!-- Error general de cambio de modalidad -->
                 <div
                     v-if="form.errors.bottle_type"
-                    class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-950 flex items-start gap-3 text-xs sm:text-sm shadow-sm"
+                    class="mb-6 p-4 rounded-2xl bg-[#FDECF3] border border-[#F6C8DB] text-[#B91C3C] flex items-start gap-3 text-xs sm:text-sm"
                 >
-                    <i class="fa-solid fa-circle-xmark text-rose-600 text-lg mt-0.5 shrink-0"></i>
+                    <i class="fa-solid fa-circle-xmark text-base mt-0.5 shrink-0"></i>
                     <div class="font-medium leading-relaxed">{{ form.errors.bottle_type }}</div>
                 </div>
 
-                <!-- Tarjeta Principal de Edición -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                    
-                    <form @submit.prevent="submit" class="p-6 sm:p-8 space-y-7">
+                <form @submit.prevent="submit" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-                        <!-- SECCIÓN 1: IDENTIFICACIÓN -->
-                        <div class="space-y-4">
-                            <div class="flex items-center gap-2.5 pb-2 border-b border-slate-200">
-                                <div class="w-7 h-7 rounded-lg bg-blue-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                                    <i class="fa-solid fa-user"></i>
-                                </div>
-                                <h4 class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                    Identificación
-                                </h4>
-                            </div>
+                    <!-- COLUMNA IZQUIERDA: Identidad, Contacto y Notas -->
+                    <div class="lg:col-span-7 space-y-6">
 
-                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-5">
-                                <!-- Nombre -->
-                                <div class="sm:col-span-7">
-                                    <div class="flex items-center justify-between">
-                                        <InputLabel for="name" class="font-semibold text-slate-700 text-xs sm:text-sm">
-                                            Nombre
-                                        </InputLabel>
-                                        <span class="text-[11px] text-slate-400 font-medium">Opcional</span>
+                        <!-- 1. Identificación y Contacto (Azul pálido) -->
+                        <section class="bg-white rounded-2xl border border-[#C8E3F6] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#E6F2FC] via-[#EFF6FD] to-[#F7FBFF] px-5 sm:px-6 py-3 border-b border-[#D2E6F7] flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 text-[#0F4C81]">
+                                    <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#C8E3F6] flex items-center justify-center shrink-0">
+                                        <User class="w-3.5 h-3.5 text-[#0071BA]" />
                                     </div>
-                                    <TextInput
-                                        id="name"
-                                        type="text"
-                                        class="mt-1.5 block w-full text-sm rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
-                                        v-model="form.name"
-                                        placeholder="Ej. Juan Carlos Pérez Morales"
-                                        autocomplete="name"
-                                    />
-                                    <InputError class="mt-1.5" :message="form.errors.name" />
+                                    <h2 class="text-xs font-semibold uppercase tracking-wider">
+                                        {{ customer.has_account ? 'Identificación y contacto' : 'Identificación del cliente' }}
+                                    </h2>
                                 </div>
+                            </div>
 
-                                <!-- Apodo -->
-                                <div class="sm:col-span-5">
-                                    <div class="flex items-center justify-between">
-                                        <InputLabel for="nickname" class="font-semibold text-slate-700 text-xs sm:text-sm">
-                                            Apodo
-                                        </InputLabel>
-                                        <span class="text-[11px] text-slate-400 font-medium">Opcional</span>
+                            <div class="p-5 sm:p-6 space-y-5">
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-5">
+                                    <div class="sm:col-span-7">
+                                        <div class="flex items-center justify-between">
+                                            <InputLabel for="name" class="font-semibold text-[#211B35] text-xs">
+                                                Nombre
+                                            </InputLabel>
+                                            <span class="text-[11px] text-[#777386]">Opcional</span>
+                                        </div>
+                                        <TextInput
+                                            id="name"
+                                            type="text"
+                                            class="mt-1.5 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                            v-model="form.name"
+                                            placeholder="Ej. Juan Carlos Pérez Morales"
+                                            autocomplete="name"
+                                        />
+                                        <InputError class="mt-1.5" :message="form.errors.name" />
                                     </div>
-                                    <TextInput
-                                        id="nickname"
-                                        type="text"
-                                        class="mt-1.5 block w-full text-sm rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
-                                        v-model="form.nickname"
-                                        placeholder="Ej. Don Beto, Doña Mary..."
-                                    />
-                                    <InputError class="mt-1.5" :message="form.errors.nickname" />
-                                </div>
-                            </div>
-                        </div>
 
-                        <!-- SECCIÓN 2: CONTACTO (Solo si el cliente tiene cuenta registrada) -->
-                        <div v-if="customer.has_account" class="space-y-4">
-                            <div class="flex items-center gap-2.5 pb-2 border-b border-slate-200">
-                                <div class="w-7 h-7 rounded-lg bg-blue-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                                    <i class="fa-solid fa-phone"></i>
-                                </div>
-                                <h4 class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                    Medios de Contacto
-                                </h4>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                <div>
-                                    <InputLabel for="phone" class="font-semibold text-slate-700 text-xs sm:text-sm">
-                                        Teléfono
-                                    </InputLabel>
-                                    <TextInput
-                                        id="phone"
-                                        type="tel"
-                                        class="mt-1.5 block w-full text-sm rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
-                                        v-model="form.phone"
-                                        placeholder="Ej. 9991234567"
-                                        autocomplete="tel"
-                                    />
-                                    <InputError class="mt-1.5" :message="form.errors.phone" />
-                                </div>
-
-                                <div>
-                                    <InputLabel for="email" class="font-semibold text-slate-700 text-xs sm:text-sm">
-                                        Correo electrónico
-                                    </InputLabel>
-                                    <TextInput
-                                        id="email"
-                                        type="email"
-                                        class="mt-1.5 block w-full text-sm rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
-                                        v-model="form.email"
-                                        placeholder="cliente@ejemplo.com"
-                                        autocomplete="email"
-                                    />
-                                    <InputError class="mt-1.5" :message="form.errors.email" />
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- SECCIÓN 3: MODALIDAD Y BOTELLONES (Solo si tiene cuenta) -->
-                        <div v-if="customer.has_account" class="space-y-4">
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-2 border-b border-slate-200 gap-2">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-7 h-7 rounded-lg bg-blue-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                                        <i class="fa-solid fa-bottle-water"></i>
+                                    <div class="sm:col-span-5">
+                                        <div class="flex items-center justify-between">
+                                            <InputLabel for="nickname" class="font-semibold text-[#211B35] text-xs">
+                                                Apodo
+                                            </InputLabel>
+                                            <span class="text-[11px] text-[#777386]">Opcional</span>
+                                        </div>
+                                        <TextInput
+                                            id="nickname"
+                                            type="text"
+                                            class="mt-1.5 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                            v-model="form.nickname"
+                                            placeholder="Ej. Don Beto, Doña Mary..."
+                                        />
+                                        <InputError class="mt-1.5" :message="form.errors.nickname" />
                                     </div>
+                                </div>
+
+                                <div v-if="customer.has_account" class="pt-5 border-t border-[#F1EFF6] grid grid-cols-1 sm:grid-cols-2 gap-5">
                                     <div>
-                                        <h4 class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                            Modalidad de Botellones (20 Litros)
-                                        </h4>
-                                        <p class="text-[11px] text-slate-500 font-normal">
-                                            Cada cliente maneja exclusivamente botellones fijos o de cambio.
-                                        </p>
+                                        <InputLabel for="phone" class="font-semibold text-[#211B35] text-xs">
+                                            Teléfono
+                                        </InputLabel>
+                                        <TextInput
+                                            id="phone"
+                                            type="tel"
+                                            class="mt-1.5 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                            v-model="form.phone"
+                                            placeholder="Ej. 9991234567"
+                                            autocomplete="tel"
+                                        />
+                                        <InputError class="mt-1.5" :message="form.errors.phone" />
+                                    </div>
+
+                                    <div>
+                                        <InputLabel for="email" class="font-semibold text-[#211B35] text-xs">
+                                            Correo electrónico de acceso
+                                        </InputLabel>
+                                        <TextInput
+                                            id="email"
+                                            type="email"
+                                            class="mt-1.5 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                            v-model="form.email"
+                                            placeholder="cliente@ejemplo.com"
+                                            autocomplete="email"
+                                        />
+                                        <InputError class="mt-1.5" :message="form.errors.email" />
+                                    </div>
+
+                                    <div class="sm:col-span-2 pt-3 border-t border-[#F1EFF6]">
+                                        <div class="flex items-center justify-between mb-3">
+                                            <div class="flex items-center gap-2 text-xs font-semibold text-[#211B35]">
+                                                <KeyRound class="w-3.5 h-3.5 text-[#0071BA]" />
+                                                <span>Cambiar contraseña de acceso</span>
+                                            </div>
+                                            <span class="text-[11px] text-[#777386]">Opcional · Dejar vacío para conservar actual</span>
+                                        </div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div>
+                                                <InputLabel for="password" class="font-medium text-[#777386] text-xs">
+                                                    Nueva contraseña
+                                                </InputLabel>
+                                                <TextInput
+                                                    id="password"
+                                                    type="password"
+                                                    class="mt-1 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                                    v-model="form.password"
+                                                    placeholder="Solo si desea cambiarla"
+                                                    autocomplete="new-password"
+                                                />
+                                                <InputError class="mt-1.5" :message="form.errors.password" />
+                                            </div>
+                                            <div>
+                                                <InputLabel for="password_confirmation" class="font-medium text-[#777386] text-xs">
+                                                    Confirmar contraseña
+                                                </InputLabel>
+                                                <TextInput
+                                                    id="password_confirmation"
+                                                    type="password"
+                                                    class="mt-1 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                                    v-model="form.password_confirmation"
+                                                    placeholder="Repetir contraseña"
+                                                    autocomplete="new-password"
+                                                />
+                                                <InputError class="mt-1.5" :message="form.errors.password_confirmation" />
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
+                            </div>
+                        </section>
 
-                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-blue-900 text-white text-xs font-bold self-start sm:self-auto">
-                                    <span>Total asignado:</span>
-                                    <span class="text-sm font-mono font-bold">{{ totalBottles }}</span>
-                                    <span>garrafones</span>
+                        <!-- 2. Observaciones / Notas de Reparto (Rosa pálido) -->
+                        <section class="bg-white rounded-2xl border border-[#F5CEDD] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#FDE9F1] via-[#FEF1F6] to-[#FFF8FB] px-5 sm:px-6 py-3 border-b border-[#F6D3E1] flex items-center justify-between gap-2 text-[#8F1D47]">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#F3C5D7] flex items-center justify-center shrink-0">
+                                        <StickyNote class="w-3.5 h-3.5 text-[#C8235D]" />
+                                    </div>
+                                    <h2 class="text-xs font-semibold uppercase tracking-wider">Notas de reparto</h2>
                                 </div>
+                                <span class="text-[11px] font-medium text-[#A3486B]">Opcional</span>
                             </div>
 
-                            <!-- Selector de Modalidad Exclusiva (Fijos / Cambios / Sin botellones) -->
-                            <div>
-                                <InputLabel class="font-bold text-slate-900 text-xs sm:text-sm mb-2">
-                                    Tipo de Botellón del Cliente
-                                </InputLabel>
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    <!-- Botellones de Cambio -->
+                            <div class="p-5 sm:p-6">
+                                <textarea
+                                    id="notes"
+                                    rows="3"
+                                    v-model="form.notes"
+                                    class="block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA] text-[#211B35] placeholder-[#9B96AA]"
+                                    placeholder="Ej. Casa de rejas blancas, tocar portón..."
+                                ></textarea>
+                                <InputError class="mt-1.5" :message="form.errors.notes" />
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- COLUMNA DERECHA: Modalidad de Botellones + Acciones -->
+                    <div class="lg:col-span-5 space-y-6">
+
+                        <!-- 3. Modalidad de Botellones (Naranja pálido) -->
+                        <section class="bg-white rounded-2xl border border-[#F5D9BA] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#FFF0DF] via-[#FFF6EB] to-[#FFFAF4] px-5 sm:px-6 py-3 border-b border-[#F6DEC3] flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 text-[#8A460D]">
+                                    <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#F3D1AD] flex items-center justify-center shrink-0">
+                                        <Droplets class="w-3.5 h-3.5 text-[#C25E0A]" />
+                                    </div>
+                                    <h2 class="text-xs font-semibold uppercase tracking-wider">Botellones (20L)</h2>
+                                </div>
+
+                                <span
+                                    v-if="customer.has_account"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white text-[#8A460D] border border-[#F3D1AD]"
+                                >
+                                    Total: <span class="font-mono font-bold">{{ totalBottles }}</span>
+                                </span>
+                                <span
+                                    v-else
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white text-[#8A460D] border border-[#F3D1AD]"
+                                >
+                                    Modalidad libre
+                                </span>
+                            </div>
+
+                            <div v-if="customer.has_account" class="p-5 sm:p-6 space-y-5">
+                                <div class="grid grid-cols-1 gap-2.5">
+                                    <!-- Cambios -->
                                     <button
                                         type="button"
                                         @click="selectType('exchange')"
                                         :class="[
-                                            'p-4 rounded-xl border text-left transition flex flex-col justify-between gap-2 cursor-pointer',
+                                            'p-3.5 rounded-xl border text-left transition flex items-center justify-between gap-3 cursor-pointer',
                                             bottleType === 'exchange'
-                                                ? 'bg-sky-50 border-sky-400 ring-2 ring-sky-300/60 shadow-sm'
-                                                : 'bg-white border-slate-200 hover:bg-slate-50'
+                                                ? 'bg-[#EAF4FB]/70 border-[#0071BA] ring-2 ring-[#0071BA]/15'
+                                                : 'bg-white border-[#E7E4ED] hover:bg-[#F5F4F8]/60'
                                         ]"
                                     >
-                                        <div class="flex items-center justify-between">
-                                            <span class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                                                <i class="fa-solid fa-arrows-rotate text-sky-600"></i>
-                                                Cambios
-                                            </span>
-                                            <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-sky-100 text-sky-800">
-                                                Común
-                                            </span>
+                                        <div class="flex items-start gap-3">
+                                            <RefreshCw class="w-4 h-4 mt-0.5 shrink-0" :class="bottleType === 'exchange' ? 'text-[#0071BA]' : 'text-[#777386]'" />
+                                            <div>
+                                                <div class="text-sm font-semibold text-[#211B35]">Cambios</div>
+                                                <p class="text-xs text-[#777386] mt-0.5">Intercambia garrafones vacíos por llenos en cada entrega.</p>
+                                            </div>
                                         </div>
-                                        <p class="text-xs text-slate-500">
-                                            Intercambia garrafones vacíos por llenos en cada entrega.
-                                        </p>
+                                        <span class="text-[10px] uppercase font-semibold tracking-wider px-2 py-0.5 rounded-full bg-[#EAF4FB] text-[#0071BA] shrink-0">
+                                            Común
+                                        </span>
                                     </button>
 
-                                    <!-- Botellones Fijos -->
+                                    <!-- Fijos -->
                                     <button
                                         type="button"
                                         @click="selectType('fixed')"
                                         :class="[
-                                            'p-4 rounded-xl border text-left transition flex flex-col justify-between gap-2 cursor-pointer',
+                                            'p-3.5 rounded-xl border text-left transition flex items-center justify-between gap-3 cursor-pointer',
                                             bottleType === 'fixed'
-                                                ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-300/60 shadow-sm'
-                                                : 'bg-white border-slate-200 hover:bg-slate-50'
+                                                ? 'bg-[#EAF4FB]/70 border-[#0071BA] ring-2 ring-[#0071BA]/15'
+                                                : 'bg-white border-[#E7E4ED] hover:bg-[#F5F4F8]/60'
                                         ]"
                                     >
-                                        <div class="flex items-center justify-between">
-                                            <span class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                                                <i class="fa-solid fa-tag text-blue-900"></i>
-                                                Fijos
-                                            </span>
-                                            <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-blue-100 text-blue-900">
-                                                Rotulados
-                                            </span>
+                                        <div class="flex items-start gap-3">
+                                            <Tag class="w-4 h-4 mt-0.5 shrink-0" :class="bottleType === 'fixed' ? 'text-[#0071BA]' : 'text-[#777386]'" />
+                                            <div>
+                                                <div class="text-sm font-semibold text-[#211B35]">Fijos</div>
+                                                <p class="text-xs text-[#777386] mt-0.5">El cliente conserva sus propios garrafones rotulados.</p>
+                                            </div>
                                         </div>
-                                        <p class="text-xs text-slate-500">
-                                            El cliente conserva sus propios garrafones rotulados.
-                                        </p>
+                                        <span class="text-[10px] uppercase font-semibold tracking-wider px-2 py-0.5 rounded-full bg-[#EEEAF7] text-[#1E1545] shrink-0">
+                                            Rotulados
+                                        </span>
                                     </button>
 
-                                    <!-- Sin Botellones -->
+                                    <!-- Sin botellones -->
                                     <button
                                         type="button"
                                         @click="selectType('none')"
                                         :class="[
-                                            'p-4 rounded-xl border text-left transition flex flex-col justify-between gap-2 cursor-pointer',
+                                            'p-3.5 rounded-xl border text-left transition flex items-center gap-3 cursor-pointer',
                                             bottleType === 'none'
-                                                ? 'bg-slate-100 border-slate-400 ring-2 ring-slate-300 shadow-sm'
-                                                : 'bg-white border-slate-200 hover:bg-slate-50'
+                                                ? 'bg-[#F5F4F8] border-[#777386] ring-2 ring-[#777386]/15'
+                                                : 'bg-white border-[#E7E4ED] hover:bg-[#F5F4F8]/60'
                                         ]"
                                     >
-                                        <div class="flex items-center justify-between">
-                                            <span class="font-bold text-sm text-slate-700 flex items-center gap-2">
-                                                <i class="fa-solid fa-circle-minus text-slate-400"></i>
-                                                Sin botellones
-                                            </span>
+                                        <MinusCircle class="w-4 h-4 shrink-0 text-[#777386]" />
+                                        <div>
+                                            <div class="text-sm font-semibold text-[#211B35]">Sin botellones</div>
+                                            <p class="text-xs text-[#777386] mt-0.5">Sin garrafones asignados en ficha.</p>
                                         </div>
-                                        <p class="text-xs text-slate-400">
-                                            Cliente sin garrafones registrados asignados.
-                                        </p>
                                     </button>
                                 </div>
-                                <InputError class="mt-1.5" :message="form.errors.bottle_type" />
-                            </div>
 
-                            <!-- Campo Único: Cantidad de Botellones -->
-                            <div v-if="bottleType !== 'none'" class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <!-- Cantidad de botellones -->
+                                <div v-if="bottleType !== 'none'" class="pt-4 border-t border-[#F1EFF6] flex items-center justify-between gap-4">
                                     <div>
-                                        <InputLabel for="bottles_count" class="font-bold text-slate-900 text-xs sm:text-sm">
-                                            Cantidad de botellones (20 Litros)
+                                        <InputLabel for="bottles_count" class="font-semibold text-[#211B35] text-xs">
+                                            Cantidad asignada
                                         </InputLabel>
-                                        <p class="text-[11px] text-slate-500">
-                                            Indica cuántos botellones {{ bottleType === 'fixed' ? 'fijos rotulados' : 'de cambio' }} tiene el cliente.
+                                        <p class="text-[11px] text-[#777386] mt-0.5">
+                                            Botellones {{ bottleType === 'fixed' ? 'fijos rotulados' : 'de cambio' }}
                                         </p>
                                     </div>
 
-                                    <div class="flex items-center gap-2 self-start sm:self-auto">
+                                    <div class="flex items-center gap-2">
                                         <button
                                             type="button"
                                             @click="decrementCount"
                                             :disabled="bottlesCount <= 1"
-                                            class="w-11 h-11 rounded-xl bg-white border border-slate-300 text-slate-700 flex items-center justify-center font-bold text-lg hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition shadow-sm"
+                                            class="w-10 h-10 rounded-xl bg-[#F5F4F8] border border-[#E7E4ED] text-[#211B35] flex items-center justify-center hover:bg-[#EEEAF7] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
                                             title="Disminuir"
                                             aria-label="Disminuir cantidad"
                                         >
-                                            <i class="fa-solid fa-minus text-xs"></i>
+                                            <Minus class="w-4 h-4" />
                                         </button>
 
                                         <TextInput
@@ -381,7 +460,7 @@ const submit = () => {
                                             type="number"
                                             min="1"
                                             step="1"
-                                            class="w-20 text-center font-mono font-bold text-base rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
+                                            class="w-16 text-center font-mono font-bold text-base rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
                                             v-model.number="bottlesCount"
                                             @input="syncCounts"
                                             required
@@ -391,63 +470,31 @@ const submit = () => {
                                         <button
                                             type="button"
                                             @click="incrementCount"
-                                            class="w-11 h-11 rounded-xl bg-white border border-slate-300 text-slate-700 flex items-center justify-center font-bold text-lg hover:bg-slate-100 cursor-pointer transition shadow-sm"
+                                            class="w-10 h-10 rounded-xl bg-[#F5F4F8] border border-[#E7E4ED] text-[#211B35] flex items-center justify-center hover:bg-[#EEEAF7] cursor-pointer transition"
                                             title="Aumentar"
                                             aria-label="Aumentar cantidad"
                                         >
-                                            <i class="fa-solid fa-plus text-xs"></i>
+                                            <Plus class="w-4 h-4" />
                                         </button>
                                     </div>
                                 </div>
-                                <InputError class="mt-1.5" :message="form.errors.bottles_count || form.errors.fixed_bottles_count || form.errors.exchange_bottles_count" />
-                            </div>
-                        </div>
 
-                        <div v-else class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3 text-xs text-slate-600">
-                            <div class="w-8 h-8 rounded-lg bg-[#EAF4FB] text-[#0071BA] flex items-center justify-center shrink-0">
-                                <i class="fa-solid fa-arrows-rotate"></i>
-                            </div>
-                            <div>
-                                <span class="font-bold text-slate-900 block">Cliente sin cuenta · Modalidad libre</span>
-                                <p class="mt-0.5 leading-relaxed">
-                                    No requiere registrar botellones fijos ni de cambio aquí; en cada servicio al paso el repartidor elige libremente la modalidad.
-                                </p>
-                            </div>
-                        </div>
-
-                        <!-- SECCIÓN 4: OBSERVACIONES O NOTAS DE REPARTO -->
-                        <div class="space-y-3">
-                            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-7 h-7 rounded-lg bg-blue-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                                        <i class="fa-solid fa-note-sticky"></i>
-                                    </div>
-                                    <h4 class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                        Observaciones o Notas de Reparto
-                                    </h4>
-                                </div>
-                                <span class="text-[11px] font-medium text-slate-500">
-                                    Opcional
-                                </span>
+                                <InputError class="mt-1" :message="form.errors.bottles_count || form.errors.fixed_bottles_count || form.errors.exchange_bottles_count" />
                             </div>
 
-                            <div>
-                                <textarea
-                                    id="notes"
-                                    rows="3"
-                                    v-model="form.notes"
-                                    class="block w-full text-sm rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900 placeholder-slate-400"
-                                    placeholder="Ej. Casa de rejas blancas, tocar portón..."
-                                ></textarea>
-                                <InputError class="mt-1.5" :message="form.errors.notes" />
+                            <div v-else class="p-5 sm:p-6 text-sm text-[#777386]">
+                                Sin límite previo de envases; acepta Fijos o Cambio en cada pedido al paso.
                             </div>
-                        </div>
+                        </section>
 
-                        <!-- BOTONES DE ACCIÓN -->
-                        <div class="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                    </div>
+
+                    <!-- Barra flotante en celular -->
+                    <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E7E4ED] px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(30,21,69,0.08)]">
+                        <div class="mx-auto max-w-md flex items-center gap-2.5">
                             <Link
                                 :href="route('admin.customers.show', customer.id)"
-                                class="w-full sm:w-auto text-center px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition shadow-sm"
+                                class="flex-1 text-center px-4 py-2.5 text-sm font-medium text-[#777386] hover:text-[#211B35] bg-[#F5F4F8] hover:bg-[#EEEAF7] border border-[#E7E4ED] rounded-xl transition"
                             >
                                 Cancelar
                             </Link>
@@ -455,15 +502,15 @@ const submit = () => {
                             <button
                                 type="submit"
                                 :disabled="form.processing"
-                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-900 hover:bg-blue-800 active:bg-blue-950 border border-transparent rounded-xl font-bold text-sm text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-900 focus:ring-offset-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                class="flex-[1.5] inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#26845B] hover:bg-[#1F6D4B] rounded-xl font-semibold text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#26845B]/30 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                             >
-                                <i v-if="!form.processing" class="fa-solid fa-floppy-disk text-xs"></i>
-                                <span>{{ form.processing ? 'Guardando cambios...' : 'Guardar cambios' }}</span>
+                                <Save v-if="!form.processing" class="w-4 h-4" />
+                                <span>{{ form.processing ? 'Guardando...' : 'Guardar cambios' }}</span>
                             </button>
                         </div>
+                    </div>
+                </form>
 
-                    </form>
-                </div>
             </div>
         </div>
     </AuthenticatedLayout>

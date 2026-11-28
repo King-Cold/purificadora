@@ -6,6 +6,15 @@ import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
+import {
+    Droplets,
+    KeyRound,
+    Lock,
+    RefreshCw,
+    Save,
+    Tag,
+    User,
+} from 'lucide-vue-next';
 
 const props = defineProps({
     user: {
@@ -55,30 +64,21 @@ const totalBottles = computed(() => {
     return Math.max(0, parseInt(selectedBottleQty.value, 10) || 0);
 });
 
-const getRoleBadge = (role) => {
+const getRoleBadgeClass = (role) => {
     switch (role) {
         case 'Super Admin':
-            return { bg: 'bg-purple-100 text-purple-900 border-purple-300', icon: 'fa-user-shield' };
+            return 'bg-[#EEEAF7] text-[#1E1545] border-[#D8CEEE]';
         case 'Administrador':
-            return { bg: 'bg-blue-100 text-blue-900 border-blue-300', icon: 'fa-shield-halved' };
+            return 'bg-[#EAF4FB] text-[#0071BA] border-[#C8E3F6]';
         case 'Repartidor':
-            return { bg: 'bg-amber-100 text-amber-900 border-amber-300', icon: 'fa-truck' };
+            return 'bg-[#FEF6E7] text-[#B87A14] border-[#F5DFB5]';
         case 'Operador Planta':
-            return { bg: 'bg-emerald-100 text-emerald-900 border-emerald-300', icon: 'fa-industry' };
+            return 'bg-[#E8F5EE] text-[#26845B] border-[#BBE4CE]';
         case 'Cliente':
-            return { bg: 'bg-sky-100 text-sky-900 border-sky-300', icon: 'fa-user' };
+            return 'bg-[#EAF4FB] text-[#0071BA] border-[#C8E3F6]';
         default:
-            return { bg: 'bg-slate-100 text-slate-800 border-slate-300', icon: 'fa-user' };
+            return 'bg-[#F5F4F8] text-[#777386] border-[#E7E4ED]';
     }
-};
-
-const getInitials = (name) => {
-    if (!name) return 'U';
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) {
-        return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return parts[0].slice(0, 2).toUpperCase();
 };
 
 const submit = () => {
@@ -94,10 +94,10 @@ const submit = () => {
     <AuthenticatedLayout :wide="true">
         <template #header>
             <AdminPageHeader
-                :title="`Modificar Cuenta: ${user.name}`"
-                subtitle="Actualice las credenciales y datos permitidos de la cuenta."
+                :title="`Editar: ${user.name}`"
                 icon="fa-solid fa-user-pen"
                 accent="purple"
+                compact-mobile
                 :breadcrumbs="[
                     { label: 'Administración', href: route('dashboard') },
                     { label: 'Usuarios', href: route('admin.users.index') },
@@ -105,94 +105,86 @@ const submit = () => {
                     { label: 'Editar' },
                 ]"
             >
-                <template #icon>
-                    <span class="font-bold text-sm tracking-tight">{{ getInitials(user.name) }}</span>
+                <template #badges>
+                    <span
+                        class="inline-flex items-center px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold border"
+                        :class="getRoleBadgeClass(user.role)"
+                    >
+                        {{ user.role }}
+                    </span>
                 </template>
 
                 <template #actions>
-                    <Link
-                        :href="route('admin.users.show', user.id)"
-                        class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-sm"
-                    >
-                        <i class="fa-solid fa-arrow-left text-xs"></i>
-                        <span>Cancelar</span>
-                    </Link>
+                    <div class="hidden md:flex items-center gap-2.5">
+                        <Link
+                            :href="route('admin.users.show', user.id)"
+                            class="inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-[#F5F4F8] hover:bg-[#EEEAF7] border border-[#E7E4ED] rounded-xl transition"
+                        >
+                            Cancelar
+                        </Link>
+
+                        <button
+                            type="button"
+                            @click="submit"
+                            :disabled="form.processing"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#26845B] hover:bg-[#1F6D4B] rounded-xl font-semibold text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#26845B]/30 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                            <Save v-if="!form.processing" class="w-4 h-4" />
+                            <span>{{ form.processing ? 'Guardando...' : 'Guardar cambios' }}</span>
+                        </button>
+                    </div>
                 </template>
             </AdminPageHeader>
         </template>
 
-        <div class="py-8">
-            <div class="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8">
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 border-t-4 border-t-blue-900 overflow-hidden">
-                    
-                    <!-- Encabezado de la Tarjeta con datos informativos -->
-                    <div class="bg-slate-50 border-b border-slate-200 px-6 sm:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-900 flex items-center justify-center font-bold text-sm shrink-0">
-                                <i class="fa-solid fa-id-card"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-sm sm:text-base font-bold text-slate-900">
-                                    Cuenta #{{ user.id }}
-                                </h3>
-                                <p class="text-xs text-slate-500">
-                                    Los roles del personal son fijos y permanentes
-                                </p>
-                            </div>
-                        </div>
+        <div class="py-6 sm:py-8 pb-24 md:pb-8">
+            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8">
+                <form @submit.prevent="submit" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <!-- Badge de Rol Permanente -->
-                            <span
-                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border font-semibold text-xs shadow-sm"
-                                :class="getRoleBadge(user.role).bg"
-                            >
-                                <i :class="`fa-solid ${getRoleBadge(user.role).icon} text-xs`"></i>
-                                Rol: {{ user.role }}
-                            </span>
-                        </div>
-                    </div>
+                    <!-- COLUMNA IZQUIERDA -->
+                    <div :class="user.has_customer ? 'lg:col-span-7 space-y-6' : 'lg:col-span-6'">
 
-                    <form @submit.prevent="submit" class="p-6 sm:p-8 space-y-6">
-
-                        <!-- Sección de Información de Cuenta -->
-                        <div class="space-y-4">
-                            <div class="flex items-center gap-2.5 pb-2 border-b border-slate-200">
-                                <div class="w-7 h-7 rounded-lg bg-blue-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                                    <i class="fa-solid fa-user"></i>
+                        <!-- 1. Datos de Acceso (Azul pálido) -->
+                        <section class="bg-white rounded-2xl border border-[#C8E3F6] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#E6F2FC] via-[#EFF6FD] to-[#F7FBFF] px-5 sm:px-6 py-3 border-b border-[#D2E6F7] flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 text-[#0F4C81]">
+                                    <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#C8E3F6] flex items-center justify-center shrink-0">
+                                        <User class="w-3.5 h-3.5 text-[#0071BA]" />
+                                    </div>
+                                    <h2 class="text-xs font-semibold uppercase tracking-wider">Datos de acceso</h2>
                                 </div>
-                                <h4 class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                    Datos de Identificación y Acceso
-                                </h4>
+                                <span
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                                    :class="getRoleBadgeClass(user.role)"
+                                >
+                                    {{ user.role }}
+                                </span>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                <!-- Nombre o Puesto de Trabajo -->
+                            <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div>
-                                    <InputLabel for="name" class="font-semibold text-slate-700 text-xs sm:text-sm">
+                                    <InputLabel for="name" class="font-semibold text-[#211B35] text-xs">
                                         {{ user.is_position_fixed ? 'Puesto de trabajo' : 'Nombre completo' }}
                                     </InputLabel>
 
-                                    <!-- Campo bloqueado para cuentas fijas (Repartidor / Llenador) -->
                                     <div v-if="user.is_position_fixed" class="mt-1.5">
                                         <input
                                             type="text"
                                             :value="user.name"
                                             disabled
-                                            class="block w-full text-sm rounded-xl border-slate-200 bg-slate-100 text-slate-700 font-bold cursor-not-allowed py-2 px-3"
+                                            class="block w-full text-sm rounded-xl border-[#E7E4ED] bg-[#F5F4F8] text-[#777386] font-semibold cursor-not-allowed py-2 px-3"
                                         />
-                                        <p class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
-                                            <i class="fa-solid fa-lock text-[10px] text-slate-400"></i>
-                                            <span>Cuenta identificada únicamente por su puesto de trabajo.</span>
+                                        <p class="text-[11px] text-[#777386] mt-1.5 flex items-center gap-1">
+                                            <Lock class="w-3 h-3" />
+                                            <span>Nombre fijo según puesto operativo.</span>
                                         </p>
                                     </div>
 
-                                    <!-- Campo editable para Administrador o Cliente -->
                                     <div v-else>
                                         <TextInput
                                             id="name"
                                             type="text"
-                                            class="mt-1.5 block w-full text-sm rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
+                                            class="mt-1.5 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
                                             v-model="form.name"
                                             required
                                             autofocus
@@ -200,89 +192,183 @@ const submit = () => {
                                             autocomplete="name"
                                         />
                                         <InputError class="mt-1.5" :message="form.errors.name" />
-                                        <p v-if="user.has_customer" class="text-[11px] text-blue-700 mt-1">
-                                            <i class="fa-solid fa-link text-[10px] mr-1"></i>
-                                            Se sincroniza con el perfil de cliente.
-                                        </p>
                                     </div>
                                 </div>
 
-                                <!-- Correo Electrónico (Login) -->
                                 <div>
-                                    <InputLabel for="email" class="font-semibold text-slate-700 text-xs sm:text-sm">
-                                        Correo electrónico de acceso <span class="text-rose-500">*</span>
+                                    <InputLabel for="email" class="font-semibold text-[#211B35] text-xs">
+                                        Correo de inicio de sesión <span class="text-[#D9266F]">*</span>
                                     </InputLabel>
                                     <TextInput
                                         id="email"
                                         type="email"
-                                        class="mt-1.5 block w-full text-sm rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900"
+                                        class="mt-1.5 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
                                         v-model="form.email"
                                         required
                                         placeholder="usuario@puritronic.com"
                                         autocomplete="username"
                                     />
                                     <InputError class="mt-1.5" :message="form.errors.email" />
-                                    <p class="text-[11px] text-slate-500 mt-1">
-                                        Utilizado para el inicio de sesión en Puritronic.
-                                    </p>
                                 </div>
                             </div>
-                        </div>
+                        </section>
 
-                        <!-- SECCIÓN: BOTELLONES DEL CLIENTE (SI ES CUENTA DE CLIENTE) -->
-                        <div v-if="user.has_customer" class="space-y-4 pt-4 border-t border-slate-200">
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-2 border-b border-slate-200 gap-2">
+                        <!-- 2. Cambiar Contraseña (cuando hay cliente, queda en columna izquierda) -->
+                        <section v-if="user.has_customer" class="bg-white rounded-2xl border border-[#F5CEDD] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#FDE9F1] via-[#FEF1F6] to-[#FFF8FB] px-5 sm:px-6 py-3 border-b border-[#F6D3E1] flex items-center justify-between gap-2 text-[#8F1D47]">
                                 <div class="flex items-center gap-2.5">
-                                    <div class="w-7 h-7 rounded-lg bg-blue-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                                        <i class="fa-solid fa-bottle-water"></i>
+                                    <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#F3C5D7] flex items-center justify-center shrink-0">
+                                        <KeyRound class="w-3.5 h-3.5 text-[#C8235D]" />
                                     </div>
-                                    <div>
-                                        <h4 class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                            Cantidad de Botellones (20 Litros)
-                                        </h4>
-                                        <p class="text-[11px] text-slate-500 font-normal">
-                                            Configura los botellones que esta persona tiene registrados para pedidos a domicilio.
-                                        </p>
-                                    </div>
+                                    <h2 class="text-xs font-semibold uppercase tracking-wider">Cambiar contraseña</h2>
                                 </div>
-
-                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-blue-900 text-white text-xs font-bold self-start sm:self-auto">
-                                    <span>Total:</span>
-                                    <span class="text-sm font-mono font-bold">{{ totalBottles }}</span>
-                                    <span>garrafones de 20L</span>
-                                </div>
+                                <span class="text-[11px] font-medium text-[#A3486B]">Opcional</span>
                             </div>
 
-                            <div class="space-y-4">
+                            <div class="p-5 sm:p-6 space-y-4">
+                                <p class="text-xs text-[#777386]">
+                                    Deja los campos vacíos para mantener la contraseña actual.
+                                </p>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                    <div>
+                                        <InputLabel for="password" class="font-semibold text-[#211B35] text-xs">
+                                            Nueva contraseña
+                                        </InputLabel>
+                                        <TextInput
+                                            id="password"
+                                            type="password"
+                                            class="mt-1.5 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                            v-model="form.password"
+                                            placeholder="Solo si deseas cambiarla"
+                                            autocomplete="new-password"
+                                        />
+                                        <InputError class="mt-1.5" :message="form.errors.password" />
+                                    </div>
+
+                                    <div>
+                                        <InputLabel for="password_confirmation" class="font-semibold text-[#211B35] text-xs">
+                                            Confirmar contraseña
+                                        </InputLabel>
+                                        <TextInput
+                                            id="password_confirmation"
+                                            type="password"
+                                            class="mt-1.5 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                            v-model="form.password_confirmation"
+                                            placeholder="Repetir contraseña"
+                                            autocomplete="new-password"
+                                        />
+                                        <InputError class="mt-1.5" :message="form.errors.password_confirmation" />
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- COLUMNA DERECHA -->
+                    <div :class="user.has_customer ? 'lg:col-span-5 space-y-6' : 'lg:col-span-6'">
+
+                        <!-- 2b. Cambiar Contraseña (para cuentas de personal sin perfil de cliente) -->
+                        <section v-if="!user.has_customer" class="bg-white rounded-2xl border border-[#F5CEDD] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#FDE9F1] via-[#FEF1F6] to-[#FFF8FB] px-5 sm:px-6 py-3 border-b border-[#F6D3E1] flex items-center justify-between gap-2 text-[#8F1D47]">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#F3C5D7] flex items-center justify-center shrink-0">
+                                        <KeyRound class="w-3.5 h-3.5 text-[#C8235D]" />
+                                    </div>
+                                    <h2 class="text-xs font-semibold uppercase tracking-wider">Cambiar contraseña</h2>
+                                </div>
+                                <span class="text-[11px] font-medium text-[#A3486B]">Opcional</span>
+                            </div>
+
+                            <div class="p-5 sm:p-6 space-y-4">
+                                <p class="text-xs text-[#777386]">
+                                    Deja los campos vacíos para mantener la contraseña actual.
+                                </p>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                    <div>
+                                        <InputLabel for="password" class="font-semibold text-[#211B35] text-xs">
+                                            Nueva contraseña
+                                        </InputLabel>
+                                        <TextInput
+                                            id="password"
+                                            type="password"
+                                            class="mt-1.5 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                            v-model="form.password"
+                                            placeholder="Solo si deseas cambiarla"
+                                            autocomplete="new-password"
+                                        />
+                                        <InputError class="mt-1.5" :message="form.errors.password" />
+                                    </div>
+
+                                    <div>
+                                        <InputLabel for="password_confirmation" class="font-semibold text-[#211B35] text-xs">
+                                            Confirmar contraseña
+                                        </InputLabel>
+                                        <TextInput
+                                            id="password_confirmation"
+                                            type="password"
+                                            class="mt-1.5 block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                                            v-model="form.password_confirmation"
+                                            placeholder="Repetir contraseña"
+                                            autocomplete="new-password"
+                                        />
+                                        <InputError class="mt-1.5" :message="form.errors.password_confirmation" />
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 3. Botellones del Cliente (Naranja pálido) -->
+                        <section v-if="user.has_customer" class="bg-white rounded-2xl border border-[#F5D9BA] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#FFF0DF] via-[#FFF6EB] to-[#FFFAF4] px-5 sm:px-6 py-3 border-b border-[#F6DEC3] flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 text-[#8A460D]">
+                                    <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#F3D1AD] flex items-center justify-center shrink-0">
+                                        <Droplets class="w-3.5 h-3.5 text-[#C25E0A]" />
+                                    </div>
+                                    <h2 class="text-xs font-semibold uppercase tracking-wider">Botellones (20L)</h2>
+                                </div>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white text-[#8A460D] border border-[#F3D1AD]">
+                                    Total: <span class="font-mono font-bold">{{ totalBottles }}</span>
+                                </span>
+                            </div>
+
+                            <div class="p-5 sm:p-6 space-y-4">
                                 <div class="grid grid-cols-2 gap-3">
                                     <button
                                         type="button"
                                         @click="selectedBottleType = 'exchange'; syncBottleFields()"
                                         class="p-3.5 rounded-xl border text-left transition cursor-pointer"
                                         :class="selectedBottleType === 'exchange'
-                                            ? 'bg-sky-50 border-sky-400 ring-2 ring-sky-200 text-slate-900'
-                                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'"
+                                            ? 'bg-[#EAF4FB]/70 border-[#0071BA] ring-2 ring-[#0071BA]/15 text-[#211B35]'
+                                            : 'bg-white border-[#E7E4ED] text-[#777386] hover:bg-[#F5F4F8]/60'"
                                     >
-                                        <span class="block text-xs font-bold">Botellones de cambio</span>
-                                        <span class="block text-[11px] text-slate-500">Intercambiables</span>
+                                        <span class="flex items-center gap-1.5 text-xs font-semibold text-[#211B35]">
+                                            <RefreshCw class="w-3.5 h-3.5 text-[#0071BA]" />
+                                            <span>De cambio</span>
+                                        </span>
+                                        <span class="block text-[11px] text-[#777386] mt-0.5">Intercambiables</span>
                                     </button>
                                     <button
                                         type="button"
                                         @click="selectedBottleType = 'fixed'; syncBottleFields()"
                                         class="p-3.5 rounded-xl border text-left transition cursor-pointer"
                                         :class="selectedBottleType === 'fixed'
-                                            ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-200 text-slate-900'
-                                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'"
+                                            ? 'bg-[#EAF4FB]/70 border-[#0071BA] ring-2 ring-[#0071BA]/15 text-[#211B35]'
+                                            : 'bg-white border-[#E7E4ED] text-[#777386] hover:bg-[#F5F4F8]/60'"
                                     >
-                                        <span class="block text-xs font-bold">Botellones fijos</span>
-                                        <span class="block text-[11px] text-slate-500">Rotulados</span>
+                                        <span class="flex items-center gap-1.5 text-xs font-semibold text-[#211B35]">
+                                            <Tag class="w-3.5 h-3.5 text-[#0071BA]" />
+                                            <span>Fijos</span>
+                                        </span>
+                                        <span class="block text-[11px] text-[#777386] mt-0.5">Rotulados</span>
                                     </button>
                                 </div>
-                                <InputError class="mt-1.5" :message="form.errors.bottle_type" />
+                                <InputError class="mt-1" :message="form.errors.bottle_type" />
 
-                                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                                    <InputLabel for="bottles_count" class="font-bold text-slate-900 text-xs mb-1.5">
-                                        Cantidad máxima de botellones ({{ selectedBottleType === 'fixed' ? 'Fijos' : 'De cambio' }})
+                                <div class="pt-2">
+                                    <InputLabel for="bottles_count" class="font-semibold text-[#211B35] text-xs mb-1.5">
+                                        Cantidad máxima ({{ selectedBottleType === 'fixed' ? 'Fijos' : 'De cambio' }})
                                     </InputLabel>
                                     <TextInput
                                         id="bottles_count"
@@ -290,7 +376,7 @@ const submit = () => {
                                         min="0"
                                         max="500"
                                         step="1"
-                                        class="block w-full text-sm rounded-xl border-slate-300 focus:border-blue-900 focus:ring-blue-900 font-semibold"
+                                        class="block w-full text-sm rounded-xl border-[#E7E4ED] focus:border-[#0071BA] focus:ring-[#0071BA] font-mono font-semibold"
                                         v-model.number="selectedBottleQty"
                                         @input="syncBottleFields"
                                         required
@@ -298,68 +384,16 @@ const submit = () => {
                                     <InputError class="mt-1.5" :message="form.errors.bottles_count || form.errors.fixed_bottles_count || form.errors.exchange_bottles_count" />
                                 </div>
                             </div>
-                        </div>
+                        </section>
 
-                        <!-- Sección de Actualización de Contraseña -->
-                        <div class="space-y-4 pt-4 border-t border-slate-200">
-                            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                                        <i class="fa-solid fa-key"></i>
-                                    </div>
-                                    <h4 class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider">
-                                        Cambiar Contraseña
-                                    </h4>
-                                </div>
-                                <span class="text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                                    Opcional
-                                </span>
-                            </div>
+                    </div>
 
-                            <p class="text-xs text-slate-500">
-                                Deje ambos campos vacíos para conservar la contraseña actual de esta cuenta.
-                            </p>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                <!-- Password -->
-                                <div>
-                                    <InputLabel for="password" class="font-semibold text-slate-700 text-xs sm:text-sm">
-                                        Nueva contraseña
-                                    </InputLabel>
-                                    <TextInput
-                                        id="password"
-                                        type="password"
-                                        class="mt-1.5 block w-full text-sm rounded-xl border-slate-300 focus:border-emerald-600 focus:ring-emerald-600"
-                                        v-model="form.password"
-                                        placeholder="Solo si desea cambiarla"
-                                        autocomplete="new-password"
-                                    />
-                                    <InputError class="mt-1.5" :message="form.errors.password" />
-                                </div>
-
-                                <!-- Password Confirmation -->
-                                <div>
-                                    <InputLabel for="password_confirmation" class="font-semibold text-slate-700 text-xs sm:text-sm">
-                                        Confirmar nueva contraseña
-                                    </InputLabel>
-                                    <TextInput
-                                        id="password_confirmation"
-                                        type="password"
-                                        class="mt-1.5 block w-full text-sm rounded-xl border-slate-300 focus:border-emerald-600 focus:ring-emerald-600"
-                                        v-model="form.password_confirmation"
-                                        placeholder="Repetir nueva contraseña"
-                                        autocomplete="new-password"
-                                    />
-                                    <InputError class="mt-1.5" :message="form.errors.password_confirmation" />
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Botones de Acción -->
-                        <div class="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-6 border-t border-slate-200">
+                    <!-- Barra flotante en celular -->
+                    <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E7E4ED] px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(30,21,69,0.08)]">
+                        <div class="mx-auto max-w-md flex items-center gap-2.5">
                             <Link
                                 :href="route('admin.users.show', user.id)"
-                                class="w-full sm:w-auto text-center px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition shadow-sm"
+                                class="flex-1 text-center px-4 py-2.5 text-sm font-medium text-[#777386] hover:text-[#211B35] bg-[#F5F4F8] hover:bg-[#EEEAF7] border border-[#E7E4ED] rounded-xl transition"
                             >
                                 Cancelar
                             </Link>
@@ -367,24 +401,14 @@ const submit = () => {
                             <button
                                 type="submit"
                                 :disabled="form.processing"
-                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-900 hover:bg-blue-800 active:bg-blue-950 border border-transparent rounded-xl font-bold text-sm text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-900 focus:ring-offset-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                class="flex-[1.5] inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#26845B] hover:bg-[#1F6D4B] rounded-xl font-semibold text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#26845B]/30 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                             >
-                                <svg
-                                    v-if="form.processing"
-                                    class="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                                </svg>
-                                <i v-else class="fa-solid fa-floppy-disk text-xs"></i>
-                                <span>{{ form.processing ? 'Guardando cambios...' : 'Guardar cambios' }}</span>
+                                <Save v-if="!form.processing" class="w-4 h-4" />
+                                <span>{{ form.processing ? 'Guardando...' : 'Guardar cambios' }}</span>
                             </button>
                         </div>
-
-                    </form>
-                </div>
+                    </div>
+                </form>
             </div>
         </div>
     </AuthenticatedLayout>

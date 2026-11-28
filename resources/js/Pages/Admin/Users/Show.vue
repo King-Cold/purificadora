@@ -3,6 +3,18 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { confirmAction } from '@/utils/swal';
+import {
+    ArrowLeft,
+    ArrowUpRight,
+    Ban,
+    CheckCircle2,
+    Clock,
+    IdCard,
+    Pencil,
+    ShieldCheck,
+    ShoppingBag,
+    UserRound,
+} from 'lucide-vue-next';
 
 const props = defineProps({
     user: {
@@ -22,29 +34,28 @@ const props = defineProps({
 const getRoleBadgeClass = (roleName) => {
     switch (roleName) {
         case 'Super Admin':
-            return 'bg-purple-50 text-purple-700 border-purple-200';
+            return 'bg-[#EEEAF7] text-[#1E1545] border-[#D8CEEE]';
         case 'Administrador':
-            return 'bg-blue-50 text-blue-800 border-blue-200 font-semibold';
+            return 'bg-[#EAF4FB] text-[#0071BA] border-[#C8E3F6]';
         case 'Repartidor':
-            return 'bg-amber-50 text-amber-800 border-amber-200';
+            return 'bg-[#FEF6E7] text-[#B87A14] border-[#F5DFB5]';
         case 'Operador Planta':
-            return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+            return 'bg-[#E8F5EE] text-[#26845B] border-[#BBE4CE]';
         case 'Cliente':
-            return 'bg-sky-50 text-sky-700 border-sky-200';
+            return 'bg-[#EAF4FB] text-[#0071BA] border-[#C8E3F6]';
         default:
-            return 'bg-gray-100 text-gray-700 border-gray-200';
+            return 'bg-[#F5F4F8] text-[#777386] border-[#E7E4ED]';
     }
 };
 
-const getInitials = (name) => {
-    if (!name || typeof name !== 'string') return 'U';
-    const clean = name.trim();
-    if (!clean) return 'U';
-    const parts = clean.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-        return (parts[0][0] + parts[1][0]).toUpperCase();
+const bottleSummary = (customer) => {
+    if (customer.fixed_bottles_count > 0) {
+        return `${customer.fixed_bottles_count} Fijos (rotulados)`;
     }
-    return clean.slice(0, 2).toUpperCase();
+    if (customer.exchange_bottles_count > 0) {
+        return `${customer.exchange_bottles_count} de Cambio`;
+    }
+    return 'Sin envases asignados';
 };
 
 const handleToggleStatus = async () => {
@@ -74,9 +85,10 @@ const handleToggleStatus = async () => {
         <template #header>
             <AdminPageHeader
                 :title="user.name"
-                subtitle="Ficha detallada del usuario y credenciales operativas registradas."
                 icon="fa-solid fa-user"
                 accent="purple"
+                compact-mobile
+                stack-actions-on-mobile
                 :breadcrumbs="[
                     { label: 'Administración', href: route('dashboard') },
                     { label: 'Usuarios', href: route('admin.users.index') },
@@ -85,15 +97,22 @@ const handleToggleStatus = async () => {
             >
                 <template #badges>
                     <span
+                        class="inline-flex items-center px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold border"
+                        :class="getRoleBadgeClass(user.primary_role)"
+                    >
+                        {{ user.primary_role }}
+                    </span>
+
+                    <span
                         v-if="user.is_active"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E8F5EE] text-[#26845B] border border-[#BBE4CE]"
+                        class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold bg-[#E8F5EE] text-[#26845B] border border-[#BBE4CE]"
                     >
                         <span class="h-1.5 w-1.5 rounded-full bg-[#26845B]"></span>
                         Cuenta Activa
                     </span>
                     <span
                         v-else
-                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FDECF3] text-[#B91C3C] border border-[#F6C8DB]"
+                        class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold bg-[#FDECF3] text-[#B91C3C] border border-[#F6C8DB]"
                     >
                         <span class="h-1.5 w-1.5 rounded-full bg-[#D9266F]"></span>
                         Cuenta Inactiva
@@ -101,216 +120,222 @@ const handleToggleStatus = async () => {
                 </template>
 
                 <template #actions>
-                    <Link
-                        :href="route('admin.users.index')"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150 shadow-sm"
-                    >
-                        <i class="fa-solid fa-arrow-left text-xs"></i>
-                        <span>Volver</span>
-                    </Link>
-
-                    <Link
-                        v-if="canEdit"
-                        :href="route('admin.users.edit', user.id)"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#1E1545] hover:bg-[#2B1F60] rounded-xl transition duration-150 shadow-[0_1px_2px_rgba(30,21,69,0.12)]"
-                    >
-                        <i class="fa-solid fa-pen-to-square text-xs"></i>
-                        <span>Editar</span>
-                    </Link>
-
-                    <!-- Botón Activar / Desactivar (solo para roles internos) -->
                     <button
                         v-if="canEdit && user.primary_role !== 'Cliente'"
                         @click="handleToggleStatus"
                         type="button"
                         :disabled="isSelf"
                         :title="isSelf ? 'No puedes desactivar tu propia cuenta' : (user.is_active ? 'Desactivar cuenta de usuario' : 'Activar cuenta de usuario')"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition duration-150 shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl border transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         :class="user.is_active ? 'text-[#B91C3C] bg-[#FDECF3] border-[#F6C8DB] hover:bg-[#FADCE8]' : 'text-[#26845B] bg-[#E8F5EE] border-[#BBE4CE] hover:bg-[#D9EFE2]'"
                     >
-                        <i :class="user.is_active ? 'fa-solid fa-ban' : 'fa-solid fa-circle-check'" class="text-xs"></i>
+                        <Ban v-if="user.is_active" class="w-3.5 h-3.5" />
+                        <CheckCircle2 v-else class="w-3.5 h-3.5" />
                         <span>{{ user.is_active ? 'Desactivar' : 'Activar' }}</span>
                     </button>
+
+                    <Link
+                        v-if="canEdit"
+                        :href="route('admin.users.edit', user.id)"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#1E1545] hover:bg-[#2B1F60] rounded-xl transition duration-150"
+                    >
+                        <Pencil class="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                    </Link>
+
+                    <Link
+                        :href="route('admin.users.index')"
+                        class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-white hover:bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl transition duration-150"
+                    >
+                        <ArrowLeft class="w-3.5 h-3.5" />
+                        <span>Volver</span>
+                    </Link>
                 </template>
             </AdminPageHeader>
         </template>
 
-        <div class="py-8">
-            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="py-6 sm:py-8">
+            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-                <!-- Tarjeta Principal: Perfil de Usuario -->
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                    <!-- Cabecera de Ficha -->
-                    <div class="p-6 sm:p-8 bg-slate-900 text-white flex flex-col sm:flex-row items-center gap-5">
-                        <div class="h-20 w-20 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center font-bold text-2xl tracking-wider text-white shadow-sm shrink-0">
-                            {{ getInitials(user.name) }}
-                        </div>
-                        <div class="text-center sm:text-left flex-1">
-                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-                                <h3 class="text-2xl font-bold tracking-tight">{{ user.name }}</h3>
-                                <span class="text-xs px-2 py-0.5 rounded bg-white/20 text-blue-100 font-mono">
-                                    #{{ user.id }}
-                                </span>
+                    <!-- COLUMNA PRINCIPAL -->
+                    <div class="lg:col-span-7 space-y-6">
+
+                        <!-- 1. Cuenta y Acceso (Azul pálido) -->
+                        <section class="bg-white rounded-2xl border border-[#C8E3F6] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#E6F2FC] via-[#EFF6FD] to-[#F7FBFF] border-b border-[#D2E6F7] px-5 sm:px-6 py-3 flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 text-[#0F4C81]">
+                                    <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#C8E3F6] flex items-center justify-center shrink-0">
+                                        <ShieldCheck class="w-3.5 h-3.5 text-[#0071BA]" />
+                                    </div>
+                                    <h2 class="text-xs font-semibold uppercase tracking-wider">Cuenta y acceso</h2>
+                                </div>
                             </div>
-                            <p class="text-sm text-blue-200 font-mono">{{ user.email }}</p>
-                            <div class="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                                <span
-                                    v-for="role in user.roles"
-                                    :key="role"
-                                    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white text-blue-950 shadow-sm"
+
+                            <div class="p-5 sm:p-6">
+                                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                                    <div>
+                                        <dt class="text-[11px] font-medium uppercase tracking-wider text-[#777386]">Correo de acceso</dt>
+                                        <dd class="mt-1 text-sm font-medium text-[#211B35] break-all">
+                                            {{ user.email }}
+                                        </dd>
+                                    </div>
+
+                                    <div>
+                                        <dt class="text-[11px] font-medium uppercase tracking-wider text-[#777386]">Verificación de correo</dt>
+                                        <dd class="mt-1">
+                                            <span
+                                                v-if="user.is_verified"
+                                                class="inline-flex items-center gap-1.5 text-sm font-medium text-[#26845B]"
+                                            >
+                                                <CheckCircle2 class="w-4 h-4 shrink-0" />
+                                                <span>Verificado ({{ user.email_verified_at }})</span>
+                                            </span>
+                                            <span
+                                                v-else
+                                                class="inline-flex items-center gap-1.5 text-sm font-medium text-[#B87A14]"
+                                            >
+                                                <Clock class="w-4 h-4 shrink-0" />
+                                                <span>Pendiente de verificación</span>
+                                            </span>
+                                        </dd>
+                                    </div>
+
+                                    <div>
+                                        <dt class="text-[11px] font-medium uppercase tracking-wider text-[#777386]">Rol asignado</dt>
+                                        <dd class="mt-1.5">
+                                            <span
+                                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+                                                :class="getRoleBadgeClass(user.primary_role)"
+                                            >
+                                                {{ user.primary_role }}
+                                            </span>
+                                        </dd>
+                                    </div>
+
+                                    <div>
+                                        <dt class="text-[11px] font-medium uppercase tracking-wider text-[#777386]">Acceso al sistema</dt>
+                                        <dd class="mt-1 text-sm font-medium" :class="user.is_active ? 'text-[#26845B]' : 'text-[#B91C3C]'">
+                                            {{ user.is_active ? 'Habilitado' : 'Bloqueado' }}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </section>
+
+                        <!-- 2. Perfil de Cliente Vinculado (Verde pálido) -->
+                        <section v-if="user.customer" class="bg-white rounded-2xl border border-[#C3E5D3] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#E6F5ED] via-[#EFF9F4] to-[#F7FCFA] border-b border-[#CBE8D9] px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 text-[#1B5E42]">
+                                    <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#BBE4CE] flex items-center justify-center shrink-0">
+                                        <UserRound class="w-3.5 h-3.5 text-[#26845B]" />
+                                    </div>
+                                    <h2 class="text-xs font-semibold uppercase tracking-wider">Perfil de cliente</h2>
+                                    <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-white text-[#1B5E42] border border-[#BBE4CE]">
+                                        {{ user.customer.code }}
+                                    </span>
+                                </div>
+
+                                <Link
+                                    :href="route('admin.customers.show', user.customer.id)"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#1B5E42] bg-white hover:bg-[#F5F4F8] border border-[#BBE4CE] rounded-lg transition"
                                 >
-                                    {{ role }}
-                                </span>
+                                    <span>Ver ficha</span>
+                                    <ArrowUpRight class="w-3.5 h-3.5" />
+                                </Link>
                             </div>
-                        </div>
+
+                            <div class="p-5 sm:p-6">
+                                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                                    <div>
+                                        <dt class="text-[11px] font-medium uppercase tracking-wider text-[#777386]">Teléfono</dt>
+                                        <dd class="mt-1 text-sm font-medium text-[#211B35]">
+                                            {{ user.customer.phone || 'No registrado' }}
+                                        </dd>
+                                    </div>
+
+                                    <div>
+                                        <dt class="text-[11px] font-medium uppercase tracking-wider text-[#777386]">Apodo</dt>
+                                        <dd class="mt-1 text-sm font-medium text-[#211B35]">
+                                            {{ user.customer.nickname ? `"${user.customer.nickname}"` : 'Sin apodo' }}
+                                        </dd>
+                                    </div>
+
+                                    <div>
+                                        <dt class="text-[11px] font-medium uppercase tracking-wider text-[#777386]">Envases de 20L</dt>
+                                        <dd class="mt-1 text-sm font-medium text-[#211B35]">
+                                            {{ bottleSummary(user.customer) }}
+                                        </dd>
+                                    </div>
+
+                                    <div>
+                                        <dt class="text-[11px] font-medium uppercase tracking-wider text-[#777386]">Domicilio</dt>
+                                        <dd class="mt-1 text-sm font-medium" :class="user.customer.has_address ? 'text-[#211B35]' : 'text-[#9B96AA]'">
+                                            {{ user.customer.address_summary || (user.customer.has_address ? 'Domicilio registrado' : 'Sin domicilio registrado') }}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </section>
                     </div>
 
-                    <!-- Datos Detallados en Rejilla -->
-                    <div class="p-6 sm:p-8">
-                        <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">
-                            Información General del Sistema
-                        </h4>
+                    <!-- COLUMNA LATERAL -->
+                    <div class="lg:col-span-5 space-y-6">
 
-                        <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 text-sm">
-                            <div class="bg-gray-50/75 p-3.5 rounded-lg border border-gray-100">
-                                <dt class="text-xs font-medium text-gray-500">Nombre Completo</dt>
-                                <dd class="mt-1 text-sm font-semibold text-gray-900">{{ user.name }}</dd>
+                        <!-- 3. Actividad de Cliente (Naranja pálido) -->
+                        <section v-if="user.customer" class="bg-white rounded-2xl border border-[#F5D9BA] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#FFF0DF] via-[#FFF6EB] to-[#FFFAF4] border-b border-[#F6DEC3] px-5 sm:px-6 py-3 flex items-center gap-2.5 text-[#8A460D]">
+                                <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#F3D1AD] flex items-center justify-center shrink-0">
+                                    <ShoppingBag class="w-3.5 h-3.5 text-[#C25E0A]" />
+                                </div>
+                                <h2 class="text-xs font-semibold uppercase tracking-wider">Resumen del cliente</h2>
                             </div>
 
-                            <div class="bg-gray-50/75 p-3.5 rounded-lg border border-gray-100">
-                                <dt class="text-xs font-medium text-gray-500">Correo Electrónico</dt>
-                                <dd class="mt-1 text-sm font-mono text-gray-900">{{ user.email }}</dd>
+                            <div class="p-5 sm:p-6 flex items-center justify-between gap-4">
+                                <div>
+                                    <p class="text-[11px] font-medium uppercase tracking-wider text-[#777386]">Pedidos realizados</p>
+                                    <p class="mt-1 text-2xl font-bold text-[#211B35] tabular-nums">
+                                        {{ user.customer.orders_count ?? 0 }}
+                                    </p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-[11px] font-medium uppercase tracking-wider text-[#777386]">Envases registrados</p>
+                                    <p class="mt-1 text-2xl font-bold text-[#0071BA] tabular-nums">
+                                        {{ user.customer.total_bottles }}
+                                    </p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 4. Datos del Registro (Rosa pálido) -->
+                        <section class="bg-white rounded-2xl border border-[#F5CEDD] overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#FDE9F1] via-[#FEF1F6] to-[#FFF8FB] px-5 sm:px-6 py-3 border-b border-[#F6D3E1] flex items-center gap-2.5 text-[#8F1D47]">
+                                <div class="w-7 h-7 rounded-lg bg-white/85 border border-[#F3C5D7] flex items-center justify-center shrink-0">
+                                    <IdCard class="w-3.5 h-3.5 text-[#C8235D]" />
+                                </div>
+                                <h2 class="text-xs font-semibold uppercase tracking-wider">Datos del registro</h2>
                             </div>
 
-                            <div class="bg-gray-50/75 p-3.5 rounded-lg border border-gray-100">
-                                <dt class="text-xs font-medium text-gray-500">Rol Principal de Acceso</dt>
-                                <dd class="mt-1">
-                                    <span
-                                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs border"
-                                        :class="getRoleBadgeClass(user.primary_role)"
-                                    >
-                                        {{ user.primary_role }}
-                                    </span>
-                                </dd>
-                            </div>
+                            <dl class="px-5 py-4 sm:px-6 divide-y divide-[#F5F4F8] text-xs">
+                                <div class="py-2.5 first:pt-0 flex items-center justify-between gap-4">
+                                    <dt class="text-[#777386]">Tipo de usuario</dt>
+                                    <dd class="font-medium text-[#211B35]">
+                                        {{ user.customer ? 'Cliente en plataforma' : 'Personal interno' }}
+                                    </dd>
+                                </div>
+                                <div class="py-2.5 flex items-center justify-between gap-4">
+                                    <dt class="text-[#777386]">Fecha de registro</dt>
+                                    <dd class="text-[#211B35]">{{ user.created_at }}</dd>
+                                </div>
+                                <div class="py-2.5 last:pb-0 flex items-center justify-between gap-4">
+                                    <dt class="text-[#777386]">Última actualización</dt>
+                                    <dd class="text-[#211B35]">{{ user.updated_at }}</dd>
+                                </div>
+                            </dl>
+                        </section>
 
-                            <div class="bg-gray-50/75 p-3.5 rounded-lg border border-gray-100">
-                                <dt class="text-xs font-medium text-gray-500">Estado de la Cuenta</dt>
-                                <dd class="mt-1">
-                                    <span
-                                        v-if="user.is_active"
-                                        class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700"
-                                    >
-                                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                                        Activo (Acceso habilitado)
-                                    </span>
-                                    <span
-                                        v-else
-                                        class="inline-flex items-center gap-1.5 text-xs font-medium text-rose-700"
-                                    >
-                                        <span class="h-2 w-2 rounded-full bg-rose-500"></span>
-                                        Inactivo (Acceso bloqueado)
-                                    </span>
-                                </dd>
-                            </div>
-
-                            <div class="bg-gray-50/75 p-3.5 rounded-lg border border-gray-100">
-                                <dt class="text-xs font-medium text-gray-500">Verificación de Correo Electrónico</dt>
-                                <dd class="mt-1">
-                                    <span
-                                        v-if="user.is_verified"
-                                        class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700"
-                                    >
-                                        <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                        Verificado el {{ user.email_verified_at }}
-                                    </span>
-                                    <span
-                                        v-else
-                                        class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700"
-                                    >
-                                        <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                        Pendiente de verificación
-                                    </span>
-                                </dd>
-                            </div>
-
-                            <div class="bg-gray-50/75 p-3.5 rounded-lg border border-gray-100">
-                                <dt class="text-xs font-medium text-gray-500">Fecha de Registro</dt>
-                                <dd class="mt-1 text-sm text-gray-800">{{ user.created_at }}</dd>
-                            </div>
-
-                            <div class="bg-gray-50/75 p-3.5 rounded-lg border border-gray-100">
-                                <dt class="text-xs font-medium text-gray-500">Última Actualización</dt>
-                                <dd class="mt-1 text-sm text-gray-800">{{ user.updated_at }}</dd>
-                            </div>
-                        </dl>
                     </div>
-
-                    <!-- Perfil de Cliente Vinculado (Customer) si existe -->
-                    <div v-if="user.customer" class="p-6 sm:p-8 border-t border-gray-100 bg-sky-50/30">
-                        <div class="flex items-center justify-between mb-4">
-                            <div class="flex items-center gap-2">
-                                <div class="h-7 w-7 rounded bg-blue-900 text-white flex items-center justify-center font-bold text-xs">
-                                    CLI
-                                </div>
-                                <h4 class="text-sm font-semibold text-gray-900">
-                                    Perfil de Cliente Asociado
-                                </h4>
-                            </div>
-                        </div>
-
-                        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                            <div class="bg-white p-3 rounded-lg border border-sky-100 shadow-sm">
-                                <dt class="text-gray-500 font-medium">Apodo / Alias</dt>
-                                <dd class="mt-1 font-semibold text-gray-900">
-                                    {{ user.customer.nickname ? `"${user.customer.nickname}"` : 'Sin apodo registrado' }}
-                                </dd>
-                            </div>
-
-                            <div class="bg-white p-3 rounded-lg border border-sky-100 shadow-sm">
-                                <dt class="text-gray-500 font-medium">Teléfono Registrado</dt>
-                                <dd class="mt-1 font-semibold text-gray-900">
-                                    {{ user.customer.phone || 'No registrado' }}
-                                </dd>
-                            </div>
-
-                            <div class="bg-white p-3 rounded-lg border border-sky-100 shadow-sm">
-                                <dt class="text-gray-500 font-medium">Domicilio de Entrega</dt>
-                                <dd class="mt-1 font-semibold text-gray-900">
-                                    {{ user.customer.has_address ? 'Domicilio registrado' : 'Sin domicilio registrado' }}
-                                </dd>
-                            </div>
-                        </dl>
-
-                        <!-- Desglose de Botellones de 20L -->
-                        <div class="mt-4 pt-4 border-t border-sky-100">
-                            <h5 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                                <i class="fa-solid fa-bottle-water text-blue-900"></i>
-                                <span>Botellones Registrados (20 Litros)</span>
-                            </h5>
-                            <div class="grid grid-cols-3 gap-3 text-center">
-                                <div class="bg-blue-50/80 p-2.5 rounded-xl border border-blue-200">
-                                    <span class="text-[10px] uppercase font-bold text-blue-900 block">Fijos (20L)</span>
-                                    <span class="text-lg font-mono font-bold text-blue-950">{{ user.customer.fixed_bottles_count }}</span>
-                                </div>
-                                <div class="bg-sky-50/80 p-2.5 rounded-xl border border-sky-200">
-                                    <span class="text-[10px] uppercase font-bold text-sky-900 block">Cambio (20L)</span>
-                                    <span class="text-lg font-mono font-bold text-sky-950">{{ user.customer.exchange_bottles_count }}</span>
-                                </div>
-                                <div class="bg-slate-900 text-white p-2.5 rounded-xl shadow-sm">
-                                    <span class="text-[10px] uppercase font-bold text-sky-200 block">Total (20L)</span>
-                                    <span class="text-lg font-mono font-bold text-white">{{ user.customer.total_bottles }}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                 </div>
-
             </div>
         </div>
     </AuthenticatedLayout>

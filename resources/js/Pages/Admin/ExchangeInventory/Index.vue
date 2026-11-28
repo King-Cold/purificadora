@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { Head, useForm, usePage, router } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
@@ -80,6 +80,8 @@ const resolveInitialTab = () => {
     return 'resumen';
 };
 const activeTab = ref(resolveInitialTab());
+const incidentSubTab = ref('pendientes');
+const isIncidentsView = computed(() => activeTab.value === 'incidencias');
 
 watch(() => props.initialTab, (tab) => {
     if (tab === 'incidencias') {
@@ -500,44 +502,63 @@ const getMovementMeta = (type) => {
     <AuthenticatedLayout :wide="true">
         <template #header>
             <AdminPageHeader
-                :title="activeTab === 'incidencias' ? 'Incidencias de Botellones' : 'Inventario de Cambios'"
-                :subtitle="activeTab === 'incidencias'
+                :title="isIncidentsView ? 'Incidencias de Botellones' : 'Inventario de Cambios'"
+                :subtitle="isIncidentsView
                     ? 'Seguimiento y resolución de botellones dañados o sin localizar en circuito.'
                     : 'Control de botellones de cambio de 20 L en planta y camión.'"
-                :icon-component="activeTab === 'incidencias' ? AlertTriangle : RefreshCw"
-                :accent="activeTab === 'incidencias' ? 'amber' : 'blue'"
+                :icon-component="isIncidentsView ? AlertTriangle : RefreshCw"
+                :accent="isIncidentsView ? 'amber' : 'blue'"
+                compact-mobile
                 :breadcrumbs="[
                     { label: 'Administración', href: route('dashboard') },
-                    { label: activeTab === 'incidencias' ? 'Incidencias' : 'Cambios' },
+                    { label: isIncidentsView ? 'Incidencias' : 'Cambios' },
                 ]"
             >
                 <template #actions>
-                    <button
-                        type="button"
-                        @click="openInconvenienceModal"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FEF6E7] text-[#9A630C] border border-[#E7E4ED] hover:border-[#D99A27]/40 font-semibold text-xs sm:text-sm transition-colors cursor-pointer shadow-sm"
-                    >
-                        <AlertTriangle class="w-4 h-4 text-[#D99A27]" />
-                        <span>Reportar</span>
-                    </button>
+                    <!-- Acciones exclusivas de INCIDENCIAS -->
+                    <template v-if="isIncidentsView">
+                        <button
+                            type="button"
+                            @click="openInconvenienceModal"
+                            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B91C3C] hover:bg-[#991B3B] text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer"
+                        >
+                            <Plus class="w-4 h-4" />
+                            <span>Reportar incidencia</span>
+                        </button>
+                    </template>
 
-                    <button
-                        type="button"
-                        @click="openRecountModal"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] font-semibold text-xs sm:text-sm transition-colors cursor-pointer shadow-sm"
-                    >
-                        <Pencil class="w-4 h-4 text-[#0071BA]" />
-                        <span>Ajustar / Reiniciar</span>
-                    </button>
+                    <!-- Acciones exclusivas de CAMBIOS -->
+                    <template v-else>
+                        <Link
+                            v-if="pendingIssuesCount > 0"
+                            :href="route('admin.exchange-inventory.index', { tab: 'incidencias' })"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FFF0DF] hover:bg-[#FDE5C8] text-[#8A460D] border border-[#F3D1AD] font-semibold text-xs transition-colors"
+                        >
+                            <AlertTriangle class="w-3.5 h-3.5 text-[#C25E0A]" />
+                            <span class="hidden sm:inline">Incidencias ({{ pendingIssuesCount }})</span>
+                            <span class="sm:hidden">{{ pendingIssuesCount }}</span>
+                        </Link>
 
-                    <button
-                        type="button"
-                        @click="openNewBottlesModal"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer"
-                    >
-                        <Plus class="w-4 h-4" />
-                        <span>Sumar nuevos</span>
-                    </button>
+                        <button
+                            type="button"
+                            @click="openRecountModal"
+                            class="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                        >
+                            <Pencil class="w-3.5 h-3.5 text-[#0071BA]" />
+                            <span class="hidden sm:inline">Ajustar / Reiniciar</span>
+                            <span class="sm:hidden">Ajustar</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="openNewBottlesModal"
+                            class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer"
+                        >
+                            <Plus class="w-4 h-4" />
+                            <span class="hidden sm:inline">Sumar nuevos</span>
+                            <span class="sm:hidden">Sumar</span>
+                        </button>
+                    </template>
                 </template>
             </AdminPageHeader>
         </template>
@@ -557,368 +578,241 @@ const getMovementMeta = (type) => {
                     </div>
                 </div>
 
-                <!-- 2. FRANJA DE 4 KPIS COMPACTOS -->
-                <section aria-label="Resumen de cambios" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                    <!-- KPI 1: Total en circuito vs Meta -->
-                    <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex flex-col justify-between gap-3">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">Total en circuito</p>
-                                <div class="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
-                                    <span class="text-2xl sm:text-3xl font-bold text-[#1E1545]">{{ summary.active_total }}</span>
+                <!-- ========================================================= -->
+                <!-- MODO A: INVENTARIO DE CAMBIOS (SOLO STOCK Y MOVIMIENTOS)   -->
+                <!-- ========================================================= -->
+                <template v-if="!isIncidentsView">
+                    <!-- FRANJA DE 3 KPIS DE INVENTARIO CON ENCABEZADOS PÁLIDOS -->
+                    <section aria-label="Resumen de cambios" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- KPI 1: Total en circuito vs Meta (Azul pálido) -->
+                        <div class="rounded-2xl border border-[#C8E3F6] bg-white overflow-hidden flex flex-col justify-between">
+                            <div class="bg-gradient-to-r from-[#E6F2FC] via-[#EFF6FD] to-[#F7FBFF] px-5 py-3 border-b border-[#D2E6F7] flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">Total en circuito</span>
+                                <button
+                                    type="button"
+                                    @click="openTargetModal"
+                                    title="Editar meta"
+                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/85 hover:bg-white border border-[#C8E3F6] text-[11px] font-semibold text-[#0071BA] transition-colors cursor-pointer"
+                                >
+                                    <Target class="w-3 h-3" />
+                                    <span>Meta</span>
+                                </button>
+                            </div>
+                            <div class="p-5 space-y-3">
+                                <div class="flex items-baseline gap-1.5 tabular-nums">
+                                    <span class="text-3xl font-bold text-[#1E1545]">{{ summary.active_total }}</span>
                                     <span class="text-sm font-semibold text-[#747181]">/ {{ summary.target_quantity }}</span>
                                 </div>
-                            </div>
-                            <button
-                                type="button"
-                                @click="openTargetModal"
-                                title="Editar meta"
-                                class="h-9 w-9 rounded-xl bg-[#F4F3F8] hover:bg-[#EEEAF7] text-[#1E1545] flex items-center justify-center transition-colors cursor-pointer"
-                            >
-                                <Target class="w-4 h-4 text-[#0071BA]" />
-                            </button>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <div class="h-1.5 rounded-full bg-[#F4F3F8] overflow-hidden">
-                                <div
-                                    class="h-full rounded-full transition-all"
-                                    :class="summary.diff_status === 'below' ? 'bg-[#D99A27]' : 'bg-[#26845B]'"
-                                    :style="{ width: `${targetPct}%` }"
-                                ></div>
-                            </div>
-                            <div class="flex items-center justify-between text-[11px]">
-                                <span
-                                    class="font-semibold"
-                                    :class="summary.diff_status === 'below' ? 'text-[#B45309]' : (summary.diff_status === 'above' ? 'text-[#0071BA]' : 'text-[#26845B]')"
-                                >
-                                    {{ summary.diff_label }}
-                                </span>
-                                <span class="text-[#747181] tabular-nums">{{ targetPct }}%</span>
+                                <div class="space-y-1.5">
+                                    <div class="h-1.5 rounded-full bg-[#F4F3F8] overflow-hidden">
+                                        <div
+                                            class="h-full rounded-full transition-all"
+                                            :class="summary.diff_status === 'below' ? 'bg-[#D99A27]' : 'bg-[#26845B]'"
+                                            :style="{ width: `${targetPct}%` }"
+                                        ></div>
+                                    </div>
+                                    <div class="flex items-center justify-between text-[11px]">
+                                        <span
+                                            class="font-semibold"
+                                            :class="summary.diff_status === 'below' ? 'text-[#B45309]' : (summary.diff_status === 'above' ? 'text-[#0071BA]' : 'text-[#26845B]')"
+                                        >
+                                            {{ summary.diff_label }}
+                                        </span>
+                                        <span class="text-[#747181] tabular-nums">{{ targetPct }}%</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- KPI 2: Listos para vender -->
-                    <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex flex-col justify-between gap-3">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">Listos para vender</p>
-                                <div class="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
-                                    <span class="text-2xl sm:text-3xl font-bold text-[#26845B]">{{ summary.available_full_total }}</span>
+                        <!-- KPI 2: Listos para vender (Verde pálido) -->
+                        <div class="rounded-2xl border border-[#C3E5D3] bg-white overflow-hidden flex flex-col justify-between">
+                            <div class="bg-gradient-to-r from-[#E6F5ED] via-[#EFF9F4] to-[#F7FCFA] px-5 py-3 border-b border-[#CBE8D9] flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#1B5E42]">Listos para vender</span>
+                                <PackageCheck class="w-4 h-4 text-[#26845B]" />
+                            </div>
+                            <div class="p-5 space-y-3">
+                                <div class="flex items-baseline gap-1.5 tabular-nums">
+                                    <span class="text-3xl font-bold text-[#26845B]">{{ summary.available_full_total }}</span>
                                     <span class="text-xs font-semibold text-[#747181]">llenos</span>
                                 </div>
-                            </div>
-                            <div class="h-9 w-9 rounded-xl bg-[#E6F7EE] text-[#26845B] flex items-center justify-center">
-                                <PackageCheck class="w-4 h-4" />
+                                <p class="text-xs text-[#747181] pt-2.5 border-t border-[#F4F3F8] tabular-nums">
+                                    Planta: <strong class="text-[#1E1545]">{{ summary.plant_full_available }}</strong> ·
+                                    Camión: <strong class="text-[#1E1545]">{{ summary.truck_full_available }}</strong>
+                                </p>
                             </div>
                         </div>
-                        <p class="text-xs text-[#747181] pt-2 border-t border-[#F4F3F8] tabular-nums">
-                            Planta: <strong class="text-[#1E1545]">{{ summary.plant_full_available }}</strong> ·
-                            Camión: <strong class="text-[#1E1545]">{{ summary.truck_full_available }}</strong>
-                        </p>
-                    </div>
 
-                    <!-- KPI 3: Planta vs Camión -->
-                    <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex flex-col justify-between gap-3">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">En Planta / Camión</p>
-                                <div class="mt-1.5 flex items-baseline gap-2 tabular-nums">
-                                    <span class="text-2xl sm:text-3xl font-bold text-[#1E1545]">{{ breakdown.plant.subtotal }}</span>
+                        <!-- KPI 3: Planta vs Camión (Morado/Lavanda pálido) -->
+                        <div class="rounded-2xl border border-[#DDD7EB] bg-white overflow-hidden flex flex-col justify-between">
+                            <div class="bg-gradient-to-r from-[#EEEAF7] via-[#F4F1FA] to-[#FAF9FD] px-5 py-3 border-b border-[#D8CEEE] flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#1E1545]">Planta / Camión</span>
+                                <ArrowLeftRight class="w-4 h-4 text-[#1E1545]" />
+                            </div>
+                            <div class="p-5 space-y-3">
+                                <div class="flex items-baseline gap-2 tabular-nums">
+                                    <span class="text-3xl font-bold text-[#1E1545]">{{ breakdown.plant.subtotal }}</span>
                                     <span class="text-sm font-semibold text-[#747181]">/ {{ breakdown.truck.subtotal }}</span>
                                 </div>
-                            </div>
-                            <div class="h-9 w-9 rounded-xl bg-[#E5F4FD] text-[#0071BA] flex items-center justify-center">
-                                <ArrowLeftRight class="w-4 h-4" />
-                            </div>
-                        </div>
-                        <p class="text-xs text-[#747181] pt-2 border-t border-[#F4F3F8] tabular-nums">
-                            Vacíos: <strong class="text-[#1E1545]">{{ breakdown.plant.empty_available + breakdown.truck.empty_collected }}</strong> ·
-                            Llenos: <strong class="text-[#26845B]">{{ summary.available_full_total }}</strong>
-                        </p>
-                    </div>
-
-                    <!-- KPI 4: En revisión -->
-                    <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex flex-col justify-between gap-3">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">En revisión</p>
-                                <div class="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
-                                    <span
-                                        class="text-2xl sm:text-3xl font-bold"
-                                        :class="summary.in_review_total > 0 ? 'text-[#D99A27]' : 'text-[#1E1545]'"
-                                    >
-                                        {{ summary.in_review_total }}
-                                    </span>
-                                    <span class="text-xs font-semibold text-[#747181]">fuera de activos</span>
-                                </div>
-                            </div>
-                            <div
-                                class="h-9 w-9 rounded-xl flex items-center justify-center"
-                                :class="summary.in_review_total > 0 ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#F4F3F8] text-[#747181]'"
-                            >
-                                <AlertTriangle v-if="summary.in_review_total > 0" class="w-4 h-4" />
-                                <CheckCircle2 v-else class="w-4 h-4 text-[#26845B]" />
-                            </div>
-                        </div>
-                        <p class="text-xs text-[#747181] pt-2 border-t border-[#F4F3F8] tabular-nums">
-                            Dañados: <strong class="text-[#1E1545]">{{ summary.damaged_in_review }}</strong> ·
-                            Sin localizar: <strong class="text-[#1E1545]">{{ summary.unlocated_in_review }}</strong>
-                        </p>
-                    </div>
-                </section>
-
-                <!-- 3. PESTAÑAS PRINCIPALES -->
-                <div class="flex items-center gap-2 border-b border-[#E9E7F0] pb-1 overflow-x-auto">
-                    <button
-                        type="button"
-                        @click="activeTab = 'resumen'"
-                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
-                        :class="activeTab === 'resumen'
-                            ? 'bg-[#1E1545] text-white shadow-sm'
-                            : 'text-[#747181] hover:text-[#1E1545] hover:bg-white'"
-                    >
-                        Resumen
-                    </button>
-                    <button
-                        type="button"
-                        @click="activeTab = 'movimientos'"
-                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2"
-                        :class="activeTab === 'movimientos'
-                            ? 'bg-[#1E1545] text-white shadow-sm'
-                            : 'text-[#747181] hover:text-[#1E1545] hover:bg-white'"
-                    >
-                        <span>Movimientos</span>
-                        <span
-                            class="px-1.5 py-0.5 rounded-md text-[10px] tabular-nums"
-                            :class="activeTab === 'movimientos' ? 'bg-white/20 text-white' : 'bg-[#E9E7F0] text-[#1E1545]'"
-                        >
-                            {{ movements.total || 0 }}
-                        </span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="activeTab = 'incidencias'"
-                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2"
-                        :class="activeTab === 'incidencias'
-                            ? 'bg-[#1E1545] text-white shadow-sm'
-                            : 'text-[#747181] hover:text-[#1E1545] hover:bg-white'"
-                    >
-                        <span>Incidencias</span>
-                        <span
-                            v-if="pendingIssuesCount > 0"
-                            class="px-1.5 py-0.5 rounded-md text-[10px] tabular-nums bg-[#D99A27] text-white"
-                        >
-                            {{ pendingIssuesCount }}
-                        </span>
-                    </button>
-                </div>
-
-                <!-- PESTAÑA 1: RESUMEN (PLANTA VS CAMIÓN + ALERTAS SOLO SI HAY) -->
-                <div v-if="activeTab === 'resumen'" class="space-y-5">
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                        <!-- Tarjeta Planta -->
-                        <section class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6 space-y-4">
-                            <div class="flex items-center justify-between gap-3">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="h-9 w-9 rounded-xl bg-[#E5F4FD] text-[#0071BA] flex items-center justify-center">
-                                        <Factory class="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                        <h2 class="text-base font-bold text-[#1E1545]">En Planta</h2>
-                                        <p class="text-xs text-[#747181]">{{ breakdown.plant.subtotal }} activos en almacén</p>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    @click="openRecountModal"
-                                    class="text-xs font-bold text-[#0071BA] hover:text-[#1E1545] inline-flex items-center gap-1 cursor-pointer"
-                                >
-                                    <Pencil class="w-3.5 h-3.5" />
-                                    <span>Ajustar</span>
-                                </button>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-3 text-center">
-                                <div class="rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] p-3.5">
-                                    <p class="text-[11px] font-semibold text-[#747181]">Vacíos aptos</p>
-                                    <p class="text-2xl font-bold text-[#1E1545] tabular-nums mt-1">{{ breakdown.plant.empty_available }}</p>
-                                </div>
-                                <div class="rounded-xl bg-[#E6F7EE]/70 border border-[#26845B]/25 p-3.5">
-                                    <p class="text-[11px] font-semibold text-[#26845B]">Llenos libres</p>
-                                    <p class="text-2xl font-bold text-[#26845B] tabular-nums mt-1">{{ breakdown.plant.full_available }}</p>
-                                </div>
-                            </div>
-
-                            <div
-                                v-if="breakdown.plant.full_reserved > 0"
-                                class="px-3.5 py-2 rounded-xl bg-[#FEF3C7]/70 border border-[#D99A27]/30 text-xs font-semibold text-[#92400E] flex items-center justify-between"
-                            >
-                                <span>Llenos reservados para carga</span>
-                                <span class="tabular-nums font-bold">{{ breakdown.plant.full_reserved }} u.</span>
-                            </div>
-                        </section>
-
-                        <!-- Tarjeta Camión -->
-                        <section class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6 space-y-4">
-                            <div class="flex items-center justify-between gap-3">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="h-9 w-9 rounded-xl bg-[#EEEAF7] text-[#1E1545] flex items-center justify-center">
-                                        <Truck class="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                        <h2 class="text-base font-bold text-[#1E1545]">En Camión</h2>
-                                        <p class="text-xs text-[#747181]">{{ breakdown.truck.subtotal }} activos a bordo</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-3 text-center">
-                                <div class="rounded-xl bg-[#E5F4FD]/60 border border-[#0071BA]/20 p-3.5">
-                                    <p class="text-[11px] font-semibold text-[#0071BA]">Llenos disponibles</p>
-                                    <p class="text-2xl font-bold text-[#1E1545] tabular-nums mt-1">{{ breakdown.truck.full_available }}</p>
-                                </div>
-                                <div class="rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] p-3.5">
-                                    <p class="text-[11px] font-semibold text-[#747181]">Vacíos recogidos</p>
-                                    <p class="text-2xl font-bold text-[#1E1545] tabular-nums mt-1">{{ breakdown.truck.empty_collected }}</p>
-                                </div>
-                            </div>
-
-                            <div
-                                v-if="breakdown.truck.empty_committed_in_unload > 0"
-                                class="px-3.5 py-2 rounded-xl bg-[#FEF3C7]/70 border border-[#D99A27]/30 text-xs font-semibold text-[#92400E] flex items-center justify-between"
-                            >
-                                <span>Vacíos en entrega pendiente a Planta</span>
-                                <span class="tabular-nums font-bold">{{ breakdown.truck.empty_committed_in_unload }} u.</span>
-                            </div>
-                        </section>
-                    </div>
-
-                    <!-- Estado de conciliación (compacto si todo está bien; accionable si hay pendientes) -->
-                    <div
-                        v-if="pendingIssuesCount === 0"
-                        class="rounded-2xl border border-[#26845B]/25 bg-[#E6F7EE]/70 px-5 py-3.5 flex items-center justify-between gap-3"
-                    >
-                        <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-[#26845B]">
-                            <CheckCircle2 class="w-4 h-4 shrink-0" />
-                            <span>Todo conciliado · Sin incidencias ni unidades sin localizar.</span>
-                        </div>
-                        <button
-                            v-if="(movements.total || 0) > 0"
-                            type="button"
-                            @click="activeTab = 'movimientos'"
-                            class="text-xs font-bold text-[#1E1545] hover:underline cursor-pointer shrink-0"
-                        >
-                            Ver historial →
-                        </button>
-                    </div>
-
-                    <section v-else class="rounded-2xl border border-[#D99A27]/35 bg-white p-5 space-y-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <h3 class="text-sm font-bold text-[#1E1545] flex items-center gap-2">
-                                <AlertTriangle class="w-4 h-4 text-[#D99A27]" />
-                                <span>Requiere atención ({{ pendingIssuesCount }})</span>
-                            </h3>
-                            <button
-                                type="button"
-                                @click="activeTab = 'incidencias'"
-                                class="text-xs font-bold text-[#0071BA] hover:underline cursor-pointer"
-                            >
-                                Ir a Incidencias
-                            </button>
-                        </div>
-
-                        <div
-                            v-if="summary.unlocated_in_review > 0"
-                            class="p-3.5 rounded-xl bg-[#FEF3C7]/60 border border-[#D99A27]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                        >
-                            <div class="text-xs sm:text-sm">
-                                <strong class="text-[#92400E]">{{ summary.unlocated_in_review }} sin localizar</strong>
-                                <span class="text-[#92400E]/85"> · Pendientes de aclarar o dar de baja</span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    @click="openResolveUnlocatedModal('recuperacion')"
-                                    class="px-3 py-1.5 rounded-lg bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold cursor-pointer"
-                                >
-                                    Recuperar
-                                </button>
-                                <button
-                                    type="button"
-                                    @click="openResolveUnlocatedModal('baja')"
-                                    class="px-3 py-1.5 rounded-lg bg-[#E82147] hover:bg-[#C91A3C] text-white text-xs font-bold cursor-pointer"
-                                >
-                                    Dar de baja
-                                </button>
-                            </div>
-                        </div>
-
-                        <div
-                            v-for="inc in pendingIncidents"
-                            :key="inc.id"
-                            class="p-3.5 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                        >
-                            <div class="text-xs space-y-0.5">
-                                <p class="font-bold text-[#1E1545]">
-                                    #{{ inc.id }} · {{ inc.quantity }} u. · {{ getDamageLabel(inc.damage_type) }}
-                                    <span class="font-normal text-[#747181]">({{ getStageLabel(inc.stage) }})</span>
+                                <p class="text-xs text-[#747181] pt-2.5 border-t border-[#F4F3F8] tabular-nums">
+                                    Vacíos: <strong class="text-[#1E1545]">{{ breakdown.plant.empty_available + breakdown.truck.empty_collected }}</strong> ·
+                                    Llenos: <strong class="text-[#26845B]">{{ summary.available_full_total }}</strong>
                                 </p>
-                                <p class="text-[#747181]">{{ inc.notes }}</p>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button
-                                    type="button"
-                                    @click="openResolveIncidentModal(inc, 'recuperacion')"
-                                    class="px-3 py-1.5 rounded-lg bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold cursor-pointer"
-                                >
-                                    Recuperar
-                                </button>
-                                <button
-                                    type="button"
-                                    @click="openResolveIncidentModal(inc, 'baja')"
-                                    class="px-3 py-1.5 rounded-lg bg-[#E82147] hover:bg-[#C91A3C] text-white text-xs font-bold cursor-pointer"
-                                >
-                                    Baja
-                                </button>
-                            </div>
-                        </div>
-                        <div
-                            v-for="fInc in pendingFixedIncidents"
-                            :key="`f-${fInc.id}`"
-                            class="p-3.5 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                        >
-                            <div class="text-xs space-y-0.5">
-                                <p class="font-bold text-[#1E1545]">
-                                    <span class="px-1.5 py-0.5 rounded bg-[#EEEAF7] text-[#1E1545] text-[10px] mr-1">FIJO</span>
-                                    #{{ fInc.id }} · {{ fInc.quantity }} u. · {{ fInc.customer_name }}
-                                    <span v-if="fInc.order_folio" class="font-mono text-[#0071BA]">({{ fInc.order_folio }})</span>
-                                </p>
-                                <p class="text-[#747181]">{{ getDamageLabel(fInc.damage_type) }} · {{ fInc.notes }}</p>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button
-                                    type="button"
-                                    @click="openResolveIncidentModal(fInc, 'aclarado')"
-                                    class="px-3 py-1.5 rounded-lg bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold cursor-pointer"
-                                >
-                                    Aclarado
-                                </button>
-                                <button
-                                    type="button"
-                                    @click="openResolveIncidentModal(fInc, 'cierre')"
-                                    class="px-3 py-1.5 rounded-lg bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold cursor-pointer"
-                                >
-                                    Cerrar
-                                </button>
                             </div>
                         </div>
                     </section>
-                </div>
 
-                <!-- PESTAÑA 2: MOVIMIENTOS -->
-                <section v-else-if="activeTab === 'movimientos'" class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6 space-y-4">
+                    <!-- PESTAÑAS DE CAMBIOS (RESUMEN | MOVIMIENTOS) -->
+                    <div class="flex items-center gap-2 border-b border-[#E9E7F0] pb-1 overflow-x-auto">
+                        <button
+                            type="button"
+                            @click="activeTab = 'resumen'"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
+                            :class="activeTab === 'resumen'
+                                ? 'bg-[#1E1545] text-white shadow-sm'
+                                : 'text-[#747181] hover:text-[#1E1545] hover:bg-white'"
+                        >
+                            Resumen
+                        </button>
+                        <button
+                            type="button"
+                            @click="activeTab = 'movimientos'"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2"
+                            :class="activeTab === 'movimientos'
+                                ? 'bg-[#1E1545] text-white shadow-sm'
+                                : 'text-[#747181] hover:text-[#1E1545] hover:bg-white'"
+                        >
+                            <span>Movimientos</span>
+                            <span
+                                class="px-1.5 py-0.5 rounded-md text-[10px] tabular-nums"
+                                :class="activeTab === 'movimientos' ? 'bg-white/20 text-white' : 'bg-[#E9E7F0] text-[#1E1545]'"
+                            >
+                                {{ movements.total || 0 }}
+                            </span>
+                        </button>
+                    </div>
+
+                    <!-- PESTAÑA 1: RESUMEN -->
+                    <div v-if="activeTab === 'resumen'" class="space-y-5">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                            <!-- Tarjeta Planta -->
+                            <section class="rounded-2xl border border-[#C8E3F6] bg-white overflow-hidden">
+                                <div class="bg-gradient-to-r from-[#E6F2FC] via-[#EFF6FD] to-[#F7FBFF] px-5 sm:px-6 py-3.5 border-b border-[#D2E6F7] flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="h-8 w-8 rounded-lg bg-white/85 border border-[#C8E3F6] text-[#0071BA] flex items-center justify-center">
+                                            <Factory class="w-4 h-4" />
+                                        </div>
+                                        <div>
+                                            <h2 class="text-sm font-bold text-[#0F4C81]">En Planta</h2>
+                                            <p class="text-[11px] text-[#3A648C]">{{ breakdown.plant.subtotal }} activos en almacén</p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        @click="openRecountModal"
+                                        class="text-xs font-bold text-[#0071BA] hover:text-[#1E1545] inline-flex items-center gap-1 cursor-pointer"
+                                    >
+                                        <Pencil class="w-3.5 h-3.5" />
+                                        <span>Ajustar</span>
+                                    </button>
+                                </div>
+
+                                <div class="p-5 sm:p-6 space-y-4">
+                                    <div class="grid grid-cols-2 gap-3 text-center">
+                                        <div class="rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] p-3.5">
+                                            <p class="text-[11px] font-semibold text-[#747181]">Vacíos aptos</p>
+                                            <p class="text-2xl font-bold text-[#1E1545] tabular-nums mt-1">{{ breakdown.plant.empty_available }}</p>
+                                        </div>
+                                        <div class="rounded-xl bg-[#E6F7EE]/70 border border-[#26845B]/25 p-3.5">
+                                            <p class="text-[11px] font-semibold text-[#26845B]">Llenos libres</p>
+                                            <p class="text-2xl font-bold text-[#26845B] tabular-nums mt-1">{{ breakdown.plant.full_available }}</p>
+                                        </div>
+                                    </div>
+
+                                    <div
+                                        v-if="breakdown.plant.full_reserved > 0"
+                                        class="px-3.5 py-2 rounded-xl bg-[#FEF3C7]/70 border border-[#D99A27]/30 text-xs font-semibold text-[#92400E] flex items-center justify-between"
+                                    >
+                                        <span>Llenos reservados para carga</span>
+                                        <span class="tabular-nums font-bold">{{ breakdown.plant.full_reserved }} u.</span>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- Tarjeta Camión -->
+                            <section class="rounded-2xl border border-[#C3E5D3] bg-white overflow-hidden">
+                                <div class="bg-gradient-to-r from-[#E6F5ED] via-[#EFF9F4] to-[#F7FCFA] px-5 sm:px-6 py-3.5 border-b border-[#CBE8D9] flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="h-8 w-8 rounded-lg bg-white/85 border border-[#BBE4CE] text-[#26845B] flex items-center justify-center">
+                                            <Truck class="w-4 h-4" />
+                                        </div>
+                                        <div>
+                                            <h2 class="text-sm font-bold text-[#1B5E42]">En Camión</h2>
+                                            <p class="text-[11px] text-[#2E6B52]">{{ breakdown.truck.subtotal }} activos a bordo</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="p-5 sm:p-6 space-y-4">
+                                    <div class="grid grid-cols-2 gap-3 text-center">
+                                        <div class="rounded-xl bg-[#E5F4FD]/60 border border-[#0071BA]/20 p-3.5">
+                                            <p class="text-[11px] font-semibold text-[#0071BA]">Llenos disponibles</p>
+                                            <p class="text-2xl font-bold text-[#1E1545] tabular-nums mt-1">{{ breakdown.truck.full_available }}</p>
+                                        </div>
+                                        <div class="rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] p-3.5">
+                                            <p class="text-[11px] font-semibold text-[#747181]">Vacíos recogidos</p>
+                                            <p class="text-2xl font-bold text-[#1E1545] tabular-nums mt-1">{{ breakdown.truck.empty_collected }}</p>
+                                        </div>
+                                    </div>
+
+                                    <div
+                                        v-if="breakdown.truck.empty_committed_in_unload > 0"
+                                        class="px-3.5 py-2 rounded-xl bg-[#FEF3C7]/70 border border-[#D99A27]/30 text-xs font-semibold text-[#92400E] flex items-center justify-between"
+                                    >
+                                        <span>Vacíos en entrega pendiente a Planta</span>
+                                        <span class="tabular-nums font-bold">{{ breakdown.truck.empty_committed_in_unload }} u.</span>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+
+                        <!-- Franja discreta de conciliación -->
+                        <div
+                            v-if="pendingIssuesCount === 0"
+                            class="rounded-2xl border border-[#26845B]/25 bg-[#E6F7EE]/70 px-5 py-3.5 flex items-center justify-between gap-3"
+                        >
+                            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-[#26845B]">
+                                <CheckCircle2 class="w-4 h-4 shrink-0" />
+                                <span>Todo conciliado · Sin incidencias ni unidades sin localizar.</span>
+                            </div>
+                            <button
+                                v-if="(movements.total || 0) > 0"
+                                type="button"
+                                @click="activeTab = 'movimientos'"
+                                class="text-xs font-bold text-[#1E1545] hover:underline cursor-pointer shrink-0"
+                            >
+                                Ver historial &rarr;
+                            </button>
+                        </div>
+
+                        <div
+                            v-else
+                            class="rounded-2xl border border-[#F5D9BA] bg-[#FFF6EB] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
+                        >
+                            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-[#8A460D]">
+                                <AlertTriangle class="w-4 h-4 text-[#C25E0A] shrink-0" />
+                                <span>Hay {{ pendingIssuesCount }} incidencia(s) pendiente(s) de revisión.</span>
+                            </div>
+                            <Link
+                                :href="route('admin.exchange-inventory.index', { tab: 'incidencias' })"
+                                class="px-3.5 py-1.5 rounded-xl bg-[#C25E0A] hover:bg-[#9A4906] text-white text-xs font-semibold transition-colors shrink-0"
+                            >
+                                Resolver en Incidencias &rarr;
+                            </Link>
+                        </div>
+                    </div>
+
+                    <!-- PESTAÑA 2: MOVIMIENTOS -->
+                    <section v-else class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6 space-y-4">
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#F4F3F8]">
                         <div>
                             <h2 class="text-base font-bold text-[#1E1545] flex items-center gap-2">
@@ -1015,166 +909,257 @@ const getMovementMeta = (type) => {
 
                     <PaginationBar :paginator="movements" item-label="movimientos" />
                 </section>
+                </template>
 
-                <!-- PESTAÑA 3: INCIDENCIAS -->
-                <section v-else class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6 space-y-5">
-                    <div v-if="pendingIssuesCount === 0" class="py-8 text-center space-y-1.5">
-                        <CheckCircle2 class="w-7 h-7 text-[#26845B] mx-auto" />
-                        <p class="text-sm font-bold text-[#1E1545]">Sin incidencias abiertas</p>
-                        <p class="text-xs text-[#747181]">Todas las unidades están conciliadas.</p>
-                    </div>
-
-                    <div v-else class="space-y-3">
-                        <div
-                            v-if="summary.unlocated_in_review > 0"
-                            class="p-4 rounded-xl bg-[#FEF3C7]/60 border border-[#D99A27]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                        >
-                            <div>
-                                <p class="text-sm font-bold text-[#92400E]">
-                                    {{ summary.unlocated_in_review }} unidades sin localizar
-                                </p>
-                                <p class="text-xs text-[#92400E]/85">
-                                    Pendientes de confirmar recuperación o baja definitiva.
-                                </p>
+                <!-- ========================================================= -->
+                <!-- MODO B: BANDEJA DEDICADA DE INCIDENCIAS                   -->
+                <!-- ========================================================= -->
+                <template v-else>
+                    <!-- 4 KPIs EXCLUSIVOS DE INCIDENCIAS (Naranja, Rosa, Ámbar, Verde pálidos) -->
+                    <section aria-label="Resumen de incidencias" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="rounded-2xl border border-[#F5D9BA] bg-white overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#FFF0DF] via-[#FFF6EB] to-[#FFFAF4] px-4 sm:px-5 py-2.5 border-b border-[#F6DEC3]">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#8A460D]">Por resolver</span>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="p-4 sm:p-5 flex items-baseline justify-between gap-2">
+                                <span class="text-2xl sm:text-3xl font-bold tabular-nums" :class="pendingIssuesCount > 0 ? 'text-[#C25E0A]' : 'text-[#26845B]'">
+                                    {{ pendingIssuesCount }}
+                                </span>
+                                <span class="text-[11px] text-[#747181]">Abiertas</span>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl border border-[#F5CEDD] bg-white overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#FDE9F1] via-[#FEF1F6] to-[#FFF8FB] px-4 sm:px-5 py-2.5 border-b border-[#F6D3E1]">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#8F1D47]">Dañados</span>
+                            </div>
+                            <div class="p-4 sm:p-5 flex items-baseline justify-between gap-2">
+                                <span class="text-2xl sm:text-3xl font-bold text-[#1E1545] tabular-nums">
+                                    {{ (pendingIncidents?.length || 0) + (pendingFixedIncidents?.length || 0) }}
+                                </span>
+                                <span class="text-[11px] text-[#747181]">Reportes</span>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl border border-[#F5DFB5] bg-white overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#FEF6E7] via-[#FFF9EE] to-[#FFFDF7] px-4 sm:px-5 py-2.5 border-b border-[#F6E4C1]">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#9A630C]">Sin localizar</span>
+                            </div>
+                            <div class="p-4 sm:p-5 flex items-baseline justify-between gap-2">
+                                <span class="text-2xl sm:text-3xl font-bold text-[#1E1545] tabular-nums">
+                                    {{ summary.unlocated_in_review }}
+                                </span>
+                                <span class="text-[11px] text-[#747181]">Unidades</span>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl border border-[#C3E5D3] bg-white overflow-hidden">
+                            <div class="bg-gradient-to-r from-[#E6F5ED] via-[#EFF9F4] to-[#F7FCFA] px-4 sm:px-5 py-2.5 border-b border-[#CBE8D9]">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#1B5E42]">Resueltas</span>
+                            </div>
+                            <div class="p-4 sm:p-5 flex items-baseline justify-between gap-2">
+                                <span class="text-2xl sm:text-3xl font-bold text-[#26845B] tabular-nums">
+                                    {{ allResolvedIncidents.length }}
+                                </span>
+                                <span class="text-[11px] text-[#747181]">Cerradas</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- BANDEJA DE CASOS (PENDIENTES | RESUELTAS) -->
+                    <section class="rounded-2xl border border-[#E9E7F0] bg-white overflow-hidden">
+                        <div class="bg-[#F8F7FC] px-5 sm:px-6 py-3.5 border-b border-[#ECEAF3] flex flex-wrap items-center justify-between gap-3">
+                            <h2 class="text-sm font-bold text-[#1E1545]">Bandeja de casos</h2>
+
+                            <div class="inline-flex items-center gap-1 bg-white p-1 rounded-xl border border-[#E7E4ED]">
                                 <button
                                     type="button"
-                                    @click="openResolveUnlocatedModal('recuperacion')"
-                                    class="h-9 px-3.5 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                                    @click="incidentSubTab = 'pendientes'"
+                                    class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                                    :class="incidentSubTab === 'pendientes' ? 'bg-[#1E1545] text-white' : 'text-[#747181] hover:text-[#1E1545]'"
                                 >
-                                    <RotateCcw class="w-3.5 h-3.5" />
-                                    <span>Recuperar</span>
+                                    Pendientes ({{ pendingIssuesCount }})
                                 </button>
                                 <button
                                     type="button"
-                                    @click="openResolveUnlocatedModal('baja')"
-                                    class="h-9 px-3.5 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white text-xs font-bold cursor-pointer"
+                                    @click="incidentSubTab = 'resueltas'"
+                                    class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                                    :class="incidentSubTab === 'resueltas' ? 'bg-[#1E1545] text-white' : 'text-[#747181] hover:text-[#1E1545]'"
                                 >
-                                    Confirmar baja
+                                    Resueltas ({{ allResolvedIncidents.length }})
                                 </button>
                             </div>
                         </div>
 
-                        <div
-                            v-for="inc in pendingIncidents"
-                            :key="inc.id"
-                            class="p-4 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                        >
-                            <div class="space-y-1 text-xs">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="px-2 py-0.5 rounded-lg bg-[#FEF3C7] text-[#B45309] font-bold">
-                                        #{{ inc.id }} · {{ inc.quantity }} u.
-                                    </span>
-                                    <span class="font-bold text-[#1E1545]">{{ getDamageLabel(inc.damage_type) }}</span>
-                                    <span class="text-[#747181]">· {{ getStageLabel(inc.stage) }}</span>
+                        <!-- Subpestaña Pendientes -->
+                        <div v-if="incidentSubTab === 'pendientes'" class="p-5 sm:p-6">
+                            <div v-if="pendingIssuesCount === 0" class="py-10 text-center space-y-1.5">
+                                <CheckCircle2 class="w-8 h-8 text-[#26845B] mx-auto" />
+                                <p class="text-sm font-bold text-[#1E1545]">Sin incidencias pendientes</p>
+                                <p class="text-xs text-[#747181]">Todas las unidades del circuito están conciliadas.</p>
+                            </div>
+
+                            <div v-else class="space-y-3">
+                                <div
+                                    v-if="summary.unlocated_in_review > 0"
+                                    class="p-4 rounded-xl bg-[#FFF6EB] border border-[#F3D1AD] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                >
+                                    <div>
+                                        <p class="text-sm font-bold text-[#8A460D]">
+                                            {{ summary.unlocated_in_review }} unidades sin localizar
+                                        </p>
+                                        <p class="text-xs text-[#8A460D]/80 mt-0.5">
+                                            Pendientes de confirmar recuperación o baja definitiva.
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            @click="openResolveUnlocatedModal('recuperacion')"
+                                            class="h-9 px-3.5 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                                        >
+                                            <RotateCcw class="w-3.5 h-3.5" />
+                                            <span>Recuperar</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            @click="openResolveUnlocatedModal('baja')"
+                                            class="h-9 px-3.5 rounded-xl bg-[#B91C3C] hover:bg-[#991B3B] text-white text-xs font-bold cursor-pointer"
+                                        >
+                                            Confirmar baja
+                                        </button>
+                                    </div>
                                 </div>
-                                <p class="text-[#292638]">{{ inc.notes }}</p>
-                                <p class="text-[#747181]">{{ inc.reported_by_name }} · {{ inc.created_at }}</p>
-                                <button
-                                    v-if="inc.photo_url"
-                                    type="button"
-                                    @click="previewPhotoUrl = inc.photo_url"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E5F4FD] hover:bg-[#D1EBFC] text-[#0071BA] text-[11px] font-bold cursor-pointer mt-1"
-                                >
-                                    <Camera class="w-3.5 h-3.5" />
-                                    <span>Ver evidencia</span>
-                                </button>
-                            </div>
 
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button
-                                    type="button"
-                                    @click="openResolveIncidentModal(inc, 'recuperacion')"
-                                    class="h-9 px-3.5 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold cursor-pointer"
+                                <div
+                                    v-for="inc in pendingIncidents"
+                                    :key="inc.id"
+                                    class="p-4 rounded-xl bg-[#FAFAFD] border border-[#E7E4ED] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                                 >
-                                    Recuperar
-                                </button>
-                                <button
-                                    type="button"
-                                    @click="openResolveIncidentModal(inc, 'baja')"
-                                    class="h-9 px-3.5 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white text-xs font-bold cursor-pointer"
-                                >
-                                    Confirmar baja
-                                </button>
-                            </div>
-                        </div>
+                                    <div class="space-y-1 text-xs">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="px-2 py-0.5 rounded-md bg-[#EAF4FB] text-[#0071BA] font-bold">
+                                                CAMBIO · #{{ inc.id }} · {{ inc.quantity }} u.
+                                            </span>
+                                            <span class="font-bold text-[#1E1545]">{{ getDamageLabel(inc.damage_type) }}</span>
+                                            <span class="text-[#747181]">· {{ getStageLabel(inc.stage) }}</span>
+                                        </div>
+                                        <p class="text-[#292638]">{{ inc.notes }}</p>
+                                        <p class="text-[#747181]">{{ inc.reported_by_name }} · {{ inc.created_at }}</p>
+                                        <button
+                                            v-if="inc.photo_url"
+                                            type="button"
+                                            @click="previewPhotoUrl = inc.photo_url"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E5F4FD] hover:bg-[#D1EBFC] text-[#0071BA] text-[11px] font-bold cursor-pointer mt-1"
+                                        >
+                                            <Camera class="w-3.5 h-3.5" />
+                                            <span>Ver evidencia</span>
+                                        </button>
+                                    </div>
 
-                        <div
-                            v-for="fInc in pendingFixedIncidents"
-                            :key="`fixed-${fInc.id}`"
-                            class="p-4 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                        >
-                            <div class="space-y-1 text-xs">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="px-2 py-0.5 rounded-lg bg-[#EEEAF7] text-[#1E1545] font-bold">
-                                        FIJO · #{{ fInc.id }} · {{ fInc.quantity }} u.
-                                    </span>
-                                    <span class="font-bold text-[#1E1545]">{{ fInc.customer_name }}</span>
-                                    <span v-if="fInc.order_folio" class="font-mono text-[#0071BA]">{{ fInc.order_folio }}</span>
-                                    <span class="text-[#747181]">· {{ getDamageLabel(fInc.damage_type) }}</span>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button
+                                            type="button"
+                                            @click="openResolveIncidentModal(inc, 'recuperacion')"
+                                            class="h-9 px-3.5 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold cursor-pointer"
+                                        >
+                                            Recuperar
+                                        </button>
+                                        <button
+                                            type="button"
+                                            @click="openResolveIncidentModal(inc, 'baja')"
+                                            class="h-9 px-3.5 rounded-xl bg-[#B91C3C] hover:bg-[#991B3B] text-white text-xs font-bold cursor-pointer"
+                                        >
+                                            Confirmar baja
+                                        </button>
+                                    </div>
                                 </div>
-                                <p class="text-[#292638]">{{ fInc.notes }}</p>
-                                <p class="text-[#747181]">{{ fInc.reported_by_name }} · {{ fInc.created_at }}</p>
-                                <button
-                                    v-if="fInc.photo_url"
-                                    type="button"
-                                    @click="previewPhotoUrl = fInc.photo_url"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E5F4FD] hover:bg-[#D1EBFC] text-[#0071BA] text-[11px] font-bold cursor-pointer mt-1"
-                                >
-                                    <Camera class="w-3.5 h-3.5" />
-                                    <span>Ver evidencia</span>
-                                </button>
-                            </div>
 
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button
-                                    type="button"
-                                    @click="openResolveIncidentModal(fInc, 'aclarado')"
-                                    class="h-9 px-3.5 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold cursor-pointer"
+                                <div
+                                    v-for="fInc in pendingFixedIncidents"
+                                    :key="`fixed-${fInc.id}`"
+                                    class="p-4 rounded-xl bg-[#FAFAFD] border border-[#E7E4ED] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                                 >
-                                    Aclarado / Repuesto
-                                </button>
-                                <button
-                                    type="button"
-                                    @click="openResolveIncidentModal(fInc, 'cierre')"
-                                    class="h-9 px-3.5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold cursor-pointer"
-                                >
-                                    Cerrar daño
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                                    <div class="space-y-1 text-xs">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="px-2 py-0.5 rounded-md bg-[#EEEAF7] text-[#1E1545] font-bold">
+                                                FIJO · #{{ fInc.id }} · {{ fInc.quantity }} u.
+                                            </span>
+                                            <span class="font-bold text-[#1E1545]">{{ fInc.customer_name }}</span>
+                                            <span v-if="fInc.order_folio" class="font-mono text-[#0071BA]">{{ fInc.order_folio }}</span>
+                                            <span class="text-[#747181]">· {{ getDamageLabel(fInc.damage_type) }}</span>
+                                        </div>
+                                        <p class="text-[#292638]">{{ fInc.notes }}</p>
+                                        <p class="text-[#747181]">{{ fInc.reported_by_name }} · {{ fInc.created_at }}</p>
+                                        <button
+                                            v-if="fInc.photo_url"
+                                            type="button"
+                                            @click="previewPhotoUrl = fInc.photo_url"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E5F4FD] hover:bg-[#D1EBFC] text-[#0071BA] text-[11px] font-bold cursor-pointer mt-1"
+                                        >
+                                            <Camera class="w-3.5 h-3.5" />
+                                            <span>Ver evidencia</span>
+                                        </button>
+                                    </div>
 
-                    <div v-if="allResolvedIncidents.length > 0" class="pt-4 border-t border-[#F4F3F8] space-y-2">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#747181]">Resueltas recientemente</h3>
-                        <div class="divide-y divide-[#F4F3F8]">
-                            <div
-                                v-for="rInc in allResolvedIncidents"
-                                :key="`${rInc.bottle_type}-${rInc.id}`"
-                                class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                            >
-                                <div>
-                                    <span class="font-bold text-[#1E1545]">
-                                        <span class="uppercase text-[10px] px-1.5 py-0.5 rounded bg-[#F4F3F8] mr-1">{{ rInc.bottle_type === 'fijo' ? 'Fijo' : 'Cambio' }}</span>
-                                        #{{ rInc.id }} · {{ rInc.quantity }} u. ({{ getDamageLabel(rInc.damage_type) }})
-                                    </span>
-                                    <p class="text-[#747181]">{{ rInc.resolution_notes }}</p>
-                                    <button
-                                        v-if="rInc.photo_url"
-                                        type="button"
-                                        @click="previewPhotoUrl = rInc.photo_url"
-                                        class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0071BA] hover:underline cursor-pointer mt-0.5"
-                                    >
-                                        <Camera class="w-3 h-3" />
-                                        <span>Ver foto</span>
-                                    </button>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button
+                                            type="button"
+                                            @click="openResolveIncidentModal(fInc, 'aclarado')"
+                                            class="h-9 px-3.5 rounded-xl bg-[#26845B] hover:bg-[#1E6B49] text-white text-xs font-bold cursor-pointer"
+                                        >
+                                            Aclarado / Repuesto
+                                        </button>
+                                        <button
+                                            type="button"
+                                            @click="openResolveIncidentModal(fInc, 'cierre')"
+                                            class="h-9 px-3.5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold cursor-pointer"
+                                        >
+                                            Cerrar daño
+                                        </button>
+                                    </div>
                                 </div>
-                                <span class="text-[11px] text-[#747181] shrink-0">{{ rInc.resolved_by_name }} · {{ rInc.resolved_at }}</span>
                             </div>
                         </div>
-                    </div>
-                </section>
+
+                        <!-- Subpestaña Resueltas -->
+                        <div v-else class="p-5 sm:p-6">
+                            <p v-if="allResolvedIncidents.length === 0" class="py-8 text-center text-xs text-[#747181]">
+                                Aún no hay incidencias resueltas.
+                            </p>
+                            <div v-else class="divide-y divide-[#F4F3F8]">
+                                <div
+                                    v-for="rInc in allResolvedIncidents"
+                                    :key="`${rInc.bottle_type}-${rInc.id}`"
+                                    class="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                                >
+                                    <div class="space-y-0.5">
+                                        <span class="font-bold text-[#1E1545]">
+                                            <span
+                                                class="uppercase text-[10px] px-1.5 py-0.5 rounded mr-1.5"
+                                                :class="rInc.bottle_type === 'fijo' ? 'bg-[#EEEAF7] text-[#1E1545]' : 'bg-[#EAF4FB] text-[#0071BA]'"
+                                            >
+                                                {{ rInc.bottle_type === 'fijo' ? 'Fijo' : 'Cambio' }}
+                                            </span>
+                                            #{{ rInc.id }} · {{ rInc.quantity }} u. ({{ getDamageLabel(rInc.damage_type) }})
+                                        </span>
+                                        <p class="text-[#747181]">{{ rInc.resolution_notes }}</p>
+                                        <button
+                                            v-if="rInc.photo_url"
+                                            type="button"
+                                            @click="previewPhotoUrl = rInc.photo_url"
+                                            class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0071BA] hover:underline cursor-pointer mt-0.5"
+                                        >
+                                            <Camera class="w-3 h-3" />
+                                            <span>Ver foto</span>
+                                        </button>
+                                    </div>
+                                    <span class="text-[11px] text-[#747181] shrink-0">{{ rInc.resolved_by_name }} · {{ rInc.resolved_at }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </template>
             </div>
         </div>
 

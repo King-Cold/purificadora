@@ -154,6 +154,7 @@ const formatDate = (dateString) => {
         month: 'short',
         hour: '2-digit',
         minute: '2-digit',
+        hour12: true,
     });
 };
 
@@ -246,72 +247,79 @@ const translateStage = (stage) => {
                     </div>
                 </section>
 
-                <!-- 3 KPIS COMPACTOS EN ESCRITORIO -->
+                <!-- 3 KPIS COMPACTOS EN ESCRITORIO CON ENCABEZADOS PÁLIDOS -->
                 <section class="hidden sm:grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex items-center justify-between gap-3">
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">Pendientes Admin</p>
-                            <p class="mt-1 text-2xl sm:text-3xl font-bold tabular-nums" :class="totalOpenIssues > 0 ? 'text-[#D99A27]' : 'text-[#26845B]'">
+                    <div class="rounded-2xl border border-[#F5D9BA] bg-white overflow-hidden">
+                        <div class="bg-gradient-to-r from-[#FFF0DF] via-[#FFF6EB] to-[#FFFAF4] px-5 py-2.5 border-b border-[#F6DEC3] flex items-center justify-between">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#8A460D]">Pendientes Admin</p>
+                            <AlertTriangle v-if="totalOpenIssues > 0" class="w-4 h-4 text-[#C25E0A]" />
+                            <CheckCircle2 v-else class="w-4 h-4 text-[#26845B]" />
+                        </div>
+                        <div class="p-5 flex items-baseline justify-between gap-2">
+                            <p class="text-2xl sm:text-3xl font-bold tabular-nums" :class="totalOpenIssues > 0 ? 'text-[#C25E0A]' : 'text-[#26845B]'">
                                 {{ totalOpenIssues }}
                             </p>
-                        </div>
-                        <div class="h-10 w-10 rounded-xl flex items-center justify-center" :class="totalOpenIssues > 0 ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#E6F7EE] text-[#26845B]'">
-                            <AlertTriangle v-if="totalOpenIssues > 0" class="w-5 h-5" />
-                            <CheckCircle2 v-else class="w-5 h-5" />
+                            <span class="text-xs text-[#747181]">Por autorizar</span>
                         </div>
                     </div>
 
-                    <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex items-center justify-between gap-3">
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">Sin localizar</p>
-                            <p class="mt-1 text-2xl sm:text-3xl font-bold text-[#1E1545] tabular-nums">{{ totalUnlocated }}</p>
+                    <div class="rounded-2xl border border-[#F5CEDD] bg-white overflow-hidden">
+                        <div class="bg-gradient-to-r from-[#FDE9F1] via-[#FEF1F6] to-[#FFF8FB] px-5 py-2.5 border-b border-[#F6D3E1] flex items-center justify-between">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#8F1D47]">Sin localizar</p>
+                            <span class="px-2 py-0.5 rounded-md bg-white/85 border border-[#F3C5D7] text-[10px] font-bold text-[#C8235D]">En revisión</span>
                         </div>
-                        <span class="px-2.5 py-1 rounded-lg bg-[#F4F3F8] text-xs font-bold text-[#747181]">En revisión</span>
+                        <div class="p-5 flex items-baseline justify-between gap-2">
+                            <p class="text-2xl sm:text-3xl font-bold text-[#1E1545] tabular-nums">{{ totalUnlocated }}</p>
+                            <span class="text-xs text-[#747181]">Unidades</span>
+                        </div>
                     </div>
 
-                    <div class="rounded-2xl border border-[#E9E7F0] bg-white p-5 flex items-center justify-between gap-3">
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#747181]">Resueltas</p>
-                            <p class="mt-1 text-2xl sm:text-3xl font-bold text-[#26845B] tabular-nums">{{ resolvedIncidents.length }}</p>
+                    <div class="rounded-2xl border border-[#C3E5D3] bg-white overflow-hidden">
+                        <div class="bg-gradient-to-r from-[#E6F5ED] via-[#EFF9F4] to-[#F7FCFA] px-5 py-2.5 border-b border-[#CBE8D9] flex items-center justify-between">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#1B5E42]">Resueltas</p>
+                            <CheckCircle2 class="w-4 h-4 text-[#26845B]" />
                         </div>
-                        <div class="h-10 w-10 rounded-xl bg-[#E6F7EE] text-[#26845B] flex items-center justify-center">
-                            <CheckCircle2 class="w-5 h-5" />
+                        <div class="p-5 flex items-baseline justify-between gap-2">
+                            <p class="text-2xl sm:text-3xl font-bold text-[#26845B] tabular-nums">{{ resolvedIncidents.length }}</p>
+                            <span class="text-xs text-[#747181]">Cerradas</span>
                         </div>
                     </div>
                 </section>
 
                 <!-- LISTA DE INCIDENCIAS -->
-                <section class="rounded-2xl border border-[#E9E7F0] bg-white p-5 sm:p-6 space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#F4F3F8]">
-                        <h2 class="text-base font-bold text-[#1E1545]">Bitácora de incidencias</h2>
+                <section class="rounded-2xl border border-[#E9E7F0] bg-white overflow-hidden">
+                    <div class="bg-[#F8F7FC] px-5 sm:px-6 py-3.5 border-b border-[#ECEAF3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h2 class="text-sm font-bold text-[#1E1545]">Bitácora de incidencias</h2>
 
-                        <div class="flex items-center gap-1.5 bg-[#F4F3F8] p-1 rounded-xl self-start sm:self-auto">
+                        <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#E7E4ED] self-start sm:self-auto">
                             <button
                                 type="button"
                                 @click="incidentFilter = 'pendientes'"
-                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'pendientes' ? 'bg-white text-[#1E1545] shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
+                                class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                                :class="incidentFilter === 'pendientes' ? 'bg-[#1E1545] text-white' : 'text-[#747181] hover:text-[#1E1545]'"
                             >
                                 Pendientes ({{ pendingIncidents.length }})
                             </button>
                             <button
                                 type="button"
                                 @click="incidentFilter = 'resueltas'"
-                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'resueltas' ? 'bg-white text-[#1E1545] shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
+                                class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                                :class="incidentFilter === 'resueltas' ? 'bg-[#1E1545] text-white' : 'text-[#747181] hover:text-[#1E1545]'"
                             >
                                 Resueltas ({{ resolvedIncidents.length }})
                             </button>
                             <button
                                 type="button"
                                 @click="incidentFilter = 'todas'"
-                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'todas' ? 'bg-white text-[#1E1545] shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
+                                class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                                :class="incidentFilter === 'todas' ? 'bg-[#1E1545] text-white' : 'text-[#747181] hover:text-[#1E1545]'"
                             >
                                 Todas
                             </button>
                         </div>
                     </div>
+
+                    <div class="p-5 sm:p-6 space-y-4">
 
                     <div
                         v-if="totalUnlocated > 0 && incidentFilter !== 'resueltas'"
@@ -387,6 +395,7 @@ const translateStage = (stage) => {
                                 </span>
                             </div>
                         </article>
+                    </div>
                     </div>
                 </section>
             </div>

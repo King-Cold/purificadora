@@ -246,5 +246,58 @@ class StaffAccountsAndUserManagementTest extends TestCase
         $this->assertEquals(0, $customer->exchange_bottles_count);
         $this->assertEquals(7, $customer->total_bottles);
     }
+
+    /**
+     * 9. El listado de Personal y Accesos (/admin/users) muestra solo cuentas internas y excluye clientes.
+     */
+    public function test_admin_users_index_excludes_client_role_accounts(): void
+    {
+        $response = $this->actingAs($this->adminUser)
+            ->get(route('admin.users.index'));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Admin/Users/Index')
+            ->where('totalUsersCount', 3)
+            ->has('users.data', 3)
+            ->where('availableRoles', fn ($roles) => !collect($roles)->contains('Cliente'))
+        );
+    }
+
+    /**
+     * 10. Desde Clientes -> Editar se puede actualizar correo y contraseña opcional del cliente con cuenta.
+     */
+    public function test_admin_can_update_client_password_and_email_from_customers_module(): void
+    {
+        $customer = Customer::create([
+            'user_id' => $this->clientUser->id,
+            'name' => $this->clientUser->name,
+            'phone' => '9991234567',
+            'email' => $this->clientUser->email,
+            'customer_type' => 'particular',
+            'price_tier' => 'general',
+            'fixed_bottles_count' => 2,
+            'exchange_bottles_count' => 0,
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($this->adminUser)
+            ->put(route('admin.customers.update', $customer->id), [
+                'name' => 'María Pech Editada',
+                'email' => 'maria.cliente@example.com',
+                'bottle_type' => 'fixed',
+                'bottles_count' => 2,
+                'password' => 'NuevaClave123!',
+                'password_confirmation' => 'NuevaClave123!',
+            ]);
+
+        $response->assertRedirect(route('admin.customers.show', $customer->id));
+        $this->clientUser->refresh();
+        $customer->refresh();
+        $this->assertEquals('María Pech Editada', $this->clientUser->name);
+        $this->assertEquals('maria.cliente@example.com', $this->clientUser->email);
+        $this->assertEquals('maria.cliente@example.com', $customer->email);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NuevaClave123!', $this->clientUser->password));
+    }
 }
 

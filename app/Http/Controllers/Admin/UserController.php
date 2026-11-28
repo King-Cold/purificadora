@@ -34,6 +34,7 @@ class UserController extends Controller
         $statusFilter = $validated['status'] ?? null;
 
         $query = User::query()
+            ->whereDoesntHave('roles', fn ($r) => $r->where('name', 'Cliente'))
             ->with(['roles:id,name', 'customer:id,user_id,code'])
             ->select(['id', 'name', 'email', 'status', 'email_verified_at', 'created_at']);
 
@@ -91,9 +92,10 @@ class UserController extends Controller
                 ];
             });
 
-        // 5. Catálogo de roles para el dropdown de filtrado
+        // 5. Catálogo de roles internos para el dropdown de filtrado
         $availableRoles = Role::query()
             ->where('guard_name', 'web')
+            ->where('name', '!=', 'Cliente')
             ->orderBy('name')
             ->pluck('name');
 
@@ -105,7 +107,7 @@ class UserController extends Controller
                 'status' => $statusFilter ?? 'all',
             ],
             'availableRoles' => $availableRoles,
-            'totalUsersCount' => User::count(),
+            'totalUsersCount' => User::whereDoesntHave('roles', fn ($r) => $r->where('name', 'Cliente'))->count(),
         ]);
     }
 
@@ -134,6 +136,12 @@ class UserController extends Controller
 
         $customerData = null;
         if ($user->customer) {
+            $address = $user->customer->address;
+            $addressSummary = null;
+            if ($address) {
+                $addressSummary = trim($address->street . ($address->city ? " · {$address->city}" : ''));
+            }
+
             $customerData = [
                 'id' => $user->customer->id,
                 'code' => $user->customer->code,
@@ -142,7 +150,9 @@ class UserController extends Controller
                 'fixed_bottles_count' => (int) ($user->customer->fixed_bottles_count ?? 0),
                 'exchange_bottles_count' => (int) ($user->customer->exchange_bottles_count ?? 0),
                 'total_bottles' => (int) $user->customer->total_bottles,
-                'has_address' => $user->customer->address()->exists(),
+                'has_address' => !is_null($address),
+                'address_summary' => $addressSummary,
+                'orders_count' => $user->customer->orders()->count(),
             ];
         }
 
