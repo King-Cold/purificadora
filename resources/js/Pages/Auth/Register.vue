@@ -3,7 +3,7 @@ import InputError from '@/Components/InputError.vue';
 import LegalPolicyModal from '@/Components/LegalPolicyModal.vue';
 import Modal from '@/Components/Modal.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Home, Lock, Mail, User } from 'lucide-vue-next';
+import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Home, Lock, Mail, Phone, User } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const selectedBottleType = ref('exchange'); // 'exchange' | 'fixed'
@@ -11,6 +11,7 @@ const bottlesCount = ref(0);
 
 const form = useForm({
     name: '',
+    phone: '',
     email: '',
     password: '',
     password_confirmation: '',
@@ -148,26 +149,51 @@ const submit = () => {
                                 <InputError :message="form.errors.name" />
                             </div>
 
-                            <!-- Correo Electrónico -->
-                            <div class="space-y-1.5">
-                                <label for="email" class="block text-xs font-medium text-[#211B35]">
-                                    Correo electrónico
-                                </label>
-                                <div class="relative">
-                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#777386]">
-                                        <Mail class="w-4 h-4" />
+                            <!-- Celular y Correo Electrónico -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="space-y-1.5">
+                                    <label for="phone" class="block text-xs font-medium text-[#211B35]">
+                                        Celular
+                                    </label>
+                                    <div class="relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#777386]">
+                                            <Phone class="w-4 h-4" />
+                                        </div>
+                                        <input
+                                            id="phone"
+                                            type="tel"
+                                            inputmode="tel"
+                                            v-model="form.phone"
+                                            required
+                                            maxlength="25"
+                                            autocomplete="tel"
+                                            placeholder="Ej. 999 123 4567"
+                                            class="w-full pl-10 pr-4 min-h-[42px] rounded-xl border border-[#E7E4ED] bg-white focus:border-[#1E1545] focus:ring-2 focus:ring-[#1E1545]/10 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none"
+                                        />
                                     </div>
-                                    <input
-                                        id="email"
-                                        type="email"
-                                        v-model="form.email"
-                                        required
-                                        autocomplete="username"
-                                        placeholder="ejemplo@correo.com"
-                                        class="w-full pl-10 pr-4 min-h-[42px] rounded-xl border border-[#E7E4ED] bg-white focus:border-[#1E1545] focus:ring-2 focus:ring-[#1E1545]/10 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none"
-                                    />
+                                    <InputError :message="form.errors.phone" />
                                 </div>
-                                <InputError :message="form.errors.email" />
+
+                                <div class="space-y-1.5">
+                                    <label for="email" class="block text-xs font-medium text-[#211B35]">
+                                        Correo electrónico
+                                    </label>
+                                    <div class="relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#777386]">
+                                            <Mail class="w-4 h-4" />
+                                        </div>
+                                        <input
+                                            id="email"
+                                            type="email"
+                                            v-model="form.email"
+                                            required
+                                            autocomplete="username"
+                                            placeholder="ejemplo@correo.com"
+                                            class="w-full pl-10 pr-4 min-h-[42px] rounded-xl border border-[#E7E4ED] bg-white focus:border-[#1E1545] focus:ring-2 focus:ring-[#1E1545]/10 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none"
+                                        />
+                                    </div>
+                                    <InputError :message="form.errors.email" />
+                                </div>
                             </div>
 
                             <!-- Contraseña y Confirmación en 2 columnas en tablet/desktop -->

@@ -309,6 +309,31 @@ const activeErrorList = computed(() => {
                     </div>
 
                     <div
+                        v-if="blocks.no_nickname"
+                        class="rounded-2xl bg-white border border-amber-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm"
+                    >
+                        <div class="flex items-start gap-3">
+                            <div class="h-10 w-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                                <UserCog class="w-5 h-5" aria-hidden="true" />
+                            </div>
+                            <div>
+                                <h2 class="text-sm font-extrabold text-[#1E1545]">Agrega tu apodo</h2>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                                    Necesitamos un apodo o referencia para identificarte al entregar tus botellones.
+                                </p>
+                            </div>
+                        </div>
+
+                        <Link
+                            :href="`${route('profile.edit')}#nickname`"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold text-white bg-[#1E1545] hover:bg-[#2E2363] transition shrink-0"
+                        >
+                            <UserCog class="w-4 h-4" aria-hidden="true" />
+                            <span>Agregar apodo</span>
+                        </Link>
+                    </div>
+
+                    <div
                         v-if="blocks.no_bottles"
                         class="rounded-2xl bg-white border border-indigo-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm"
                     >

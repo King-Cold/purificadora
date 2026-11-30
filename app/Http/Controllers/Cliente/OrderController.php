@@ -176,6 +176,7 @@ class OrderController extends Controller
 
         $blocks = [
             'no_customer' => is_null($customerData),
+            'no_nickname' => !is_null($customerData) && trim((string) ($customerData['nickname'] ?? '')) === '',
             'no_bottles' => !is_null($customerData) && ($customerData['total_bottles'] <= 0),
             'no_address' => is_null($addressData),
             'has_active_order' => !is_null($activeOrderData),

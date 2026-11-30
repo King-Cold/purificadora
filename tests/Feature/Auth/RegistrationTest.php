@@ -24,6 +24,7 @@ class RegistrationTest extends TestCase
 
         $response = $this->post('/register', [
             'name' => 'Test User',
+            'phone' => '9991234567',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -35,13 +36,30 @@ class RegistrationTest extends TestCase
 
         $user = \App\Models\User::where('email', 'test@example.com')->firstOrFail();
         $this->assertNull($user->email_verified_at);
+        $this->assertEquals('9991234567', $user->customer?->phone);
+        $this->assertNull($user->customer?->nickname);
         Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_registration_requires_phone_number(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Sin Celular',
+            'email' => 'sincelular@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms' => true,
+        ]);
+
+        $response->assertSessionHasErrors('phone');
+        $this->assertGuest();
     }
 
     public function test_registration_requires_accepting_terms_and_privacy(): void
     {
         $response = $this->post('/register', [
             'name' => 'Sin Términos',
+            'phone' => '9991234567',
             'email' => 'sinterminos@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
@@ -57,6 +75,7 @@ class RegistrationTest extends TestCase
     {
         $response = $this->post('/register', [
             'name' => 'Cliente Con Garrafones',
+            'phone' => '9991234567',
             'email' => 'garrafones@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',

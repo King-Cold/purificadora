@@ -259,10 +259,10 @@ const isPlantaOnly = computed(() => {
                         <i class="fa-solid fa-bars text-sm"></i>
                     </button>
 
-                    <!-- Cabecera PWA limpia en móvil para Cliente con logo oficial -->
+                    <!-- Cabecera PWA limpia en móvil para Cliente y Repartidor con logo oficial -->
                     <Link
-                        v-if="isClientOnly"
-                        :href="route('cliente.dashboard')"
+                        v-if="isClientOnly || isRepartidorOnly"
+                        :href="isRepartidorOnly ? route('repartidor.dashboard') : route('cliente.dashboard')"
                         class="lg:hidden inline-flex items-center min-w-0 focus:outline-none"
                         aria-label="Puritronic - Ir al inicio"
                     >
@@ -276,7 +276,7 @@ const isPlantaOnly = computed(() => {
                     <nav
                         aria-label="Ubicación actual"
                         class="items-center gap-2 min-w-0"
-                        :class="isClientOnly ? 'hidden lg:flex' : 'flex'"
+                        :class="(isClientOnly || isRepartidorOnly) ? 'hidden lg:flex' : 'flex'"
                     >
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-[#E9F3F8] text-[#0071BA] shrink-0">
                             {{ currentModuleSubtitle }}

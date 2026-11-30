@@ -97,6 +97,11 @@ class StoreClientOrderRequest extends FormRequest
                 $validator->errors()->add('address', 'Debes registrar tu domicilio de entrega para poder realizar pedidos.');
             }
 
+            // 3b. Apodo obligatorio para entregas
+            if (trim((string) ($customer->nickname ?? '')) === '') {
+                $validator->errors()->add('nickname', 'Debes agregar tu apodo para entregas en Mi cuenta para poder realizar pedidos.');
+            }
+
             // 4. Ausencia de otro pedido activo
             $orderService = app(OrderService::class);
             $activeOrder = $orderService->getActiveOrderForCustomer($customer);

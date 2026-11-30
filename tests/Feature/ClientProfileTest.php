@@ -114,9 +114,9 @@ class ClientProfileTest extends TestCase
     }
 
     /**
-     * 4. El cliente puede eliminar su apodo dejándolo vacío (se guarda como null).
+     * 4. El cliente no puede dejar su apodo vacío (es obligatorio para entregas).
      */
-    public function test_client_can_remove_nickname_leaving_it_null(): void
+    public function test_client_cannot_remove_nickname_leaving_it_empty(): void
     {
         $this->customer->update(['nickname' => 'Don Pepe']);
 
@@ -128,8 +128,8 @@ class ClientProfileTest extends TestCase
                 'nickname' => '', // vacío
             ]);
 
-        $response->assertRedirect(route('profile.edit'));
-        $this->assertNull($this->customer->fresh()->nickname);
+        $response->assertSessionHasErrors('nickname');
+        $this->assertEquals('Don Pepe', $this->customer->fresh()->nickname);
     }
 
     /**
@@ -204,6 +204,7 @@ class ClientProfileTest extends TestCase
                 'name' => 'José Actualizado',
                 'email' => 'jose.perez@example.com',
                 'phone' => '9991112233',
+                'nickname' => 'Don Pepe',
             ]);
 
         $this->assertEquals($initialCount, Customer::count());
@@ -222,6 +223,7 @@ class ClientProfileTest extends TestCase
                 'name' => 'José Pérez',
                 'email' => 'jose.perez@example.com',
                 'phone' => '9991234567',
+                'nickname' => 'Don Pepe',
                 'code' => 'CLI-HACK',
                 'customer_code' => 'CLI-HACK',
                 'fixed_bottles_count' => 999,
@@ -269,6 +271,7 @@ class ClientProfileTest extends TestCase
                 'name' => 'Nombre Hackeado',
                 'email' => $this->clientUser->email,
                 'phone' => '9990000000',
+                'nickname' => 'Don Pepe',
             ]);
 
         // La víctima no fue alterada
@@ -333,6 +336,7 @@ class ClientProfileTest extends TestCase
                 'name' => 'José Pérez',
                 'email' => 'nuevo.correo@example.com',
                 'phone' => '9991234567',
+                'nickname' => 'Don Pepe',
             ]);
 
         $response->assertRedirect(route('profile.edit'));

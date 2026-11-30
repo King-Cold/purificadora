@@ -30,7 +30,7 @@ class ProfileUpdateRequest extends FormRequest
                 Rule::unique(User::class)->ignore($user?->id),
             ],
             'phone' => $isClient ? ['required', 'string', 'max:25'] : ['nullable', 'string', 'max:25'],
-            'nickname' => ['nullable', 'string', 'max:100'],
+            'nickname' => $isClient ? ['required', 'string', 'max:100'] : ['nullable', 'string', 'max:100'],
         ];
     }
 
@@ -47,6 +47,7 @@ class ProfileUpdateRequest extends FormRequest
             'email.unique' => 'Este correo electrónico ya se encuentra registrado por otro usuario.',
             'phone.required' => 'El número de teléfono es obligatorio para contactarte ante entregas.',
             'phone.max' => 'El teléfono no debe superar los 25 caracteres.',
+            'nickname.required' => 'El apodo para entregas es obligatorio.',
             'nickname.max' => 'El apodo no debe superar los 100 caracteres.',
         ];
     }

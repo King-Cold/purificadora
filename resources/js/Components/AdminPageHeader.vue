@@ -60,6 +60,17 @@ const homeUrl = computed(() => {
     }
 });
 
+const shouldShowBreadcrumbs = computed(() => {
+    try {
+        if (route().current('admin.*') || route().current('admin.dashboard')) {
+            return false;
+        }
+    } catch {
+        // fallback
+    }
+    return props.showHome || props.breadcrumbs.length > 0;
+});
+
 const accentStyles = computed(() => {
     const map = {
         blue: {
@@ -89,9 +100,9 @@ const accentStyles = computed(() => {
 
 <template>
     <div class="font-sans antialiased" :class="compactMobile ? 'space-y-2 sm:space-y-3' : 'space-y-3'">
-        <!-- Breadcrumbs minimalistas -->
+        <!-- Breadcrumbs minimalistas (ocultos en Administración) -->
         <nav
-            v-if="showHome || breadcrumbs.length > 0"
+            v-if="shouldShowBreadcrumbs"
             aria-label="Migas de pan"
             class="items-center flex-wrap gap-1.5 text-xs select-none"
             :class="compactMobile ? 'hidden sm:flex' : 'flex'"

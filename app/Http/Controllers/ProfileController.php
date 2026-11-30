@@ -130,9 +130,9 @@ class ProfileController extends Controller
                     $customer->phone = trim($validated['phone']);
                 }
 
-                // Apodo opcional: agregar, modificar o eliminar (guardar null si viene vacío)
-                $nickname = isset($validated['nickname']) ? trim((string) $validated['nickname']) : null;
-                $customer->nickname = ($nickname !== '') ? $nickname : null;
+                // Apodo obligatorio para entregas de cliente
+                $nickname = isset($validated['nickname']) ? trim((string) $validated['nickname']) : '';
+                $customer->nickname = $nickname !== '' ? $nickname : null;
 
                 $customer->save();
             }

@@ -105,8 +105,9 @@ const formatCurrency = (val) => {
 
 const hasDebt = computed(() => (props.debt?.pending_bottles ?? 0) > 0);
 const missingAddress = computed(() => !props.customer?.has_address);
+const missingNickname = computed(() => !props.customer?.nickname || !String(props.customer.nickname).trim());
 const missingBottles = computed(() => (props.customer?.total_bottles ?? 0) <= 0);
-const needsSetup = computed(() => !props.customer || missingAddress.value || missingBottles.value);
+const needsSetup = computed(() => !props.customer || missingAddress.value || missingNickname.value || missingBottles.value);
 
 const greetingName = computed(() => {
     return (
@@ -259,6 +260,14 @@ const activeOrderBadge = computed(() => {
                         >
                             <MapPin class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                             <span>Registrar domicilio</span>
+                        </Link>
+                        <Link
+                            v-if="missingNickname"
+                            :href="`${route('profile.edit')}#nickname`"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold text-white bg-[#1E1545] hover:bg-[#2E2363] transition"
+                        >
+                            <UserCog class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>Agregar apodo</span>
                         </Link>
                         <Link
                             v-if="missingBottles"

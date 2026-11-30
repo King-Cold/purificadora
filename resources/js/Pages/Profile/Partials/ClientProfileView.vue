@@ -419,18 +419,26 @@ const formatCurrency = (val) => {
                             <InputError class="mt-1" :message="form.errors.name" />
                         </div>
 
+                        <div
+                            v-if="!clientData.customer.nickname || !String(clientData.customer.nickname).trim()"
+                            class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-semibold"
+                        >
+                            Agrega tu apodo para entregas para poder realizar pedidos.
+                        </div>
+
                         <div>
-                            <InputLabel for="nickname" value="Apodo para entregas (opcional)" />
+                            <InputLabel for="nickname" value="Apodo para entregas *" />
                             <TextInput
                                 id="nickname"
                                 type="text"
                                 class="mt-1 block w-full min-h-[44px] border-[#E9E7F0]"
                                 v-model="form.nickname"
+                                required
                                 placeholder="Ej. Don Pepe"
                                 maxlength="100"
                             />
                             <span class="text-xs text-slate-500 mt-1 block">
-                                Así podemos identificarte fácilmente al entregar.
+                                Obligatorio para identificarte fácilmente al entregar tus botellones.
                             </span>
                             <InputError class="mt-1" :message="form.errors.nickname" />
                         </div>
