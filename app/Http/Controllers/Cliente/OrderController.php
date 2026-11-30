@@ -36,23 +36,33 @@ class OrderController extends Controller
             abort(403, 'No tienes un perfil de cliente asociado.');
         }
 
-        $status = $request->query('status', 'all');
+        $status = (string) $request->query('status', 'all');
 
         $query = Order::where('customer_id', $customer->id)
             ->with(['items', 'review'])
             ->latest('id');
 
-        $allowedStatuses = [
+        $activeStatuses = [
             Order::STATUS_PENDING,
             Order::STATUS_CONFIRMED,
-            Order::STATUS_IN_ROUTE,
             Order::STATUS_IN_PROCESS,
-            Order::STATUS_DELIVERED,
+            Order::STATUS_IN_ROUTE,
             Order::STATUS_INCIDENT,
+        ];
+        $finishedStatuses = [
+            Order::STATUS_DELIVERED,
             Order::STATUS_CANCELLED,
         ];
-        if (in_array($status, $allowedStatuses, true)) {
+        $allowedStatuses = [...$activeStatuses, ...$finishedStatuses];
+
+        if ($status === 'active') {
+            $query->whereIn('status', $activeStatuses);
+        } elseif ($status === 'finished') {
+            $query->whereIn('status', $finishedStatuses);
+        } elseif (in_array($status, $allowedStatuses, true)) {
             $query->where('status', $status);
+        } else {
+            $status = 'all';
         }
 
         $activeOrder = $this->orderService->getActiveOrderForCustomer($customer);

@@ -38,18 +38,25 @@ const props = defineProps({
     },
 });
 
-const selectedStatus = ref(props.filters.status || 'all');
+const normalizeFilterStatus = (status) => {
+    if (['active', 'pending', 'confirmed', 'in_process', 'in_route', 'incident'].includes(status)) {
+        return 'active';
+    }
+    if (['finished', 'delivered', 'cancelled'].includes(status)) {
+        return 'finished';
+    }
+    return 'all';
+};
+
+const selectedStatus = ref(normalizeFilterStatus(props.filters.status || 'all'));
 const isRefreshing = ref(false);
 
 useAutoRefreshOnFocus(['orders', 'activeOrder', 'last_updated_at']);
 
 const filterTabs = [
     { key: 'all', label: 'Todos', activeClass: 'bg-[#1E1545] text-white shadow-sm' },
-    { key: 'confirmed', label: 'Confirmados', activeClass: 'bg-[#0071BA] text-white shadow-sm' },
-    { key: 'in_process', label: 'En proceso', activeClass: 'bg-amber-600 text-white shadow-sm' },
-    { key: 'in_route', label: 'En ruta', activeClass: 'bg-sky-600 text-white shadow-sm' },
-    { key: 'delivered', label: 'Entregados', activeClass: 'bg-emerald-600 text-white shadow-sm' },
-    { key: 'cancelled', label: 'Cancelados', activeClass: 'bg-rose-600 text-white shadow-sm' },
+    { key: 'active', label: 'En curso', activeClass: 'bg-[#0071BA] text-white shadow-sm' },
+    { key: 'finished', label: 'Finalizados', activeClass: 'bg-emerald-600 text-white shadow-sm' },
 ];
 
 const applyStatusFilter = (status) => {
@@ -194,7 +201,7 @@ const totalOrdersCount = computed(() => props.orders?.total ?? ordersList.value.
                 <!-- 2. FILTROS SEGMENTADOS LIMPIOS             -->
                 <!-- ========================================== -->
                 <div
-                    class="rounded-2xl bg-white border border-[#E9E7F0] p-1 shadow-sm grid grid-cols-4 gap-1 sm:inline-grid sm:w-auto"
+                    class="rounded-2xl bg-white border border-[#E9E7F0] p-1 shadow-sm grid grid-cols-3 gap-1 w-full sm:w-auto sm:inline-grid"
                     role="group"
                     aria-label="Filtrar pedidos por estado"
                 >
@@ -204,7 +211,7 @@ const totalOrdersCount = computed(() => props.orders?.total ?? ordersList.value.
                         type="button"
                         @click="applyStatusFilter(tab.key)"
                         :aria-pressed="selectedStatus === tab.key"
-                        class="min-w-0 px-1.5 sm:px-4 py-2.5 min-h-[40px] rounded-xl text-[11px] sm:text-xs font-extrabold text-center truncate transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
+                        class="min-w-0 px-3 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-extrabold text-center truncate transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
                         :class="selectedStatus === tab.key
                             ? tab.activeClass
                             : 'text-slate-600 hover:bg-[#F5F4F8] hover:text-[#1E1545]'"

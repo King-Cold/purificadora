@@ -14,6 +14,7 @@ import {
     Plus,
     Truck,
     UserCog,
+    MessageSquareQuote,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -202,32 +203,35 @@ const activeErrorList = computed(() => {
     <Head title="Pedir botellones" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F5F4F8] py-4 sm:py-7 pb-6 lg:pb-8">
-            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+        <div class="bg-[#ECEFF5] min-h-screen py-4 sm:py-7" :class="canOrder ? 'pb-24 lg:pb-8' : 'pb-6 lg:pb-8'">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
                 <!-- ========================================== -->
-                <!-- 1. HERO MORADO LIMPIO (SIN FLECHA)         -->
+                <!-- 1. HERO MORADO (GOTA GRANDE LATERAL)       -->
                 <!-- ========================================== -->
-                <header class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E1545] via-[#2A1E5E] to-[#3B297D] text-white shadow-md p-5 sm:p-7 border border-[#34266E]">
+                <header class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E1545] via-[#2A1E5E] to-[#3B297D] text-white shadow-md px-5 py-5 sm:px-7 sm:py-6 border border-[#34266E]">
                     <div
                         aria-hidden="true"
                         class="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-violet-400/15 blur-2xl"
                     ></div>
 
-                    <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5">
-                        <div class="space-y-1">
-                            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                                Pedir botellones
-                            </h1>
-                            <p class="text-xs sm:text-sm text-violet-200 leading-relaxed">
-                                Agua purificada de 20 L directo a tu domicilio
-                            </p>
-                        </div>
+                    <Droplets
+                        aria-hidden="true"
+                        class="pointer-events-none absolute -right-5 -bottom-6 sm:-right-4 sm:-bottom-7 w-32 h-32 sm:w-40 sm:h-40 text-sky-300/15 -rotate-12"
+                    />
+
+                    <div class="relative z-10 pr-16 sm:pr-24 space-y-1.5">
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                            Pedir botellones
+                        </h1>
 
                         <div
-                            class="inline-flex items-center gap-1.5 text-xs font-semibold self-start sm:self-auto shrink-0"
+                            class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold"
                             :class="scheduleStatus.can_receive ? 'text-emerald-300' : 'text-rose-300'"
                         >
-                            <Clock class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span
+                                class="h-2 w-2 rounded-full shrink-0"
+                                :class="scheduleStatus.can_receive ? 'bg-emerald-400' : 'bg-rose-400'"
+                            ></span>
                             <span>{{ scheduleStatus.can_receive ? 'Recepción abierta' : 'Fuera de horario' }}</span>
                         </div>
                     </div>
@@ -362,27 +366,35 @@ const activeErrorList = computed(() => {
                     <!-- Columna principal -->
                     <div class="lg:col-span-7 space-y-5">
                         <!-- Tarjeta única de cantidad -->
-                        <section class="rounded-2xl bg-white border border-[#E9E7F0] shadow-sm p-5 sm:p-6 space-y-5">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex items-center gap-2.5">
+                        <section class="rounded-2xl bg-white border border-[#DCE3EE] shadow-[0_2px_10px_rgba(30,21,69,0.05)] overflow-hidden">
+                            <!-- Cabecera con tinte suave -->
+                            <div
+                                class="px-5 py-4 border-b flex items-start justify-between gap-3"
+                                :class="activeModality === 'fixed'
+                                    ? 'bg-[#F5F7FF] border-[#E4E9FF]'
+                                    : activeModality === 'exchange'
+                                        ? 'bg-[#F0F9FF] border-[#DCEFFB]'
+                                        : 'bg-[#F8FAFC] border-[#E2E8F0]'"
+                            >
+                                <div class="flex items-start gap-3 min-w-0">
                                     <span
                                         v-if="activeModality === 'fixed'"
-                                        class="h-10 w-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"
+                                        class="h-11 w-11 rounded-2xl bg-white text-[#4338CA] border border-[#DCE4FE] shadow-xs flex items-center justify-center shrink-0"
                                     >
                                         <Package class="w-5 h-5" aria-hidden="true" />
                                     </span>
                                     <span
                                         v-else
-                                        class="h-10 w-10 rounded-xl bg-sky-100 text-[#0275B8] flex items-center justify-center shrink-0"
+                                        class="h-11 w-11 rounded-2xl bg-white text-[#0071BA] border border-[#BAE6FD] shadow-xs flex items-center justify-center shrink-0"
                                     >
                                         <Droplets class="w-5 h-5" aria-hidden="true" />
                                     </span>
 
-                                    <div>
-                                        <h2 class="text-base font-extrabold text-[#1E1545]">
+                                    <div class="min-w-0">
+                                        <h2 class="text-base sm:text-lg font-extrabold text-[#1E1545] leading-snug">
                                             {{ activeModality === 'fixed' ? 'Botellones Fijos' : activeModality === 'exchange' ? 'Botellones de Cambio' : 'Elige tu cantidad' }}
                                         </h2>
-                                        <p class="text-xs text-slate-500">
+                                        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
                                             {{ activeModality === 'fixed'
                                                 ? 'Se lavan, llenan y regresan tus propios envases'
                                                 : activeModality === 'exchange'
@@ -394,26 +406,36 @@ const activeErrorList = computed(() => {
 
                                 <span
                                     v-if="maxQuantity > 0"
-                                    class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F5F4F8] text-slate-600 tabular-nums"
+                                    class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border tabular-nums shrink-0"
+                                    :class="activeModality === 'fixed'
+                                        ? 'text-[#4338CA] border-[#DCE4FE]'
+                                        : 'text-[#0369A1] border-[#BAE6FD]'"
                                 >
                                     Máx. {{ maxQuantity }}
                                 </span>
                             </div>
 
+                            <div class="p-5 sm:p-6 space-y-5">
+
                             <!-- Selector protagonista -->
                             <div
                                 v-if="activeModality === 'fixed' || activeModality === 'exchange'"
-                                class="rounded-2xl p-5 border flex flex-col items-center gap-4"
+                                class="rounded-2xl p-4 sm:p-5 border flex flex-col items-center gap-4"
                                 :class="activeModality === 'fixed'
-                                    ? 'bg-indigo-50/50 border-indigo-200/80'
-                                    : 'bg-sky-50/60 border-sky-200/80'"
+                                    ? 'bg-[#F5F7FF] border-[#DCE4FE]'
+                                    : 'bg-[#F0F9FF] border-[#CFE8FA]'"
                             >
-                                <label
-                                    :for="activeModality === 'fixed' ? 'fixed-qty-input' : 'exchange-qty-input'"
-                                    class="text-xs font-bold uppercase tracking-wider text-slate-500 text-center"
-                                >
-                                    Cantidad a solicitar (20 L) • <span class="text-[#1E1545] tabular-nums">${{ formatCurrency(unitPrice) }} c/u</span>
-                                </label>
+                                <div class="flex items-center justify-center gap-2 flex-wrap text-center">
+                                    <label
+                                        :for="activeModality === 'fixed' ? 'fixed-qty-input' : 'exchange-qty-input'"
+                                        class="text-[11px] font-bold uppercase tracking-wider text-slate-600"
+                                    >
+                                        Cantidad a solicitar (20 L)
+                                    </label>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-white border border-slate-200 text-[#1E1545] tabular-nums">
+                                        ${{ formatCurrency(unitPrice) }} c/u
+                                    </span>
+                                </div>
 
                                 <div class="flex items-center justify-center gap-3">
                                     <button
@@ -421,7 +443,10 @@ const activeErrorList = computed(() => {
                                         @click="activeModality === 'fixed' ? decrementFixed() : decrementExchange()"
                                         :disabled="!canOrder || currentQuantity <= 1"
                                         :aria-label="activeModality === 'fixed' ? 'Disminuir botellones fijos' : 'Disminuir botellones de cambio'"
-                                        class="h-12 w-12 rounded-2xl bg-white border border-[#E9E7F0] text-[#1E1545] hover:bg-[#F5F4F8] shadow-sm disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
+                                        class="h-12 w-12 rounded-2xl bg-white border border-slate-200 text-[#1E1545] shadow-sm disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
+                                        :class="activeModality === 'fixed'
+                                            ? 'hover:bg-[#EEF2FF] hover:border-[#6366F1]/40 hover:text-[#4338CA]'
+                                            : 'hover:bg-[#E0F2FE] hover:border-[#0284C7]/40 hover:text-[#0071BA]'"
                                     >
                                         <Minus class="w-5 h-5" aria-hidden="true" />
                                     </button>
@@ -435,7 +460,7 @@ const activeErrorList = computed(() => {
                                         v-model.number="form.fixed_quantity"
                                         @blur="clampFixed"
                                         :disabled="!canOrder"
-                                        class="w-24 h-12 text-center font-mono font-black text-2xl rounded-2xl border border-indigo-200 bg-white text-[#1E1545] tabular-nums shadow-sm"
+                                        class="w-24 h-12 text-center font-mono font-black text-2xl rounded-2xl border-2 border-[#C7D2FE] focus:border-[#4338CA] focus:ring-2 focus:ring-[#4338CA]/15 bg-white text-[#1E1545] tabular-nums shadow-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                     />
                                     <input
                                         v-else
@@ -446,7 +471,7 @@ const activeErrorList = computed(() => {
                                         v-model.number="form.exchange_quantity"
                                         @blur="clampExchange"
                                         :disabled="!canOrder"
-                                        class="w-24 h-12 text-center font-mono font-black text-2xl rounded-2xl border border-sky-200 bg-white text-[#1E1545] tabular-nums shadow-sm"
+                                        class="w-24 h-12 text-center font-mono font-black text-2xl rounded-2xl border-2 border-[#BAE6FD] focus:border-[#0071BA] focus:ring-2 focus:ring-[#0071BA]/15 bg-white text-[#1E1545] tabular-nums shadow-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                     />
 
                                     <button
@@ -454,23 +479,28 @@ const activeErrorList = computed(() => {
                                         @click="activeModality === 'fixed' ? incrementFixed() : incrementExchange()"
                                         :disabled="!canOrder || currentQuantity >= maxQuantity"
                                         :aria-label="activeModality === 'fixed' ? 'Aumentar botellones fijos' : 'Aumentar botellones de cambio'"
-                                        class="h-12 w-12 rounded-2xl bg-white border border-[#E9E7F0] text-[#1E1545] hover:bg-[#F5F4F8] shadow-sm disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
+                                        class="h-12 w-12 rounded-2xl bg-white border border-slate-200 text-[#1E1545] shadow-sm disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
+                                        :class="activeModality === 'fixed'
+                                            ? 'hover:bg-[#EEF2FF] hover:border-[#6366F1]/40 hover:text-[#4338CA]'
+                                            : 'hover:bg-[#E0F2FE] hover:border-[#0284C7]/40 hover:text-[#0071BA]'"
                                     >
                                         <Plus class="w-5 h-5" aria-hidden="true" />
                                     </button>
                                 </div>
 
                                 <!-- Chips de selección rápida -->
-                                <div v-if="quickQuantities.length > 0 && canOrder" class="flex flex-wrap justify-center gap-2 pt-1" role="group" aria-label="Cantidades rápidas">
+                                <div v-if="quickQuantities.length > 0 && canOrder" class="flex flex-wrap justify-center gap-2" role="group" aria-label="Cantidades rápidas">
                                     <button
                                         v-for="qty in quickQuantities"
                                         :key="qty"
                                         type="button"
                                         @click="setQuantity(qty)"
-                                        class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-extrabold border transition cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
+                                        class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-extrabold border transition cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2"
                                         :class="currentQuantity === qty
-                                            ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-sm'
-                                            : 'bg-white text-[#1E1545] border-[#E9E7F0] hover:bg-[#ECE8F8]'"
+                                            ? (activeModality === 'fixed'
+                                                ? 'bg-[#4338CA] text-white border-[#4338CA] shadow-sm focus-visible:ring-[#4338CA]/40'
+                                                : 'bg-[#0071BA] text-white border-[#0071BA] shadow-sm focus-visible:ring-[#0071BA]/40')
+                                            : 'bg-white text-[#1E1545] border-slate-200 hover:bg-white/80 hover:border-slate-300'"
                                     >
                                         {{ qty === maxQuantity ? `Todos (${qty})` : `${qty}` }}
                                     </button>
@@ -481,11 +511,12 @@ const activeErrorList = computed(() => {
                                 No hay botellones configurados en tu cuenta todavía.
                             </div>
 
-                            <!-- Indicaciones dentro de la misma tarjeta para menos saltos visuales -->
+                            <!-- Indicaciones dentro de la misma tarjeta -->
                             <div class="pt-3 border-t border-[#E9E7F0] space-y-2">
-                                <div class="flex items-baseline justify-between gap-3">
-                                    <label for="order-notes" class="text-sm font-extrabold text-[#1E1545]">
-                                        Indicaciones (opcional)
+                                <div class="flex items-center justify-between gap-3">
+                                    <label for="order-notes" class="text-sm font-extrabold text-[#1E1545] inline-flex items-center gap-1.5">
+                                        <MessageSquareQuote class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                                        <span>Indicaciones (opcional)</span>
                                     </label>
                                     <span class="text-xs font-semibold text-slate-400 tabular-nums shrink-0">
                                         {{ form.notes.length }} / 500
@@ -499,35 +530,38 @@ const activeErrorList = computed(() => {
                                     maxlength="500"
                                     :disabled="!canOrder"
                                     placeholder="Ej. Tocar el portón azul o dejar junto a la puerta"
-                                    class="w-full rounded-xl border-[#E9E7F0] bg-[#F5F4F8]/60 text-base sm:text-sm text-[#1E1545] placeholder:text-slate-400 focus:border-[#6D28D9] focus:ring-[#6D28D9] disabled:opacity-60"
+                                    class="w-full rounded-xl border-slate-200 bg-[#F8FAFC] focus:bg-white text-base sm:text-sm text-[#1E1545] placeholder:text-slate-400 transition disabled:opacity-60"
+                                    :class="activeModality === 'fixed'
+                                        ? 'focus:border-[#4338CA] focus:ring-[#4338CA]/20'
+                                        : 'focus:border-[#0071BA] focus:ring-[#0071BA]/20'"
                                 ></textarea>
+                            </div>
                             </div>
                         </section>
                     </div>
 
-                    <!-- Columna derecha: Dirección + Horario legible + Confirmación escritorio -->
+                    <!-- Columna derecha: Dirección + Confirmación escritorio -->
                     <aside class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
-                        <div class="rounded-2xl bg-white border border-[#E9E7F0] shadow-sm overflow-hidden">
-                            <div class="bg-[#1E1545] text-white px-5 py-3.5 flex items-center justify-between">
-                                <h2 class="text-xs font-extrabold uppercase tracking-wider">
-                                    Resumen de entrega
-                                </h2>
-                                <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-white/15 text-violet-100 tabular-nums">
-                                    {{ totalSelectedBottles }} u.
+                        <div class="rounded-2xl bg-white border border-[#DCE3EE] shadow-[0_2px_10px_rgba(30,21,69,0.05)] overflow-hidden">
+                            <div class="px-5 py-3.5 bg-[#F0FDF4] border-b border-[#DCFCE7] flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="h-8 w-8 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0">
+                                        <MapPin class="w-4 h-4" aria-hidden="true" />
+                                    </span>
+                                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#14532D]">
+                                        Datos de entrega
+                                    </h2>
+                                </div>
+                                <span
+                                    v-if="address?.zone_label"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-[#15803D] border border-[#BBF7D0]"
+                                >
+                                    {{ address.zone_label }}
                                 </span>
                             </div>
 
                             <div class="p-5 space-y-4">
-                                <div v-if="address" class="space-y-1">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                                            <MapPin class="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                                            <span>Entregar en</span>
-                                        </span>
-                                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800">
-                                            {{ address.zone_label }}
-                                        </span>
-                                    </div>
+                                <div v-if="address" class="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 space-y-1">
                                     <p class="text-sm font-extrabold text-[#1E1545] break-words">
                                         {{ address.full_address }}
                                     </p>
@@ -539,54 +573,29 @@ const activeErrorList = computed(() => {
                                     </p>
                                 </div>
 
-                                <!-- Horario legible -->
-                                <div v-if="formattedSchedule" class="rounded-xl bg-[#F5F4F8] border border-[#E9E7F0] p-3.5 flex items-start gap-2.5">
-                                    <Clock class="w-4 h-4 text-[#6D28D9] shrink-0 mt-0.5" aria-hidden="true" />
-                                    <div class="min-w-0 text-xs space-y-0.5">
-                                        <p class="font-extrabold text-[#1E1545]">
-                                            {{ formattedSchedule.days }}
-                                        </p>
-                                        <p class="text-slate-600 font-medium">
-                                            Recepción de pedidos: {{ formattedSchedule.intervals }}
-                                        </p>
-                                        <p v-if="formattedSchedule.breakLabel" class="text-[11px] text-slate-500">
-                                            {{ formattedSchedule.breakLabel }}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div class="border-t border-[#E9E7F0] pt-3.5 space-y-2 text-sm">
-                                    <div class="flex items-center justify-between text-xs text-slate-600">
-                                        <span>
-                                            {{ totalSelectedBottles }} {{ totalSelectedBottles === 1 ? 'botellón' : 'botellones' }}
-                                            ({{ activeModality === 'fixed' ? 'Fijos' : 'De cambio' }}) × ${{ formatCurrency(unitPrice) }}
-                                        </span>
-                                        <span class="font-bold text-[#1E1545] tabular-nums">
-                                            ${{ formatCurrency(subtotalAmount) }}
-                                        </span>
-                                    </div>
-
+                                <!-- Total y botón solo visibles en escritorio (en móvil vive en la barra inferior) -->
+                                <div class="hidden lg:block border-t border-[#F1EFF6] pt-3.5 space-y-3.5 text-sm">
                                     <div v-if="freePromoBottles > 0" class="flex items-center justify-between text-xs text-emerald-700 font-semibold">
                                         <span>Promoción semanal 9+1 (1 gratis)</span>
                                         <span class="tabular-nums">-${{ formatCurrency(discountAmount) }}</span>
                                     </div>
 
-                                    <div class="flex items-baseline justify-between pt-2 border-t border-[#E9E7F0]">
+                                    <div class="flex items-baseline justify-between">
                                         <span class="font-extrabold text-[#1E1545]">Total a pagar</span>
                                         <span class="text-2xl font-black text-[#1E1545] tabular-nums">
                                             ${{ formatCurrency(totalAmountToPay) }}
                                         </span>
                                     </div>
-                                </div>
 
-                                <button
-                                    type="submit"
-                                    :disabled="isSubmitDisabled"
-                                    class="hidden lg:inline-flex w-full items-center justify-center gap-2 px-5 py-3.5 min-h-[48px] rounded-xl text-sm font-extrabold text-white bg-[#1E1545] hover:bg-[#2E2363] shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
-                                >
-                                    <CheckCircle2 class="w-5 h-5 text-emerald-400" aria-hidden="true" />
-                                    <span>{{ form.processing ? 'Registrando pedido...' : 'Confirmar pedido' }}</span>
-                                </button>
+                                    <button
+                                        type="submit"
+                                        :disabled="isSubmitDisabled"
+                                        class="inline-flex w-full items-center justify-center gap-2 px-5 py-3.5 min-h-[48px] rounded-xl text-sm font-extrabold text-white bg-[#1E1545] hover:bg-[#2E2363] shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
+                                    >
+                                        <CheckCircle2 class="w-5 h-5 text-emerald-400" aria-hidden="true" />
+                                        <span>{{ form.processing ? 'Registrando pedido...' : 'Confirmar pedido' }}</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </aside>
@@ -594,7 +603,7 @@ const activeErrorList = computed(() => {
                     <!-- Barra fija móvil de confirmación (encima del bottom nav) -->
                     <div
                         v-if="canOrder"
-                        class="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 lg:hidden bg-white/95 backdrop-blur-md border-t border-[#E9E7F0] px-4 py-3 shadow-[0_-6px_20px_rgba(30,21,69,0.10)]"
+                        class="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 lg:hidden bg-[#F8FAFC]/95 backdrop-blur-md border-t border-[#DCE3EE] px-4 py-3 shadow-[0_-6px_20px_rgba(30,21,69,0.08)]"
                     >
                         <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
                             <div class="min-w-0">
