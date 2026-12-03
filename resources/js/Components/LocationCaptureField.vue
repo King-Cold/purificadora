@@ -1,0 +1,267 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { CheckCircle2, ExternalLink, Link2, Loader2, LocateFixed, MapPin, Trash2 } from 'lucide-vue-next';
+import { buildGoogleMapsUrl, parseGoogleMapsLocation } from '@/Utils/formValidators';
+
+const props = defineProps({
+    latitude: {
+        type: [Number, String],
+        default: null,
+    },
+    longitude: {
+        type: [Number, String],
+        default: null,
+    },
+    googleMapsUrl: {
+        type: String,
+        default: '',
+    },
+    title: {
+        type: String,
+        default: 'Ubicación exacta en Google Maps',
+    },
+    subtitle: {
+        type: String,
+        default: 'Captura tu punto GPS actual para que el repartidor llegue directo. Aun así selecciona tu zona abajo.',
+    },
+    compact: {
+        type: Boolean,
+        default: false,
+    },
+    error: {
+        type: String,
+        default: '',
+    },
+});
+
+const emit = defineEmits(['update:latitude', 'update:longitude', 'update:googleMapsUrl']);
+
+const isLocating = ref(false);
+const localError = ref('');
+const showManualInput = ref(false);
+const manualLinkDraft = ref('');
+
+const resolvedMapsUrl = computed(() =>
+    buildGoogleMapsUrl(props.latitude, props.longitude, props.googleMapsUrl)
+);
+
+const hasCoordinates = computed(() => {
+    const lat = Number(props.latitude);
+    const lng = Number(props.longitude);
+    return (
+        props.latitude !== null &&
+        props.latitude !== '' &&
+        props.longitude !== null &&
+        props.longitude !== '' &&
+        Number.isFinite(lat) &&
+        Number.isFinite(lng)
+    );
+});
+
+const hasLocation = computed(() => Boolean(resolvedMapsUrl.value));
+
+const formattedCoords = computed(() => {
+    if (!hasCoordinates.value) return '';
+    return `${Number(props.latitude).toFixed(5)}, ${Number(props.longitude).toFixed(5)}`;
+});
+
+const captureCurrentLocation = () => {
+    localError.value = '';
+
+    if (typeof window === 'undefined' || !navigator?.geolocation) {
+        localError.value = 'Tu navegador no soporta GPS automático. Puedes pegar un enlace de Google Maps manualmente.';
+        showManualInput.value = true;
+        return;
+    }
+
+    if (!window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        localError.value = 'Para usar el GPS automático el navegador exige conexión segura (HTTPS). Mientras estés en IP local, abre Google Maps y pega tu enlace aquí.';
+        showManualInput.value = true;
+        return;
+    }
+
+    isLocating.value = true;
+
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            const lat = Number(position.coords.latitude.toFixed(7));
+            const lng = Number(position.coords.longitude.toFixed(7));
+            const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+            emit('update:latitude', lat);
+            emit('update:longitude', lng);
+            emit('update:googleMapsUrl', mapsUrl);
+            manualLinkDraft.value = '';
+            showManualInput.value = false;
+            isLocating.value = false;
+        },
+        (geoErr) => {
+            isLocating.value = false;
+            showManualInput.value = true;
+
+            if (geoErr?.code === 1) {
+                localError.value = 'Permiso de ubicación denegado. Activa el permiso en tu navegador o pega tu enlace de Google Maps.';
+            } else if (geoErr?.code === 2) {
+                localError.value = 'No se pudo detectar la señal GPS en este momento. Intenta al aire libre o pega un enlace de Google Maps.';
+            } else {
+                localError.value = 'Se agotó el tiempo buscando tu ubicación. Vuelve a intentar o pega un enlace de Google Maps.';
+            }
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0,
+        }
+    );
+};
+
+const applyManualLink = () => {
+    localError.value = '';
+    const parsed = parseGoogleMapsLocation(manualLinkDraft.value);
+    if (parsed.error) {
+        localError.value = parsed.error;
+        return;
+    }
+
+    emit('update:latitude', parsed.latitude);
+    emit('update:longitude', parsed.longitude);
+    emit('update:googleMapsUrl', parsed.google_maps_url || '');
+    manualLinkDraft.value = '';
+    showManualInput.value = false;
+};
+
+const clearLocation = () => {
+    localError.value = '';
+    manualLinkDraft.value = '';
+    emit('update:latitude', null);
+    emit('update:longitude', null);
+    emit('update:googleMapsUrl', '');
+};
+</script>
+
+<template>
+    <div
+        class="rounded-2xl border transition"
+        :class="[
+            compact ? 'p-3.5 space-y-2.5' : 'p-4 space-y-3',
+            hasLocation
+                ? 'bg-emerald-50/70 border-emerald-200'
+                : 'bg-[#F8F7FC] border-[#E9E7F0]',
+        ]"
+    >
+        <div class="flex items-start justify-between gap-2.5">
+            <div class="min-w-0 space-y-0.5">
+                <span class="text-xs font-extrabold text-[#1E1545] flex items-center gap-1.5">
+                    <MapPin class="w-3.5 h-3.5 text-[#0071BA] shrink-0" aria-hidden="true" />
+                    <span>{{ title }}</span>
+                </span>
+                <p v-if="!compact || !hasLocation" class="text-[11px] text-[#747181] leading-relaxed">
+                    {{ subtitle }}
+                </p>
+            </div>
+
+            <span
+                v-if="hasLocation"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 shrink-0"
+            >
+                <CheckCircle2 class="w-3 h-3" aria-hidden="true" />
+                <span>Lista</span>
+            </span>
+        </div>
+
+        <!-- Botón principal 1-tap + vista previa si ya hay ubicación -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button
+                type="button"
+                @click="captureCurrentLocation"
+                :disabled="isLocating"
+                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-xl text-xs font-extrabold transition cursor-pointer disabled:opacity-60"
+                :class="hasLocation
+                    ? 'bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-50'
+                    : 'bg-[#0071BA] hover:bg-[#005B96] text-white shadow-sm'"
+            >
+                <Loader2 v-if="isLocating" class="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                <LocateFixed v-else class="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                    {{ isLocating ? 'Obteniendo ubicación...' : (hasLocation ? 'Actualizar ubicación' : 'Tomar ubicación actual (Google Maps)') }}
+                </span>
+            </button>
+
+            <a
+                v-if="resolvedMapsUrl"
+                :href="resolvedMapsUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[42px] rounded-xl text-xs font-bold bg-white border border-[#E9E7F0] text-[#0071BA] hover:bg-[#E9F3F8] transition"
+            >
+                <ExternalLink class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Ver mapa</span>
+            </a>
+
+            <button
+                v-if="hasLocation"
+                type="button"
+                @click="clearLocation"
+                title="Quitar ubicación"
+                aria-label="Quitar ubicación"
+                class="h-[42px] w-[42px] rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center transition cursor-pointer"
+            >
+                <Trash2 class="w-4 h-4" aria-hidden="true" />
+            </button>
+        </div>
+
+        <p v-if="hasCoordinates" class="text-[11px] font-mono font-semibold text-emerald-800 tabular-nums">
+            Pin GPS: {{ formattedCoords }}
+        </p>
+        <p v-else-if="hasLocation && resolvedMapsUrl" class="text-[11px] font-medium text-emerald-800 truncate">
+            Enlace guardado: {{ resolvedMapsUrl }}
+        </p>
+
+        <!-- Toggle fallback para pegar link de Google Maps -->
+        <div>
+            <button
+                type="button"
+                @click="showManualInput = !showManualInput"
+                class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0071BA] hover:text-[#1E1545] cursor-pointer"
+            >
+                <Link2 class="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{{ showManualInput ? 'Ocultar enlace manual' : 'O pegar enlace / coordenadas de Google Maps' }}</span>
+            </button>
+
+            <div v-if="showManualInput" class="mt-2 p-3 rounded-xl bg-white border border-[#E9E7F0] space-y-2">
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="text-[#747181]">Pega el enlace compartido desde Google Maps o lat, lng:</span>
+                    <a
+                        href="https://www.google.com/maps"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="font-bold text-[#0071BA] hover:underline inline-flex items-center gap-1 shrink-0"
+                    >
+                        <span>Abrir Maps</span>
+                        <ExternalLink class="w-3 h-3" aria-hidden="true" />
+                    </a>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input
+                        v-model="manualLinkDraft"
+                        type="text"
+                        placeholder="Ej. https://maps.app.goo.gl/... o 20.8143, -89.2499"
+                        class="flex-1 min-h-[40px] px-3 text-xs rounded-xl border border-[#E9E7F0] bg-[#F8F7FC] text-[#1E1545] focus:bg-white focus:border-[#0071BA] focus:ring-1 focus:ring-[#0071BA]"
+                    />
+                    <button
+                        type="button"
+                        @click="applyManualLink"
+                        class="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-bold transition cursor-pointer shrink-0"
+                    >
+                        Usar enlace
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <p v-if="localError || error" role="alert" class="text-xs font-semibold text-[#B91C3C]">
+            {{ localError || error }}
+        </p>
+    </div>
+</template>

@@ -395,4 +395,75 @@ class RepartidorRepartoRedesignTest extends TestCase
         $this->assertNull($orderNorth->fresh()->delivery_route_id);
         $this->assertNull($orderSouth->fresh()->delivery_route_id);
     }
+
+    /**
+     * 7. Entrega de botellones de cambio desde Reparto (deliver-exchange) funciona con política 1:1 y cobro parcial + fiado.
+     */
+    public function test_deliver_exchange_endpoint_completes_delivery_and_partial_payment_with_1_to_1_custody(): void
+    {
+        TruckInventory::updateOrCreate(
+            ['driver_user_id' => $this->repartidorUser->id],
+            [
+                'exchange_full_available' => 10,
+                'exchange_empty_collected' => 0,
+                'exchange_full_initial' => 10,
+                'exchange_full_delivered' => 0,
+            ]
+        );
+
+        $order = $this->orderService->createOrder($this->adminUser, [
+            'customer_id' => $this->customer1->id,
+            'exchange_quantity' => 5,
+        ]);
+
+        $response = $this->actingAs($this->repartidorUser)
+            ->post(route('repartidor.orders.deliver-exchange', $order->id), [
+                'quantity_delivered' => 5,
+                'payment_action' => 'partial_cash',
+                'units_paid_cash' => 3,
+                'cash_tendered' => 45.00,
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+
+        $freshOrder = $order->fresh('items');
+        $this->assertEquals(Order::STATUS_DELIVERED, $freshOrder->status);
+
+        $item = $freshOrder->items->firstWhere('type', OrderItem::TYPE_EXCHANGE);
+        $this->assertEquals(5, (int) $item->delivered_quantity);
+        $this->assertEquals(5, (int) $item->collected_quantity);
+
+        $truck = TruckInventory::where('driver_user_id', $this->repartidorUser->id)->firstOrFail();
+        $this->assertEquals(5, (int) $truck->exchange_full_available);
+        $this->assertEquals(5, (int) $truck->exchange_empty_collected);
+    }
+
+    /**
+     * 8. Pedidos al paso con dirección placeholder ("Domicilio conocido #S/N") omiten el texto relleno y exponen enlace a Google Maps.
+     */
+    public function test_reparto_omits_domicilio_conocido_placeholder_and_exposes_google_maps_url(): void
+    {
+        $quickCust = $this->routeService->registerDirectRouteCustomer($this->repartidorUser, [
+            'nickname' => 'Don Placeholder',
+            'delivery_zone' => 'east',
+        ]);
+
+        $order = $this->orderService->createOrder($this->adminUser, [
+            'customer_id' => $quickCust->id,
+            'exchange_quantity' => 2,
+        ]);
+
+        $res = $this->actingAs($this->repartidorUser)->get(route('repartidor.reparto', [
+            'tab' => 'por_entregar',
+        ]));
+        $res->assertOk();
+        $res->assertInertia(fn (Assert $page) => $page
+            ->where('items.0.id', $order->id)
+            ->where('items.0.address_summary', 'Sin ubicación registrada')
+            ->where('items.0.maps_is_exact', false)
+            ->where('items.0.has_real_street', false)
+            ->where('items.0.maps_url', fn ($url) => is_string($url) && str_contains($url, 'google.com/maps'))
+        );
+    }
 }

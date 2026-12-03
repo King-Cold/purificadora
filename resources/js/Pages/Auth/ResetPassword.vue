@@ -2,8 +2,10 @@
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
+import PasswordStrengthMeter from '@/Components/PasswordStrengthMeter.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import { evaluatePassword } from '@/Utils/formValidators';
 import { Head, useForm } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -25,6 +27,17 @@ const form = useForm({
 });
 
 const submit = () => {
+    form.clearErrors();
+    const pwdEval = evaluatePassword(form.password, { email: form.email });
+    if (!pwdEval.valid) {
+        form.setError('password', pwdEval.error);
+        return;
+    }
+    if (form.password !== form.password_confirmation) {
+        form.setError('password_confirmation', 'Las contraseñas no coinciden.');
+        return;
+    }
+
     form.post(route('password.store'), {
         onFinish: () => form.reset('password', 'password_confirmation'),
     });
@@ -73,12 +86,19 @@ const submit = () => {
                     class="mt-1.5 block w-full"
                     v-model="form.password"
                     placeholder="Mínimo 8 caracteres"
+                    maxlength="64"
                     required
                     autocomplete="new-password"
                     autofocus
                 />
 
                 <InputError class="mt-1.5" :message="form.errors.password" />
+                <div class="mt-2.5">
+                    <PasswordStrengthMeter
+                        :password="form.password"
+                        :personal-context="{ email: form.email }"
+                    />
+                </div>
             </div>
 
             <div>

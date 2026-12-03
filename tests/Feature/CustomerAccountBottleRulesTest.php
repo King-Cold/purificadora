@@ -63,9 +63,10 @@ class CustomerAccountBottleRulesTest extends TestCase
     {
         $response = $this->post('/register', [
             'name' => 'Cliente Cuenta Fijos',
+            'phone' => '9991234567',
             'email' => 'fijos@rules.test',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'AguaSegura26!',
+            'password_confirmation' => 'AguaSegura26!',
             'terms' => true,
             'bottle_type' => 'fixed',
             'bottles_count' => 2,
@@ -113,10 +114,11 @@ class CustomerAccountBottleRulesTest extends TestCase
     public function test_account_user_cannot_register_both_modalities_simultaneously(): void
     {
         $response = $this->post('/register', [
-            'name' => 'Mixto',
+            'name' => 'Cliente Mixto',
+            'phone' => '9991234568',
             'email' => 'mixto@rules.test',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'AguaSegura26!',
+            'password_confirmation' => 'AguaSegura26!',
             'terms' => true,
             'fixed_bottles_count' => 2,
             'exchange_bottles_count' => 3,

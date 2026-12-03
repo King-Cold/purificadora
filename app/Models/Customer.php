@@ -19,6 +19,7 @@ class Customer extends Model
     public const BOTTLE_TYPE_FIXED = 'fixed';
     public const BOTTLE_TYPE_EXCHANGE = 'exchange';
     public const BOTTLE_TYPE_UNASSIGNED = 'unassigned';
+    public const MAX_SELF_SERVICE_BOTTLES = 10;
 
     /**
      * Bandera para habilitar o suspender la validación estricta de exclusividad (por defecto activada).

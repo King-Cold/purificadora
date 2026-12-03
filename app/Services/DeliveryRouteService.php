@@ -791,9 +791,17 @@ class DeliveryRouteService
                 $opLabel = 'Intercambio de botellones de cambio';
             }
 
-            $address = $order->delivery_street 
-                ? ($order->delivery_street . ($order->delivery_exterior_number ? ' #' . $order->delivery_exterior_number : '') . ($order->delivery_neighborhood ? ', ' . $order->delivery_neighborhood : ''))
-                : 'Sin ubicación registrada';
+            $mapsData = CustomerAddress::resolveOrderMapsData($order);
+            $address = CustomerAddress::formatDisplayAddress(
+                $order->delivery_street,
+                $order->delivery_exterior_number,
+                $order->delivery_neighborhood,
+                $order->delivery_city,
+                $order->delivery_postal_code,
+                false,
+                $mapsData['maps_is_exact'],
+                'Sin ubicación registrada'
+            );
 
             $eligible[] = [
                 'id' => $order->id,
@@ -937,11 +945,13 @@ class DeliveryRouteService
                 'notes' => !empty($data['notes']) ? trim((string)$data['notes']) : null,
             ]);
 
-            // Domicilio es estrictamente opcional. Solo se registra si el cliente proporciona calle real o zona de reparto.
+            // Domicilio es estrictamente opcional. Solo se registra si el cliente proporciona calle real, zona o ubicación GPS.
+            $geo = CustomerAddress::normalizeGeoInput($data);
             $hasStreet = !empty($data['street']) && trim((string)$data['street']) !== '';
             $hasZone = !empty($data['delivery_zone']) && trim((string)$data['delivery_zone']) !== '';
+            $hasGeo = ($geo['latitude'] !== null && $geo['longitude'] !== null) || !empty($geo['google_maps_url']);
 
-            if ($hasStreet || $hasZone) {
+            if ($hasStreet || $hasZone || $hasGeo) {
                 CustomerAddress::create([
                     'customer_id' => $customer->id,
                     'street' => $hasStreet ? trim((string)$data['street']) : 'Domicilio conocido',
@@ -952,6 +962,9 @@ class DeliveryRouteService
                     'delivery_zone' => $hasZone ? trim((string)$data['delivery_zone']) : null,
                     'between_streets' => !empty($data['between_streets']) ? trim((string)$data['between_streets']) : null,
                     'reference' => !empty($data['reference']) ? trim((string)$data['reference']) : null,
+                    'latitude' => $geo['latitude'],
+                    'longitude' => $geo['longitude'],
+                    'google_maps_url' => $geo['google_maps_url'],
                     'is_default' => true,
                 ]);
             }
@@ -1036,6 +1049,9 @@ class DeliveryRouteService
                     'delivery_state' => 'Yucatán',
                     'delivery_zone' => $deliveryZone,
                     'delivery_zone_label' => $zoneLabel,
+                    'delivery_latitude' => $address->latitude !== null ? (float) $address->latitude : null,
+                    'delivery_longitude' => $address->longitude !== null ? (float) $address->longitude : null,
+                    'google_maps_url' => $address->maps_url,
                 ];
                 $addressId = $address->id;
                 $deliveryStreet = $address->street;

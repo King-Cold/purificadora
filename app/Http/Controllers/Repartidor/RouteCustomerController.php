@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Repartidor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\CustomerAddress;
 use App\Models\DeliveryRoute;
 use App\Models\OrderCharge;
+use App\Rules\ValidGoogleMapsUrl;
 use App\Services\DebtAndCreditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,6 +66,8 @@ class RouteCustomerController extends Controller
         $formattedCustomers = $customers->through(function ($cust) {
             $debtSummary = $this->debtService->summarizeCustomerDebt($cust);
 
+            $mapsData = $cust->address ? $cust->address->resolveMapsData() : ['maps_url' => null, 'maps_is_exact' => false, 'has_real_street' => false];
+
             return [
                 'id' => $cust->id,
                 'code' => $cust->code,
@@ -71,7 +75,20 @@ class RouteCustomerController extends Controller
                 'name' => $cust->name,
                 'phone' => $cust->phone,
                 'zone' => $cust->address?->zone_label ?? 'Sin zona',
-                'address_summary' => $cust->address ? ($cust->address->street . ($cust->address->exterior_number ? ' #' . $cust->address->exterior_number : '') . ($cust->address->neighborhood ? ', ' . $cust->address->neighborhood : '')) : 'Sin dirección registrada',
+                'address_summary' => $cust->address
+                    ? CustomerAddress::formatDisplayAddress(
+                        $cust->address->street,
+                        $cust->address->exterior_number,
+                        $cust->address->neighborhood,
+                        $cust->address->city,
+                        $cust->address->postal_code,
+                        false,
+                        $mapsData['maps_is_exact'],
+                        'Sin dirección registrada'
+                    )
+                    : 'Sin dirección registrada',
+                'maps_url' => $mapsData['maps_url'],
+                'maps_is_exact' => $mapsData['maps_is_exact'],
                 'traffic_light' => $debtSummary['traffic_light'],
                 'pending_debt_amount' => $debtSummary['pending_amount'],
                 'pending_debt_bottles' => $debtSummary['pending_bottles'],
@@ -117,22 +134,30 @@ class RouteCustomerController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(CustomerAddress::normalizeGeoInput($request->only(['latitude', 'longitude', 'google_maps_url'])));
+
         $validated = $request->validate([
             'nickname' => ['required', 'string', 'max:100'],
             'name' => ['nullable', 'string', 'max:150'],
             'delivery_zone' => ['nullable', 'string', \Illuminate\Validation\Rule::in(app(\App\Services\SettingService::class)->getDeliveryZoneKeys(true))],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'google_maps_url' => ['nullable', 'string', 'max:500', 'url', new ValidGoogleMapsUrl()],
         ], [
             'nickname.required' => 'El apodo del cliente es obligatorio.',
             'nickname.max' => 'El apodo no debe superar los 100 caracteres.',
             'name.max' => 'El nombre no debe superar los 150 caracteres.',
             'delivery_zone.in' => 'La zona de reparto seleccionada no es válida o está pausada.',
+            'google_maps_url.url' => 'Ingresa un enlace válido de Google Maps.',
         ]);
 
         $nickname = trim($validated['nickname']);
         $name = !empty($validated['name']) ? trim($validated['name']) : null;
         $deliveryZone = !empty($validated['delivery_zone']) ? $validated['delivery_zone'] : null;
+        $geo = CustomerAddress::normalizeGeoInput($validated);
+        $hasGeo = ($geo['latitude'] !== null && $geo['longitude'] !== null) || !empty($geo['google_maps_url']);
 
-        [$customer, $zoneLabel] = \Illuminate\Support\Facades\DB::transaction(function () use ($nickname, $name, $deliveryZone) {
+        [$customer, $zoneLabel] = \Illuminate\Support\Facades\DB::transaction(function () use ($nickname, $name, $deliveryZone, $geo, $hasGeo) {
             // Clientes sin cuenta: no registran inventario fijo ni de cambio en su ficha
             $created = Customer::create([
                 'user_id' => null,
@@ -143,8 +168,8 @@ class RouteCustomerController extends Controller
             ]);
 
             $resolvedZoneLabel = null;
-            if ($deliveryZone) {
-                $addr = \App\Models\CustomerAddress::create([
+            if ($deliveryZone || $hasGeo) {
+                $addr = CustomerAddress::create([
                     'customer_id' => $created->id,
                     'street' => 'Sin calle registrada',
                     'exterior_number' => 'S/N',
@@ -152,6 +177,9 @@ class RouteCustomerController extends Controller
                     'city' => 'Hocabá',
                     'state' => 'Yucatán',
                     'delivery_zone' => $deliveryZone,
+                    'latitude' => $geo['latitude'],
+                    'longitude' => $geo['longitude'],
+                    'google_maps_url' => $geo['google_maps_url'],
                     'is_default' => true,
                 ]);
                 $resolvedZoneLabel = $addr->zone_label;

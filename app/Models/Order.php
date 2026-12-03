@@ -339,7 +339,7 @@ class Order extends Model
             get: function (): string {
                 $parts = [];
 
-                if (!empty($this->delivery_street)) {
+                if (!empty($this->delivery_street) && !CustomerAddress::isPlaceholderStreet($this->delivery_street)) {
                     $streetPart = $this->delivery_street;
                     if (!empty($this->delivery_exterior_number) && $this->delivery_exterior_number !== 'S/N' && !str_contains($this->delivery_street, (string) $this->delivery_exterior_number)) {
                         $streetPart .= ' #' . $this->delivery_exterior_number;

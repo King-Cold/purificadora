@@ -5,6 +5,7 @@ import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import InputError from '@/Components/InputError.vue';
+import LocationCaptureField from '@/Components/LocationCaptureField.vue';
 import { alertWarning } from '@/utils/swal';
 import {
     Check,
@@ -46,6 +47,9 @@ const form = useForm({
     nickname: '',
     name: '',
     delivery_zone: '',
+    latitude: null,
+    longitude: null,
+    google_maps_url: '',
 });
 
 const submitCustomer = () => {
@@ -221,6 +225,16 @@ const registerAnother = () => {
                         </div>
                         <InputError :message="form.errors.delivery_zone" />
                     </div>
+
+                    <LocationCaptureField
+                        v-model:latitude="form.latitude"
+                        v-model:longitude="form.longitude"
+                        v-model:google-maps-url="form.google_maps_url"
+                        compact
+                        title="Ubicación del cliente (Google Maps)"
+                        subtitle="Opcional: toma la ubicación actual para futuras entregas en Google Maps. La zona sigue siendo obligatoria."
+                        :error="form.errors.latitude || form.errors.longitude || form.errors.google_maps_url"
+                    />
 
                     <div class="pt-2 flex items-center gap-2.5 border-t border-[#F4F3F8]">
                         <Link

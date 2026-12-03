@@ -9,6 +9,7 @@ import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { buildWhatsappUrl } from '@/utils/whatsapp';
 import {
     ArrowLeft,
+    ExternalLink,
     MapPin,
     MessageCircle,
     Phone,
@@ -146,27 +147,18 @@ const exchangeEmptyReceived = ref(initialExchange);
 const cancellationReason = ref('Falta de envase vacío');
 const showAdvancedOptions = ref(false);
 const showCashCalculator = ref(false);
-const emptiesCustomized = ref(false);
 
 const decrementExchange = () => {
     if (exchangeDelivered.value > 0) {
         exchangeDelivered.value--;
-        if (!emptiesCustomized.value) {
-            exchangeEmptyReceived.value = exchangeDelivered.value;
-        }
+        exchangeEmptyReceived.value = exchangeDelivered.value;
     }
 };
 
 const incrementExchange = () => {
-    const cap = emptiesCustomized.value
-        ? Math.min(exchangeEmptyReceived.value, maxExchangeAvailable.value)
-        : maxExchangeAvailable.value;
-
-    if (exchangeDelivered.value < cap) {
+    if (exchangeDelivered.value < maxExchangeAvailable.value) {
         exchangeDelivered.value++;
-        if (!emptiesCustomized.value) {
-            exchangeEmptyReceived.value = exchangeDelivered.value;
-        }
+        exchangeEmptyReceived.value = exchangeDelivered.value;
     }
 };
 
@@ -174,25 +166,9 @@ const setExchangeValue = (rawVal) => {
     let num = parseInt(rawVal, 10);
     if (isNaN(num) || num < 0) num = 0;
 
-    const cap = emptiesCustomized.value
-        ? Math.min(exchangeEmptyReceived.value, maxExchangeAvailable.value)
-        : maxExchangeAvailable.value;
-
-    exchangeDelivered.value = Math.min(num, cap);
-    if (!emptiesCustomized.value) {
-        exchangeEmptyReceived.value = exchangeDelivered.value;
-    }
+    exchangeDelivered.value = Math.min(num, maxExchangeAvailable.value);
+    exchangeEmptyReceived.value = exchangeDelivered.value;
 };
-
-watch(exchangeEmptyReceived, (newVal) => {
-    const validVal = Math.max(0, parseInt(newVal, 10) || 0);
-    if (validVal !== exchangeDelivered.value) {
-        emptiesCustomized.value = true;
-    }
-    if (exchangeDelivered.value > validVal) {
-        exchangeDelivered.value = Math.min(validVal, maxExchangeAvailable.value);
-    }
-});
 
 const exchangeCancelled = computed(() => {
     if (props.order.exchange_requested <= 0) return 0;
@@ -222,12 +198,8 @@ watch(
         const maxEx = props.order.exchange_requested > 0
             ? Math.min(props.order.exchange_requested, props.truck.exchange_full_available)
             : 0;
-        if (!emptiesCustomized.value) {
-            exchangeDelivered.value = Math.min(exchangeDelivered.value, maxEx);
-            exchangeEmptyReceived.value = exchangeDelivered.value;
-        } else {
-            exchangeDelivered.value = Math.min(exchangeDelivered.value, exchangeEmptyReceived.value, maxEx);
-        }
+        exchangeDelivered.value = Math.min(exchangeDelivered.value, maxEx);
+        exchangeEmptyReceived.value = exchangeDelivered.value;
         const maxFixedReq = props.order.fixed_requested > 0 ? props.order.fixed_requested : 0;
         fixedCollected.value = Math.min(fixedCollected.value, maxFixedReq);
         const maxFixedTruck = props.truck.fixed_available_for_customer > 0 ? props.truck.fixed_available_for_customer : 0;
@@ -440,6 +412,25 @@ useAutoRefreshOnFocus(['order', 'truck', 'pending_debt'], {
                         <span v-if="order.reference" class="text-[#292638] font-medium"> · Ref: {{ order.reference }}</span>
                     </p>
 
+                    <div v-if="order.maps_url" class="pt-0.5">
+                        <a
+                            :href="order.maps_url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition"
+                            :class="order.maps_is_exact
+                                ? 'bg-[#0071BA] hover:bg-[#005B96] text-white shadow-sm'
+                                : 'bg-[#E9F3F8] text-[#0071BA] hover:bg-[#D8EBF6] border border-[#C8E3F6]'"
+                        >
+                            <ExternalLink class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>
+                                {{ order.maps_is_exact
+                                    ? 'Abrir ubicación en Google Maps (Pin GPS)'
+                                    : (order.has_real_street ? 'Buscar dirección en Google Maps' : 'Abrir Google Maps') }}
+                            </span>
+                        </a>
+                    </div>
+
                     <div v-if="promoApplied" class="pt-0.5">
                         <span class="inline-flex items-center gap-1 text-xs font-bold text-[#26845B] bg-[#E8F2EC] px-2.5 py-0.5 rounded-full">
                             <Gift class="w-3.5 h-3.5" aria-hidden="true" />
@@ -608,7 +599,7 @@ useAutoRefreshOnFocus(['order', 'truck', 'pending_debt'], {
                                         @input="setExchangeValue($event.target.value)"
                                         type="number"
                                         min="0"
-                                        :max="emptiesCustomized ? Math.min(exchangeEmptyReceived, maxExchangeAvailable) : maxExchangeAvailable"
+                                        :max="maxExchangeAvailable"
                                         class="w-24 text-center text-2xl font-black text-[#1E1545] bg-white border border-[#E9E7F0] rounded-xl py-2 tabular-nums focus:border-[#1E1545]"
                                     />
                                     <span class="block text-[11px] font-bold text-[#747181] mt-1">
@@ -619,7 +610,7 @@ useAutoRefreshOnFocus(['order', 'truck', 'pending_debt'], {
                                 <button
                                     type="button"
                                     @click="incrementExchange"
-                                    :disabled="exchangeDelivered >= (emptiesCustomized ? Math.min(exchangeEmptyReceived, maxExchangeAvailable) : maxExchangeAvailable)"
+                                    :disabled="exchangeDelivered >= maxExchangeAvailable"
                                     class="w-12 h-12 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-black disabled:opacity-35 transition flex items-center justify-center cursor-pointer"
                                     aria-label="Sumar cambio"
                                 >
@@ -672,7 +663,7 @@ useAutoRefreshOnFocus(['order', 'truck', 'pending_debt'], {
                             </select>
                         </div>
 
-                        <!-- Acordeón discreto para casos especiales (vacíos distintos, fiado o cálculo de cambio) -->
+                        <!-- Acordeón discreto para fiado o cálculo de cambio -->
                         <div>
                             <button
                                 type="button"
@@ -680,43 +671,13 @@ useAutoRefreshOnFocus(['order', 'truck', 'pending_debt'], {
                                 class="w-full py-2 px-3 rounded-xl text-xs font-bold text-[#747181] hover:text-[#1E1545] hover:bg-[#F4F3F8] transition flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                                 <SlidersHorizontal class="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>{{ showAdvancedOptions ? 'Ocultar ajustes de envases y pago' : 'Ajustar vacíos recibidos, fiado o cambio' }}</span>
+                                <span>{{ showAdvancedOptions ? 'Ocultar opciones de cobro' : 'Pago parcial, fiado o cambio' }}</span>
                                 <ChevronDown class="w-3.5 h-3.5 transition-transform" :class="{ 'rotate-180': showAdvancedOptions }" />
                             </button>
 
                             <div v-if="showAdvancedOptions" class="mt-3 p-4 rounded-xl bg-[#F4F3F8]/70 border border-[#E9E7F0] space-y-4 text-xs">
-                                <!-- Vacíos recibidos por separado -->
-                                <div class="space-y-1.5">
-                                    <div class="flex items-center justify-between">
-                                        <label class="font-bold text-[#292638]">Vacíos recibidos del cliente:</label>
-                                        <span class="font-bold text-[#747181] tabular-nums">{{ exchangeEmptyReceived }} u.</span>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <button
-                                            @click="exchangeEmptyReceived = Math.max(0, exchangeEmptyReceived - 1)"
-                                            type="button"
-                                            class="w-10 h-10 rounded-xl bg-white border border-[#E9E7F0] text-[#1E1545] font-bold flex items-center justify-center cursor-pointer"
-                                        >
-                                            <Minus class="w-4 h-4" />
-                                        </button>
-                                        <input
-                                            v-model.number="exchangeEmptyReceived"
-                                            type="number"
-                                            min="0"
-                                            class="w-full text-center text-lg font-black py-1.5 rounded-xl border border-[#E9E7F0] bg-white text-[#1E1545] tabular-nums"
-                                        />
-                                        <button
-                                            @click="exchangeEmptyReceived = exchangeEmptyReceived + 1"
-                                            type="button"
-                                            class="w-10 h-10 rounded-xl bg-[#1E1545] text-white font-bold flex items-center justify-center cursor-pointer"
-                                        >
-                                            <Plus class="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                </div>
-
                                 <!-- Contado vs Fiado (solo si entrega algo) -->
-                                <div v-if="totalDeliveredBottles > 0 && !hasFixedSection" class="space-y-3 pt-3 border-t border-[#E9E7F0]">
+                                <div v-if="totalDeliveredBottles > 0 && !hasFixedSection" class="space-y-3">
                                     <div class="flex items-center justify-between">
                                         <label class="font-bold text-[#292638]">Unidades pagadas de contado:</label>
                                         <span class="font-extrabold text-[#1E1545] tabular-nums">{{ unitsPaidCash }} de {{ unitsToCharge }}</span>

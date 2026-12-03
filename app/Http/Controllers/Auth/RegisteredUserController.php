@@ -3,15 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,31 +30,9 @@ class RegisteredUserController extends Controller
      *
      * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(RegisterRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'phone' => 'required|string|min:7|max:25',
-            'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'terms' => ['required', 'accepted'],
-            'bottle_type' => 'nullable|string|in:fixed,exchange,none',
-            'bottles_count' => 'nullable|integer|min:0|max:500',
-            'fixed_bottles_count' => 'nullable|integer|min:0|max:500',
-            'exchange_bottles_count' => 'nullable|integer|min:0|max:500',
-        ], [
-            'name.required' => 'Ingresa tu nombre completo.',
-            'phone.required' => 'Ingresa tu número de celular.',
-            'phone.min' => 'Ingresa un número de celular válido (mínimo 7 dígitos).',
-            'phone.max' => 'El número de celular no debe superar los 25 caracteres.',
-            'email.required' => 'Ingresa tu correo electrónico.',
-            'email.email' => 'Ingresa un correo electrónico válido.',
-            'email.unique' => 'Este correo electrónico ya está registrado.',
-            'password.required' => 'Ingresa una contraseña.',
-            'password.confirmed' => 'Las contraseñas no coinciden.',
-            'terms.required' => 'Debes aceptar los Términos y Condiciones y la Política de Privacidad.',
-            'terms.accepted' => 'Debes aceptar los Términos y Condiciones y la Política de Privacidad.',
-        ]);
+        $validated = $request->validated();
 
         if (isset($validated['bottle_type'])) {
             if ($validated['bottle_type'] === Customer::BOTTLE_TYPE_FIXED) {
@@ -80,11 +57,11 @@ class RegisteredUserController extends Controller
         }
 
         // Transacción atómica: Creación de usuario, asignación de rol Cliente y creación de Customer
-        $user = DB::transaction(function () use ($request, $validated, $fixedCount, $exchangeCount) {
+        $user = DB::transaction(function () use ($validated, $fixedCount, $exchangeCount) {
             $createdUser = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
             ]);
 
             // Asignación exclusiva del rol 'Cliente'
@@ -94,7 +71,7 @@ class RegisteredUserController extends Controller
             Customer::create([
                 'user_id' => $createdUser->id,
                 'name' => $createdUser->name,
-                'phone' => trim($validated['phone']),
+                'phone' => trim((string) $validated['phone']),
                 'email' => $createdUser->email,
                 'customer_type' => 'particular',
                 'price_tier' => 'general',

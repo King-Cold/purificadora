@@ -38,8 +38,9 @@ export default defineConfig({
     server: {
         host: '0.0.0.0',
         port: 5173,
+        cors: true,
         hmr: {
-            host: '10.64.132.154',
+            host: '10.64.130.30',
         },
     },
     plugins: [

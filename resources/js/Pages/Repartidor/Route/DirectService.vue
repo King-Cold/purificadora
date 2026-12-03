@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import CashTenderControl from '@/Components/CashTenderControl.vue';
+import LocationCaptureField from '@/Components/LocationCaptureField.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { alertWarning } from '@/utils/swal';
@@ -53,6 +54,9 @@ const form = useForm({
     name: '',
     phone: '',
     delivery_zone: '',
+    latitude: null,
+    longitude: null,
+    google_maps_url: '',
     service_type: '',
     exchange_quantity: 0,
     exchange_empty_received: 0,
@@ -235,6 +239,9 @@ const newCustomer = ref({
     name: '',
     phone: '',
     delivery_zone: '',
+    latitude: null,
+    longitude: null,
+    google_maps_url: '',
 });
 
 const hasActiveOrder = computed(() => {
@@ -313,12 +320,18 @@ const submitDirectOrder = () => {
         form.name = null;
         form.phone = null;
         form.delivery_zone = null;
+        form.latitude = null;
+        form.longitude = null;
+        form.google_maps_url = '';
     } else {
         form.customer_id = null;
         form.nickname = newCustomer.value.nickname.trim();
         form.name = newCustomer.value.name ? newCustomer.value.name.trim() : null;
         form.phone = newCustomer.value.phone ? newCustomer.value.phone.trim() : null;
         form.delivery_zone = newCustomer.value.delivery_zone || null;
+        form.latitude = newCustomer.value.latitude ?? null;
+        form.longitude = newCustomer.value.longitude ?? null;
+        form.google_maps_url = newCustomer.value.google_maps_url || '';
     }
 
     if (selectedService.value === 'fijos') {
@@ -605,6 +618,16 @@ const submitDirectOrder = () => {
                                 </button>
                             </div>
                         </div>
+
+                        <LocationCaptureField
+                            v-model:latitude="newCustomer.latitude"
+                            v-model:longitude="newCustomer.longitude"
+                            v-model:google-maps-url="newCustomer.google_maps_url"
+                            compact
+                            title="Ubicación del cliente (Google Maps)"
+                            subtitle="Opcional: captura el punto GPS actual donde estás atendiendo. La zona de reparto sigue siendo obligatoria."
+                            :error="form.errors.latitude || form.errors.longitude || form.errors.google_maps_url"
+                        />
 
                         <p class="text-[11px] text-[#747181]">
                             No se exige correo, contraseña ni domicilio detallado para registrarlo en el momento.

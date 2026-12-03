@@ -270,6 +270,7 @@ Route::middleware(['auth', 'role:Repartidor|Administrador|Super Admin'])
 
             Route::get('/por-entregar', 'porEntregar')->name('deliveries.index');
             Route::post('/orders/{order}/deliver-fixed', 'deliverFixed')->name('orders.deliver-fixed');
+            Route::post('/orders/{order}/deliver-exchange', 'deliverExchange')->name('orders.deliver-exchange');
 
             // Cobranza y liquidación de adeudos
             Route::get('/cobrar-pendientes', 'cobrarPendientes')->name('debt.index');

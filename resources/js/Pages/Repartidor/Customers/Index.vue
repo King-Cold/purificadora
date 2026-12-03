@@ -9,6 +9,7 @@ import { buildWhatsappUrl } from '@/utils/whatsapp';
 import {
     ChevronDown,
     ChevronRight,
+    ExternalLink,
     HandCoins,
     MapPin,
     MessageCircle,
@@ -361,14 +362,29 @@ const trafficShortLabel = (customer) => {
                     </button>
                 </div>
 
-                <div class="p-3.5 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] text-xs space-y-1">
-                    <div class="flex items-center gap-1.5 font-bold text-[#1E1545]">
-                        <MapPin class="w-3.5 h-3.5 text-[#0071BA] shrink-0" />
-                        <span>{{ activeCustomerSheet.zone }}</span>
+                <div class="p-3.5 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] text-xs space-y-2">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-1.5 font-bold text-[#1E1545]">
+                            <MapPin class="w-3.5 h-3.5 text-[#0071BA] shrink-0" />
+                            <span>{{ activeCustomerSheet.zone }}</span>
+                        </div>
+                        <p class="text-[#4B475C] leading-relaxed">
+                            {{ activeCustomerSheet.address_summary }}
+                        </p>
                     </div>
-                    <p class="text-[#4B475C] leading-relaxed">
-                        {{ activeCustomerSheet.address_summary }}
-                    </p>
+                    <a
+                        v-if="activeCustomerSheet.maps_url"
+                        :href="activeCustomerSheet.maps_url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="w-full py-2 px-3 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 text-xs transition"
+                        :class="activeCustomerSheet.maps_is_exact
+                            ? 'bg-[#0071BA] hover:bg-[#005B96] text-white shadow-sm'
+                            : 'bg-white border border-[#C8E3F6] text-[#0071BA] hover:bg-[#E9F3F8]'"
+                    >
+                        <ExternalLink class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>{{ activeCustomerSheet.maps_is_exact ? 'Abrir en Google Maps (Pin GPS)' : 'Abrir Google Maps' }}</span>
+                    </a>
                 </div>
 
                 <div v-if="activeCustomerSheet.phone" class="grid grid-cols-2 gap-2">

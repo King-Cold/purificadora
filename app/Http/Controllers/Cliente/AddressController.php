@@ -75,6 +75,10 @@ class AddressController extends Controller
                 'zone_label' => $address->zone_label ?: 'Sin zona asignada',
                 'reference' => $address->reference,
                 'full_address' => $address->full_address,
+                'latitude' => $address->latitude !== null ? (float) $address->latitude : null,
+                'longitude' => $address->longitude !== null ? (float) $address->longitude : null,
+                'google_maps_url' => $address->google_maps_url,
+                'maps_url' => $address->maps_url,
             ];
         }
 
@@ -157,6 +161,10 @@ class AddressController extends Controller
                 'other_municipality' => $isHocaba ? '' : $addr->city,
                 'delivery_zone' => $addr->delivery_zone,
                 'reference' => $addr->reference,
+                'latitude' => $addr->latitude !== null ? (float) $addr->latitude : null,
+                'longitude' => $addr->longitude !== null ? (float) $addr->longitude : null,
+                'google_maps_url' => $addr->google_maps_url,
+                'maps_url' => $addr->maps_url,
             ],
             'zones' => $zones,
         ]);

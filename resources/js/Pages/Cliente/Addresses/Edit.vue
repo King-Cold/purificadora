@@ -21,6 +21,9 @@ const form = useForm({
     delivery_zone: props.address.delivery_zone || '',
     street_and_number: props.address.street_and_number || '',
     reference: props.address.reference || '',
+    latitude: props.address.latitude ?? null,
+    longitude: props.address.longitude ?? null,
+    google_maps_url: props.address.google_maps_url || '',
 });
 
 const submit = () => {

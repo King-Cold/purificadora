@@ -1,9 +1,11 @@
 <script setup>
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
+import PasswordStrengthMeter from '@/Components/PasswordStrengthMeter.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { useForm } from '@inertiajs/vue3';
+import { evaluatePassword } from '@/Utils/formValidators';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { ShieldCheck, Eye, EyeOff, CheckCircle2 } from 'lucide-vue-next';
 
@@ -14,6 +16,7 @@ const props = defineProps({
     },
 });
 
+const page = usePage();
 const passwordInput = ref(null);
 const currentPasswordInput = ref(null);
 
@@ -27,7 +30,32 @@ const form = useForm({
     password_confirmation: '',
 });
 
+const passwordPersonalContext = () => ({
+    name: page.props.auth?.user?.name || '',
+    email: page.props.auth?.user?.email || '',
+});
+
 const updatePassword = () => {
+    form.clearErrors();
+
+    if (!form.current_password) {
+        form.setError('current_password', 'Ingresa tu contraseña actual.');
+        currentPasswordInput.value?.focus();
+        return;
+    }
+
+    const pwdEval = evaluatePassword(form.password, passwordPersonalContext());
+    if (!pwdEval.valid) {
+        form.setError('password', pwdEval.error);
+        passwordInput.value?.focus();
+        return;
+    }
+
+    if (form.password !== form.password_confirmation) {
+        form.setError('password_confirmation', 'Las contraseñas no coinciden.');
+        return;
+    }
+
     form.put(route('password.update'), {
         preserveScroll: true,
         onSuccess: () => form.reset(),
@@ -102,6 +130,7 @@ const updatePassword = () => {
                         v-model="form.password"
                         :type="showNew ? 'text' : 'password'"
                         class="block w-full pr-11 min-h-[44px]"
+                        maxlength="64"
                         autocomplete="new-password"
                         placeholder="Mínimo 8 caracteres"
                     />
@@ -117,6 +146,12 @@ const updatePassword = () => {
                 </div>
 
                 <InputError :message="form.errors.password" class="mt-1.5" />
+                <div class="mt-2.5">
+                    <PasswordStrengthMeter
+                        :password="form.password"
+                        :personal-context="passwordPersonalContext()"
+                    />
+                </div>
             </div>
 
             <div>

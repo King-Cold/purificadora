@@ -2,12 +2,24 @@
 import InputError from '@/Components/InputError.vue';
 import LegalPolicyModal from '@/Components/LegalPolicyModal.vue';
 import Modal from '@/Components/Modal.vue';
+import PasswordStrengthMeter from '@/Components/PasswordStrengthMeter.vue';
+import {
+    MAX_SELF_SERVICE_BOTTLES,
+    evaluatePassword,
+    sanitizePersonName,
+    sanitizePhone,
+    validateBottlesCount,
+    validateEmailDomain,
+    validatePersonName,
+    validatePhone,
+} from '@/Utils/formValidators';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Home, Lock, Mail, Phone, User } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Home, Lock, Mail, Minus, Phone, Plus, User } from 'lucide-vue-next';
+import { computed, reactive, ref } from 'vue';
 
 const selectedBottleType = ref('exchange'); // 'exchange' | 'fixed'
 const bottlesCount = ref(0);
+const bottlesLimitWarning = ref('');
 
 const form = useForm({
     name: '',
@@ -22,25 +34,132 @@ const form = useForm({
     exchange_bottles_count: 0,
 });
 
+const touched = reactive({
+    name: false,
+    phone: false,
+    email: false,
+    password: false,
+    password_confirmation: false,
+    bottles: false,
+    terms: false,
+});
+const submitAttempted = ref(false);
+
 const syncRegisterBottles = () => {
-    const qty = Number.isFinite(Number(bottlesCount.value))
-        ? Math.min(500, Math.max(0, parseInt(bottlesCount.value, 10)))
-        : 0;
-    bottlesCount.value = qty;
+    const raw = String(bottlesCount.value ?? '').trim();
+    if (raw === '') {
+        bottlesLimitWarning.value = '';
+        form.bottle_type = selectedBottleType.value;
+        form.bottles_count = 0;
+        form.fixed_bottles_count = 0;
+        form.exchange_bottles_count = 0;
+        return;
+    }
+
+    const parsed = Number(raw);
+    if (!Number.isInteger(parsed) || parsed < 0) {
+        bottlesLimitWarning.value = 'Ingresa únicamente números enteros desde 0 hasta 10.';
+        return;
+    }
+
+    if (parsed > MAX_SELF_SERVICE_BOTTLES) {
+        bottlesLimitWarning.value = `La cantidad máxima permitida es de ${MAX_SELF_SERVICE_BOTTLES} botellones.`;
+        return;
+    }
+
+    bottlesLimitWarning.value = '';
+    bottlesCount.value = parsed;
     form.bottle_type = selectedBottleType.value;
-    form.bottles_count = qty;
+    form.bottles_count = parsed;
     if (selectedBottleType.value === 'fixed') {
-        form.fixed_bottles_count = qty;
+        form.fixed_bottles_count = parsed;
         form.exchange_bottles_count = 0;
     } else {
         form.fixed_bottles_count = 0;
-        form.exchange_bottles_count = qty;
+        form.exchange_bottles_count = parsed;
     }
+};
+
+const stepBottles = (delta) => {
+    const base = Number.isInteger(Number(bottlesCount.value)) ? Number(bottlesCount.value) : 0;
+    const next = Math.min(MAX_SELF_SERVICE_BOTTLES, Math.max(0, base + delta));
+    bottlesCount.value = next;
+    touched.bottles = true;
+    syncRegisterBottles();
 };
 
 const selectBottleType = (type) => {
     selectedBottleType.value = type;
     syncRegisterBottles();
+};
+
+const onNameInput = () => {
+    form.clearErrors('name');
+    form.name = sanitizePersonName(form.name);
+};
+
+const onPhoneInput = () => {
+    form.clearErrors('phone');
+    form.phone = sanitizePhone(form.phone);
+};
+
+const onEmailBlur = () => {
+    form.clearErrors('email');
+    form.email = String(form.email || '').trim().toLowerCase();
+    touched.email = true;
+};
+
+const clientErrors = computed(() => {
+    const nameErr = (submitAttempted.value || touched.name) ? validatePersonName(form.name) : '';
+    const phoneErr = (submitAttempted.value || touched.phone) ? validatePhone(form.phone) : '';
+    const emailErr = (submitAttempted.value || touched.email) ? validateEmailDomain(form.email) : '';
+
+    const pwdEval = evaluatePassword(form.password, {
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+    });
+    const passwordErr = (submitAttempted.value || touched.password) ? pwdEval.error : '';
+
+    let confirmErr = '';
+    if (submitAttempted.value || touched.password_confirmation) {
+        if (!form.password_confirmation) {
+            confirmErr = 'Confirma tu contraseña.';
+        } else if (form.password !== form.password_confirmation) {
+            confirmErr = 'Las contraseñas no coinciden.';
+        }
+    }
+
+    const bottlesErr = bottlesLimitWarning.value || ((submitAttempted.value || touched.bottles)
+        ? validateBottlesCount(bottlesCount.value === '' ? 0 : bottlesCount.value, MAX_SELF_SERVICE_BOTTLES)
+        : '');
+
+    const termsErr = (submitAttempted.value || touched.terms) && !form.terms
+        ? 'Debes aceptar los Términos y Condiciones y la Política de Privacidad.'
+        : '';
+
+    return {
+        name: nameErr,
+        phone: phoneErr,
+        email: emailErr,
+        password: passwordErr,
+        password_confirmation: confirmErr,
+        bottles: bottlesErr,
+        terms: termsErr,
+    };
+});
+
+const fieldError = (key) => {
+    if (key === 'bottles') {
+        return (
+            form.errors.bottle_type ||
+            form.errors.bottles_count ||
+            form.errors.fixed_bottles_count ||
+            form.errors.exchange_bottles_count ||
+            clientErrors.value.bottles
+        );
+    }
+    return form.errors[key] || clientErrors.value[key] || '';
 };
 
 const showPassword = ref(false);
@@ -55,11 +174,23 @@ const openLegalModal = (tab = 'terms') => {
 };
 
 const totalBottles = computed(() => {
-    return Number.isFinite(Number(bottlesCount.value)) ? Math.max(0, parseInt(bottlesCount.value, 10)) : 0;
+    const num = Number(bottlesCount.value);
+    return Number.isInteger(num) ? Math.min(MAX_SELF_SERVICE_BOTTLES, Math.max(0, num)) : 0;
 });
 
 const submit = () => {
+    submitAttempted.value = true;
+    form.clearErrors();
+    form.name = sanitizePersonName(form.name).trim().replace(/\s+/g, ' ');
+    form.phone = sanitizePhone(form.phone);
+    form.email = String(form.email || '').trim().toLowerCase();
     syncRegisterBottles();
+
+    const errs = clientErrors.value;
+    if (errs.name || errs.phone || errs.email || errs.password || errs.password_confirmation || errs.bottles || errs.terms) {
+        return;
+    }
+
     form.post(route('register'), {
         onFinish: () => form.reset('password', 'password_confirmation'),
     });
@@ -125,12 +256,15 @@ const submit = () => {
                             </p>
                         </div>
 
-                        <form @submit.prevent="submit" class="space-y-3.5">
+                        <form @submit.prevent="submit" novalidate class="space-y-3.5">
                             <!-- Nombre Completo -->
                             <div class="space-y-1.5">
-                                <label for="name" class="block text-xs font-medium text-[#211B35]">
-                                    Nombre completo
-                                </label>
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="name" class="block text-xs font-medium text-[#211B35]">
+                                        Nombre completo
+                                    </label>
+                                    <span class="text-[11px] text-[#777386]">Solo letras</span>
+                                </div>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#777386]">
                                         <User class="w-4 h-4" />
@@ -139,22 +273,38 @@ const submit = () => {
                                         id="name"
                                         type="text"
                                         v-model="form.name"
+                                        @input="onNameInput"
+                                        @blur="touched.name = true"
                                         required
+                                        maxlength="120"
                                         autofocus
                                         autocomplete="name"
                                         placeholder="Tu nombre y apellido"
-                                        class="w-full pl-10 pr-4 min-h-[42px] rounded-xl border border-[#E7E4ED] bg-white focus:border-[#1E1545] focus:ring-2 focus:ring-[#1E1545]/10 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none"
+                                        :class="[
+                                            'w-full pl-10 pr-4 min-h-[42px] rounded-xl border bg-white focus:ring-2 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none',
+                                            fieldError('name')
+                                                ? 'border-[#E82147] focus:border-[#E82147] focus:ring-[#E82147]/15'
+                                                : 'border-[#E7E4ED] focus:border-[#1E1545] focus:ring-[#1E1545]/10',
+                                        ]"
                                     />
                                 </div>
-                                <InputError :message="form.errors.name" />
+                                <InputError :message="fieldError('name')" />
                             </div>
 
                             <!-- Celular y Correo Electrónico -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div class="space-y-1.5">
-                                    <label for="phone" class="block text-xs font-medium text-[#211B35]">
-                                        Celular
-                                    </label>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <label for="phone" class="block text-xs font-medium text-[#211B35]">
+                                            Celular (10 dígitos)
+                                        </label>
+                                        <span
+                                            class="text-[11px] font-semibold tabular-nums"
+                                            :class="form.phone.length === 10 && !validatePhone(form.phone) ? 'text-[#26845B]' : 'text-[#777386]'"
+                                        >
+                                            {{ form.phone.length }}/10
+                                        </span>
+                                    </div>
                                     <div class="relative">
                                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#777386]">
                                             <Phone class="w-4 h-4" />
@@ -162,16 +312,24 @@ const submit = () => {
                                         <input
                                             id="phone"
                                             type="tel"
-                                            inputmode="tel"
+                                            inputmode="numeric"
+                                            pattern="[0-9]{10}"
                                             v-model="form.phone"
+                                            @input="onPhoneInput"
+                                            @blur="touched.phone = true"
                                             required
-                                            maxlength="25"
-                                            autocomplete="tel"
-                                            placeholder="Ej. 999 123 4567"
-                                            class="w-full pl-10 pr-4 min-h-[42px] rounded-xl border border-[#E7E4ED] bg-white focus:border-[#1E1545] focus:ring-2 focus:ring-[#1E1545]/10 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none"
+                                            maxlength="10"
+                                            autocomplete="tel-national"
+                                            placeholder="Ej. 9991234567"
+                                            :class="[
+                                                'w-full pl-10 pr-4 min-h-[42px] rounded-xl border bg-white focus:ring-2 text-sm text-[#211B35] placeholder-[#9B96AA] tabular-nums transition duration-150 outline-none',
+                                                fieldError('phone')
+                                                    ? 'border-[#E82147] focus:border-[#E82147] focus:ring-[#E82147]/15'
+                                                    : 'border-[#E7E4ED] focus:border-[#1E1545] focus:ring-[#1E1545]/10',
+                                            ]"
                                         />
                                     </div>
-                                    <InputError :message="form.errors.phone" />
+                                    <InputError :message="fieldError('phone')" />
                                 </div>
 
                                 <div class="space-y-1.5">
@@ -186,77 +344,107 @@ const submit = () => {
                                             id="email"
                                             type="email"
                                             v-model="form.email"
+                                            @blur="onEmailBlur"
                                             required
+                                            maxlength="255"
                                             autocomplete="username"
                                             placeholder="ejemplo@correo.com"
-                                            class="w-full pl-10 pr-4 min-h-[42px] rounded-xl border border-[#E7E4ED] bg-white focus:border-[#1E1545] focus:ring-2 focus:ring-[#1E1545]/10 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none"
+                                            :class="[
+                                                'w-full pl-10 pr-4 min-h-[42px] rounded-xl border bg-white focus:ring-2 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none',
+                                                fieldError('email')
+                                                    ? 'border-[#E82147] focus:border-[#E82147] focus:ring-[#E82147]/15'
+                                                    : 'border-[#E7E4ED] focus:border-[#1E1545] focus:ring-[#1E1545]/10',
+                                            ]"
                                         />
                                     </div>
-                                    <InputError :message="form.errors.email" />
+                                    <InputError :message="fieldError('email')" />
                                 </div>
                             </div>
 
                             <!-- Contraseña y Confirmación en 2 columnas en tablet/desktop -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div class="space-y-1.5">
-                                    <label for="password" class="block text-xs font-medium text-[#211B35]">
-                                        Contraseña
-                                    </label>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#777386]">
-                                            <Lock class="w-4 h-4" />
+                            <div class="space-y-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div class="space-y-1.5">
+                                        <label for="password" class="block text-xs font-medium text-[#211B35]">
+                                            Contraseña
+                                        </label>
+                                        <div class="relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#777386]">
+                                                <Lock class="w-4 h-4" />
+                                            </div>
+                                            <input
+                                                id="password"
+                                                :type="showPassword ? 'text' : 'password'"
+                                                v-model="form.password"
+                                                @blur="touched.password = true"
+                                                required
+                                                minlength="8"
+                                                maxlength="64"
+                                                autocomplete="new-password"
+                                                placeholder="Mín. 8 caracteres"
+                                                :class="[
+                                                    'w-full pl-10 pr-9 min-h-[42px] rounded-xl border bg-white focus:ring-2 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none',
+                                                    fieldError('password')
+                                                        ? 'border-[#E82147] focus:border-[#E82147] focus:ring-[#E82147]/15'
+                                                        : 'border-[#E7E4ED] focus:border-[#1E1545] focus:ring-[#1E1545]/10',
+                                                ]"
+                                            />
+                                            <button
+                                                type="button"
+                                                @click="showPassword = !showPassword"
+                                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-[#777386] hover:text-[#211B35] focus:outline-none cursor-pointer"
+                                                aria-label="Mostrar u ocultar contraseña"
+                                            >
+                                                <EyeOff v-if="showPassword" class="w-4 h-4" />
+                                                <Eye v-else class="w-4 h-4" />
+                                            </button>
                                         </div>
-                                        <input
-                                            id="password"
-                                            :type="showPassword ? 'text' : 'password'"
-                                            v-model="form.password"
-                                            required
-                                            autocomplete="new-password"
-                                            placeholder="Mín. 8 caracteres"
-                                            class="w-full pl-10 pr-9 min-h-[42px] rounded-xl border border-[#E7E4ED] bg-white focus:border-[#1E1545] focus:ring-2 focus:ring-[#1E1545]/10 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none"
-                                        />
-                                        <button
-                                            type="button"
-                                            @click="showPassword = !showPassword"
-                                            class="absolute inset-y-0 right-0 pr-3 flex items-center text-[#777386] hover:text-[#211B35] focus:outline-none cursor-pointer"
-                                            aria-label="Mostrar u ocultar contraseña"
-                                        >
-                                            <EyeOff v-if="showPassword" class="w-4 h-4" />
-                                            <Eye v-else class="w-4 h-4" />
-                                        </button>
+                                        <InputError :message="fieldError('password')" />
                                     </div>
-                                    <InputError :message="form.errors.password" />
+
+                                    <div class="space-y-1.5">
+                                        <label for="password_confirmation" class="block text-xs font-medium text-[#211B35]">
+                                            Confirmar contraseña
+                                        </label>
+                                        <div class="relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#777386]">
+                                                <Lock class="w-4 h-4" />
+                                            </div>
+                                            <input
+                                                id="password_confirmation"
+                                                :type="showConfirmPassword ? 'text' : 'password'"
+                                                v-model="form.password_confirmation"
+                                                @blur="touched.password_confirmation = true"
+                                                required
+                                                minlength="8"
+                                                maxlength="64"
+                                                autocomplete="new-password"
+                                                placeholder="Repítela aquí"
+                                                :class="[
+                                                    'w-full pl-10 pr-9 min-h-[42px] rounded-xl border bg-white focus:ring-2 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none',
+                                                    fieldError('password_confirmation')
+                                                        ? 'border-[#E82147] focus:border-[#E82147] focus:ring-[#E82147]/15'
+                                                        : 'border-[#E7E4ED] focus:border-[#1E1545] focus:ring-[#1E1545]/10',
+                                                ]"
+                                            />
+                                            <button
+                                                type="button"
+                                                @click="showConfirmPassword = !showConfirmPassword"
+                                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-[#777386] hover:text-[#211B35] focus:outline-none cursor-pointer"
+                                                aria-label="Mostrar u ocultar confirmación"
+                                            >
+                                                <EyeOff v-if="showConfirmPassword" class="w-4 h-4" />
+                                                <Eye v-else class="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                        <InputError :message="fieldError('password_confirmation')" />
+                                    </div>
                                 </div>
 
-                                <div class="space-y-1.5">
-                                    <label for="password_confirmation" class="block text-xs font-medium text-[#211B35]">
-                                        Confirmar contraseña
-                                    </label>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#777386]">
-                                            <Lock class="w-4 h-4" />
-                                        </div>
-                                        <input
-                                            id="password_confirmation"
-                                            :type="showConfirmPassword ? 'text' : 'password'"
-                                            v-model="form.password_confirmation"
-                                            required
-                                            autocomplete="new-password"
-                                            placeholder="Repítela aquí"
-                                            class="w-full pl-10 pr-9 min-h-[42px] rounded-xl border border-[#E7E4ED] bg-white focus:border-[#1E1545] focus:ring-2 focus:ring-[#1E1545]/10 text-sm text-[#211B35] placeholder-[#9B96AA] transition duration-150 outline-none"
-                                        />
-                                        <button
-                                            type="button"
-                                            @click="showConfirmPassword = !showConfirmPassword"
-                                            class="absolute inset-y-0 right-0 pr-3 flex items-center text-[#777386] hover:text-[#211B35] focus:outline-none cursor-pointer"
-                                            aria-label="Mostrar u ocultar confirmación"
-                                        >
-                                            <EyeOff v-if="showConfirmPassword" class="w-4 h-4" />
-                                            <Eye v-else class="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                    <InputError :message="form.errors.password_confirmation" />
-                                </div>
+                                <PasswordStrengthMeter
+                                    :password="form.password"
+                                    :personal-context="{ name: form.name, email: form.email, phone: form.phone }"
+                                />
                             </div>
 
                             <!-- Modalidad exclusiva y cantidad de botellones de 20L -->
@@ -278,7 +466,7 @@ const submit = () => {
                                         </button>
                                     </div>
                                     <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EAF4FB] border border-[#C8E3F6] text-[#0071BA] tabular-nums">
-                                        Límite: {{ totalBottles }}
+                                        Límite: {{ totalBottles }} / {{ MAX_SELF_SERVICE_BOTTLES }} máx.
                                     </span>
                                 </div>
 
@@ -308,24 +496,50 @@ const submit = () => {
                                     </button>
                                 </div>
 
-                                <!-- Cantidad única -->
+                                <!-- Cantidad única (máximo 10) -->
                                 <div>
-                                    <label for="reg_bottles_count" class="block text-[11px] font-medium text-[#777386] mb-1">
-                                        ¿Cuántos botellones {{ selectedBottleType === 'fixed' ? 'fijos' : 'de cambio' }} tienes?
-                                    </label>
-                                    <input
-                                        id="reg_bottles_count"
-                                        type="number"
-                                        min="0"
-                                        max="500"
-                                        v-model.number="bottlesCount"
-                                        @input="syncRegisterBottles"
-                                        class="w-full min-h-[38px] px-3 text-sm font-semibold text-[#211B35] tabular-nums rounded-xl border border-[#E7E4ED] bg-white focus:border-[#1E1545] focus:ring-2 focus:ring-[#1E1545]/10 outline-none transition"
-                                    />
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <label for="reg_bottles_count" class="block text-[11px] font-medium text-[#777386]">
+                                            ¿Cuántos botellones {{ selectedBottleType === 'fixed' ? 'fijos' : 'de cambio' }} tienes?
+                                        </label>
+                                        <span class="text-[11px] font-semibold text-[#1E1545]">Máx. {{ MAX_SELF_SERVICE_BOTTLES }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            @click="stepBottles(-1)"
+                                            :disabled="totalBottles <= 0"
+                                            aria-label="Restar botellón"
+                                            class="h-[38px] w-10 rounded-xl bg-white border border-[#E7E4ED] text-[#1E1545] hover:bg-[#EEEAF7] disabled:opacity-40 flex items-center justify-center transition cursor-pointer shrink-0"
+                                        >
+                                            <Minus class="w-4 h-4" />
+                                        </button>
+                                        <input
+                                            id="reg_bottles_count"
+                                            type="number"
+                                            inputmode="numeric"
+                                            min="0"
+                                            :max="MAX_SELF_SERVICE_BOTTLES"
+                                            step="1"
+                                            v-model="bottlesCount"
+                                            @input="touched.bottles = true; syncRegisterBottles()"
+                                            @blur="touched.bottles = true"
+                                            class="flex-1 min-h-[38px] px-3 text-center text-sm font-semibold text-[#211B35] tabular-nums rounded-xl border border-[#E7E4ED] bg-white focus:border-[#1E1545] focus:ring-2 focus:ring-[#1E1545]/10 outline-none transition"
+                                        />
+                                        <button
+                                            type="button"
+                                            @click="stepBottles(1)"
+                                            :disabled="totalBottles >= MAX_SELF_SERVICE_BOTTLES"
+                                            aria-label="Sumar botellón"
+                                            class="h-[38px] w-10 rounded-xl bg-white border border-[#E7E4ED] text-[#1E1545] hover:bg-[#EEEAF7] disabled:opacity-40 flex items-center justify-center transition cursor-pointer shrink-0"
+                                        >
+                                            <Plus class="w-4 h-4" />
+                                        </button>
+                                    </div>
                                     <p class="mt-1 text-[11px] text-[#777386]">
-                                        Al pedir agua solo podrás solicitar de esta modalidad y hasta esta cantidad.
+                                        Solo podrás solicitar de esta modalidad y hasta {{ MAX_SELF_SERVICE_BOTTLES }} botellones como máximo.
                                     </p>
-                                    <InputError class="mt-1" :message="form.errors.bottle_type || form.errors.bottles_count || form.errors.fixed_bottles_count || form.errors.exchange_bottles_count" />
+                                    <InputError class="mt-1" :message="fieldError('bottles')" />
                                 </div>
                             </div>
 
@@ -336,6 +550,7 @@ const submit = () => {
                                         id="terms"
                                         type="checkbox"
                                         v-model="form.terms"
+                                        @change="touched.terms = true"
                                         required
                                         class="mt-0.5 h-4 w-4 rounded border-[#CFC8E0] text-[#1E1545] focus:ring-[#1E1545]/30 cursor-pointer shrink-0"
                                     />
@@ -359,7 +574,7 @@ const submit = () => {
                                         de Puritronic.
                                     </span>
                                 </label>
-                                <InputError :message="form.errors.terms" />
+                                <InputError :message="fieldError('terms')" />
                             </div>
 
                             <!-- Botón de Envío -->

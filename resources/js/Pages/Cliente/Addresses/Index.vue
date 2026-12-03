@@ -11,6 +11,7 @@ import {
     Plus,
     AlertTriangle,
     CheckCircle2,
+    ExternalLink,
     Home,
     Info,
 } from 'lucide-vue-next';
@@ -221,9 +222,22 @@ const confirmDelete = () => {
                         </div>
 
                         <div class="pt-4 border-t border-[#E9E7F0] flex flex-wrap items-center justify-between gap-3">
-                            <p class="text-xs text-slate-500">
-                                Los pedidos ya registrados conservan la dirección con la que fueron creados.
-                            </p>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <a
+                                    v-if="address.maps_url"
+                                    :href="address.maps_url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl text-xs font-extrabold text-[#0071BA] bg-[#E9F3F8] hover:bg-[#D8EBF6] border border-[#C8E3F6] transition"
+                                >
+                                    <ExternalLink class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    <span>Ver punto en Google Maps</span>
+                                </a>
+
+                                <p class="text-xs text-slate-500">
+                                    Los pedidos ya registrados conservan la dirección con la que fueron creados.
+                                </p>
+                            </div>
 
                             <button
                                 type="button"

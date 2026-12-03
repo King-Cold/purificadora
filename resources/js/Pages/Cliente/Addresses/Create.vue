@@ -17,6 +17,9 @@ const form = useForm({
     delivery_zone: Object.keys(props.zones || {})[0] || '',
     street_and_number: '',
     reference: '',
+    latitude: null,
+    longitude: null,
+    google_maps_url: '',
 });
 
 const submit = () => {

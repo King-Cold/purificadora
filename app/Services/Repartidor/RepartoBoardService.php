@@ -3,6 +3,7 @@
 namespace App\Services\Repartidor;
 
 use App\Models\BottleCustodyMovement;
+use App\Models\CustomerAddress;
 use App\Models\DeliveryRoute;
 use App\Models\Order;
 use App\Models\OrderCharge;
@@ -461,10 +462,15 @@ class RepartoBoardService
             $paidChargesBottles = (int) $order->charges->where('status', OrderCharge::STATUS_PAID)->sum('quantity_delivered');
             $coveredBottles = max($advancePaidBottles, $paidChargesBottles);
 
-            $alreadyDelivered = (int) ($fixedItem?->delivered_quantity ?? 0);
+            $targetDeliverableCount = $fixedQty > 0
+                ? $fixedInTruck
+                : ($exchangeAvailable > 0 ? min($exchangePending, $exchangeAvailable) : $exchangePending);
+            $alreadyDelivered = $fixedQty > 0
+                ? (int) ($fixedItem?->delivered_quantity ?? 0)
+                : $exchangeDelivered;
             $coveredRemaining = max(0, $coveredBottles - $alreadyDelivered);
-            $unpaidInTruck = max(0, $fixedInTruck - $coveredRemaining);
-            $isAdvancePaid = ($fixedInTruck > 0 && $unpaidInTruck === 0);
+            $unpaidInTruck = max(0, $targetDeliverableCount - $coveredRemaining);
+            $isAdvancePaid = ($targetDeliverableCount > 0 && $unpaidInTruck === 0);
             $unpaidAmount = round($unpaidInTruck * $refillPrice, 2);
 
             $hasExchange = ($exchangePending > 0);
@@ -542,18 +548,35 @@ class RepartoBoardService
             $debtAmount = $debtSummary['pending_amount'] ?? 0;
             $debtBottles = $debtSummary['pending_bottles'] ?? 0;
 
-            $street = trim((string) ($order->delivery_street ?? ''));
-            $ext = trim((string) ($order->delivery_exterior_number ?? ''));
-            $col = trim((string) ($order->delivery_neighborhood ?? ''));
-            $cp = trim((string) ($order->delivery_postal_code ?? ''));
+            $street = trim((string) ($order->delivery_street ?: ($customer?->address?->street ?? '')));
+            $ext = trim((string) ($order->delivery_exterior_number ?: ($customer?->address?->exterior_number ?? '')));
+            $col = trim((string) ($order->delivery_neighborhood ?: ($customer?->address?->neighborhood ?? '')));
+            $city = trim((string) ($order->delivery_city ?: ($customer?->address?->city ?? '')));
+            $cp = trim((string) ($order->delivery_postal_code ?: ($customer?->address?->postal_code ?? '')));
 
-            $addressShort = $street !== ''
-                ? ($street . ($ext !== '' ? ' #' . $ext : ''))
-                : 'Sin ubicación registrada';
+            $mapsData = CustomerAddress::resolveOrderMapsData($order);
 
-            $addressFull = $street !== ''
-                ? ($street . ($ext !== '' ? ' #' . $ext : '') . ($col !== '' ? ', Col. ' . $col : '') . ($cp !== '' ? ', C.P. ' . $cp : ''))
-                : 'Sin ubicación registrada';
+            $addressShort = CustomerAddress::formatDisplayAddress(
+                $street,
+                $ext,
+                $col,
+                $city,
+                $cp,
+                true,
+                $mapsData['maps_is_exact'],
+                'Sin ubicación registrada'
+            );
+
+            $addressFull = CustomerAddress::formatDisplayAddress(
+                $street,
+                $ext,
+                $col,
+                $city,
+                $cp,
+                false,
+                $mapsData['maps_is_exact'],
+                'Sin ubicación registrada'
+            );
 
             $zoneKey = $mapOrderZone($order);
 
@@ -571,6 +594,9 @@ class RepartoBoardService
                 'address_short' => $addressShort,
                 'address_summary' => $addressFull,
                 'address_reference' => $order->address_snapshot['delivery_reference'] ?? $order->delivery_notes ?? null,
+                'maps_url' => $mapsData['maps_url'],
+                'maps_is_exact' => $mapsData['maps_is_exact'],
+                'has_real_street' => $mapsData['has_real_street'],
                 'zone_key' => $zoneKey,
                 'zone_label' => $zonesMap[$zoneKey] ?? 'Sin zona',
                 'operation_type' => $opType,

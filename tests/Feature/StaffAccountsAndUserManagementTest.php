@@ -205,8 +205,8 @@ class StaffAccountsAndUserManagementTest extends TestCase
             'name' => 'Nuevo Cliente Web',
             'email' => 'cliente.web@example.com',
             'phone' => '9991234567',
-            'password' => 'Password123!',
-            'password_confirmation' => 'Password123!',
+            'password' => 'AguaSegura26!',
+            'password_confirmation' => 'AguaSegura26!',
             'terms' => true,
         ]);
 

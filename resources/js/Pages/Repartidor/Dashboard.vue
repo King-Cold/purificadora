@@ -415,24 +415,27 @@ const quickActions = computed(() => [
                                 <div class="grid grid-cols-3 gap-3 text-center">
                                     <Link
                                         :href="route('repartidor.reparto', { tab: 'por_recoger' })"
-                                        class="rounded-xl bg-[#F8F7FC] hover:bg-[#EEEAF7] border border-[#E9E7F0] p-3 transition-colors"
+                                        class="rounded-xl bg-[#F8F7FC] hover:bg-[#EEEAF7] border border-[#E9E7F0] p-3 transition-colors flex flex-col items-center justify-center gap-1"
                                     >
+                                        <ArrowDownToLine class="w-4 h-4 text-[#B45309]" aria-hidden="true" />
                                         <p class="text-[11px] font-semibold text-[#747181]">Por recoger</p>
-                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums mt-0.5">{{ counters.por_recoger }}</p>
+                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums leading-tight">{{ counters.por_recoger }}</p>
                                     </Link>
                                     <Link
                                         :href="route('repartidor.reparto', { tab: 'por_recoger_planta' })"
-                                        class="rounded-xl bg-[#FEF3C7]/45 hover:bg-[#FEF3C7]/75 border border-[#D99A27]/25 p-3 transition-colors"
+                                        class="rounded-xl bg-[#FEF3C7]/45 hover:bg-[#FEF3C7]/75 border border-[#D99A27]/25 p-3 transition-colors flex flex-col items-center justify-center gap-1"
                                     >
+                                        <ArrowUpFromLine class="w-4 h-4 text-[#0071BA]" aria-hidden="true" />
                                         <p class="text-[11px] font-semibold text-[#B45309]">Por subir</p>
-                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums mt-0.5">{{ counters.por_subir }}</p>
+                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums leading-tight">{{ counters.por_subir }}</p>
                                     </Link>
                                     <Link
                                         :href="route('repartidor.reparto', { tab: 'por_entregar' })"
-                                        class="rounded-xl bg-[#E6F7EE]/65 hover:bg-[#E6F7EE] border border-[#26845B]/25 p-3 transition-colors"
+                                        class="rounded-xl bg-[#E6F7EE]/65 hover:bg-[#E6F7EE] border border-[#26845B]/25 p-3 transition-colors flex flex-col items-center justify-center gap-1"
                                     >
+                                        <PackageCheck class="w-4 h-4 text-[#26845B]" aria-hidden="true" />
                                         <p class="text-[11px] font-semibold text-[#26845B]">Por entregar</p>
-                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums mt-0.5">{{ counters.por_entregar }}</p>
+                                        <p class="text-xl font-bold text-[#1E1545] tabular-nums leading-tight">{{ counters.por_entregar }}</p>
                                     </Link>
                                 </div>
 

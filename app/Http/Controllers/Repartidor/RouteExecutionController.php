@@ -14,6 +14,8 @@ use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\OrderStatusHistory;
 use App\Models\RouteStop;
+use App\Models\User;
+use App\Rules\ValidGoogleMapsUrl;
 use App\Services\DebtAndCreditService;
 use App\Services\DeliveryRouteService;
 use App\Services\OrderCustodyService;
@@ -103,10 +105,15 @@ class RouteExecutionController extends Controller
                 }
 
                 // Ubicación real o sin registrar
-                $hasAddress = !empty($order?->delivery_street);
-                $address = $hasAddress 
-                    ? ($order->delivery_street . ($order->delivery_exterior_number ? ' #' . $order->delivery_exterior_number : '') . ($order->delivery_neighborhood ? ', ' . $order->delivery_neighborhood : ''))
-                    : 'Sin ubicación registrada';
+                $loc = $order ? $this->formatOrderLocationData($order, 'Sin ubicación registrada') : [
+                    'summary' => 'Sin ubicación registrada',
+                    'has_address' => false,
+                    'maps_url' => null,
+                    'maps_is_exact' => false,
+                    'has_real_street' => false,
+                ];
+                $hasAddress = $loc['has_address'];
+                $address = $loc['summary'];
 
                 // Normalización dinámica de zona de reparto desde SettingService
                 $rawZone = $order?->delivery_zone;
@@ -156,6 +163,8 @@ class RouteExecutionController extends Controller
                     'delivery_zone_label' => $zoneLabel,
                     'address_summary' => $address,
                     'has_address' => $hasAddress,
+                    'maps_url' => $loc['maps_url'],
+                    'maps_is_exact' => $loc['maps_is_exact'],
                     'operation_type' => $opType,
                     'operation_label' => $opLabel,
                     'exchange_quantity' => $exchangeQty,
@@ -196,7 +205,7 @@ class RouteExecutionController extends Controller
         ]);
     }
 
-    private function assertRouteAccess(DeliveryRoute $route, \App\Models\User $user): void
+    private function assertRouteAccess(DeliveryRoute $route, User $user): void
     {
         if ($route->driver_user_id !== $user->id && !$user->hasRole(['Administrador', 'Super Admin'])) {
             abort(403, 'No tienes autorización para operar sobre esta hoja de ruta.');
@@ -378,10 +387,9 @@ class RouteExecutionController extends Controller
         $fixedPrepared = (int) ($fixedItem?->prepared_quantity ?? 0);
 
         // Domicilio y teléfono limpios sin fabricar datos
-        $hasAddress = !empty($order->delivery_street);
-        $address = $hasAddress
-            ? ($order->delivery_street . ($order->delivery_exterior_number ? ' #' . $order->delivery_exterior_number : '') . ($order->delivery_neighborhood ? ', ' . $order->delivery_neighborhood : ''))
-            : 'Sin domicilio registrado';
+        $loc = $this->formatOrderLocationData($order, 'Sin domicilio registrado');
+        $hasAddress = $loc['has_address'];
+        $address = $loc['summary'];
 
         $phone = $order->recipient_phone ?: $customer->phone;
 
@@ -413,6 +421,9 @@ class RouteExecutionController extends Controller
                 'address_summary' => $address,
                 'has_address' => $hasAddress,
                 'reference' => $order->address_snapshot['delivery_reference'] ?? null,
+                'maps_url' => $loc['maps_url'],
+                'maps_is_exact' => $loc['maps_is_exact'],
+                'has_real_street' => $loc['has_real_street'],
             ],
             'customer' => [
                 'id' => $customer->id,
@@ -619,6 +630,9 @@ class RouteExecutionController extends Controller
                     }
                 }
             } else {
+                $geoNormalized = CustomerAddress::normalizeGeoInput($request->only(['latitude', 'longitude', 'google_maps_url']));
+                $request->merge($geoNormalized);
+
                 $custValidated = $request->validate([
                     'nickname' => ['required', 'string', 'max:100'],
                     'name' => ['nullable', 'string', 'max:150'],
@@ -628,6 +642,9 @@ class RouteExecutionController extends Controller
                     'neighborhood' => ['nullable', 'string', 'max:100'],
                     'delivery_zone' => ['nullable', 'string', \Illuminate\Validation\Rule::in(app(\App\Services\SettingService::class)->getDeliveryZoneKeys())],
                     'reference' => ['nullable', 'string', 'max:500'],
+                    'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+                    'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+                    'google_maps_url' => ['nullable', 'string', 'max:500', 'url', new ValidGoogleMapsUrl()],
                 ]);
 
                 // Cliente nuevo sin cuenta: no se guarda inventario fijo ni de cambio en su ficha
@@ -693,13 +710,8 @@ class RouteExecutionController extends Controller
             $customer = $order->customer;
 
             // Domicilio o sin registrar
-            $hasAddress = !empty($order->delivery_street) || !empty($customer?->address?->street);
-            $street = $order->delivery_street ?: $customer?->address?->street;
-            $ext = $order->delivery_exterior_number ?: $customer?->address?->exterior_number;
-            $col = $order->delivery_neighborhood ?: $customer?->address?->neighborhood;
-            $addressSummary = $hasAddress
-                ? ($street . ($ext ? ' #' . $ext : '') . ($col ? ', ' . $col : ''))
-                : 'Sin domicilio registrado (Servicio al paso)';
+            $loc = $this->formatOrderLocationData($order, 'Sin domicilio registrado (Servicio al paso)');
+            $addressSummary = $loc['summary'];
 
             // Normalización de zona dinámica
             $rawZone = $order->delivery_zone ?: $customer?->address?->delivery_zone;
@@ -735,6 +747,8 @@ class RouteExecutionController extends Controller
                 'fixed_quantity_pending' => $pendingToCollect,
                 'total_fixed_in_order' => (int) ($fixedItem?->quantity ?? 0),
                 'address_summary' => $addressSummary,
+                'maps_url' => $loc['maps_url'],
+                'maps_is_exact' => $loc['maps_is_exact'],
                 'delivery_zone' => $zoneLabel,
                 'delivery_zone_key' => $zoneKey,
                 'is_assigned_to_current_route' => $isAssignedToCurrentRoute,
@@ -949,13 +963,8 @@ class RouteExecutionController extends Controller
             $customer = $order?->customer;
             $readyQty = $item->getReadyToLoadQuantity();
 
-            $hasAddress = !empty($order->delivery_street) || !empty($customer?->address?->street);
-            $street = $order->delivery_street ?: $customer?->address?->street;
-            $ext = $order->delivery_exterior_number ?: $customer?->address?->exterior_number;
-            $col = $order->delivery_neighborhood ?: $customer?->address?->neighborhood;
-            $addressSummary = $hasAddress
-                ? ($street . ($ext ? ' #' . $ext : '') . ($col ? ', ' . $col : ''))
-                : 'Sin domicilio registrado';
+            $loc = $this->formatOrderLocationData($order, 'Sin domicilio registrado');
+            $addressSummary = $loc['summary'];
 
             $phone = $order->recipient_phone ?: $customer?->phone;
 
@@ -1116,20 +1125,12 @@ class RouteExecutionController extends Controller
     public function deliverFixed(Order $order, Request $request): RedirectResponse
     {
         $user = $request->user();
-        $validated = $request->validate([
-            'quantity_delivered' => ['required', 'integer', 'min:1'],
-            'payment_action' => ['required', 'string', 'in:already_paid,full_cash,partial_cash,defer'],
-            'cash_tendered' => ['nullable', 'numeric', 'min:0'],
-            'units_paid_cash' => ['nullable', 'integer', 'min:0'],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ]);
-
+        $validated = $this->validateRepartoDelivery($request);
         $delivered = (int) $validated['quantity_delivered'];
-        $action = $validated['payment_action'];
         $refillPrice = $this->settingService->getCurrentRefillPrice();
 
         try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($order, $delivered, $action, $validated, $refillPrice, $user) {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($order, $delivered, $validated, $refillPrice, $user) {
                 $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
                 if ($lockedOrder->isCancelled() || $lockedOrder->isDelivered()) {
                     throw new OrderBusinessRuleException("El pedido {$lockedOrder->folio} ya fue entregado o cancelado.", 'deliver', 422);
@@ -1146,8 +1147,6 @@ class RouteExecutionController extends Controller
                         422
                     );
                 }
-
-                $previousOrderStatus = $lockedOrder->status;
 
                 // 1. Movimiento de custodia de entrega
                 BottleCustodyMovement::create([
@@ -1166,123 +1165,287 @@ class RouteExecutionController extends Controller
                     'created_at' => now(),
                 ]);
 
-                // 2. Cobros, validación de anticipos y promoción semanal 9+1
-                $advancePaidBottles = (int) $lockedOrder->payments()->sum('bottles_covered_count');
-                $alreadyDeliveredBefore = (int) $item->delivered_quantity;
-                $coveredRemainingByAdvance = max(0, $advancePaidBottles - $alreadyDeliveredBefore);
-                $unpaidBottles = max(0, $delivered - $coveredRemainingByAdvance);
-
-                if ($action === 'already_paid') {
-                    if ($unpaidBottles > 0) {
-                        throw new OrderBusinessRuleException(
-                            "Faltan {$unpaidBottles} botellón(es) por cobrar; el anticipo registrado no cubre toda esta entrega.",
-                            'deliver',
-                            422
-                        );
-                    }
-                } elseif ($unpaidBottles > 0) {
-                    $unitsToCharge = $unpaidBottles;
-                    $promo = $this->promotionService->checkOrGenerateWeeklyPromotion($customer);
-                    if ($promo && $promo->isAvailable() && $unitsToCharge > 0) {
-                        $this->promotionService->redeemPromotion($promo, $lockedOrder, $item);
-                        $this->debtService->recordCharge($lockedOrder, $item, 1, $refillPrice, true);
-                        $unitsToCharge -= 1;
-                    }
-
-                    if ($unitsToCharge > 0) {
-                        $paidUnits = match ($action) {
-                            'full_cash' => $unitsToCharge,
-                            'partial_cash' => min($unitsToCharge, max(0, (int) ($validated['units_paid_cash'] ?? 0))),
-                            default => 0,
-                        };
-                        $deferUnits = $unitsToCharge - $paidUnits;
-
-                        if ($deferUnits > 0 && !$this->debtService->canChargeDebt($customer, $deferUnits)) {
-                            $limit = $this->settingService->getMaxPendingPaymentBottles();
-                            $pending = $this->debtService->getPendingDebtBottles($customer);
-                            throw new OrderBusinessRuleException("No se pueden fiar {$deferUnits} botellones. El cliente cuenta con {$pending} pendientes y el límite es {$limit}.", 'debt_limit', 422);
-                        }
-
-                        $charge = $this->debtService->recordCharge($lockedOrder, $item, $unitsToCharge, $refillPrice, false);
-                        if ($paidUnits > 0) {
-                            $cash = isset($validated['cash_tendered']) ? (float) $validated['cash_tendered'] : round($paidUnits * $refillPrice, 2);
-                            $this->debtService->recordPayment(
-                                $customer,
-                                $cash,
-                                $user,
-                                $lockedOrder,
-                                $action === 'partial_cash'
-                                    ? "Pago parcial de {$paidUnits} fijos en efectivo al entregar"
-                                    : "Cobro de {$paidUnits} fijos al entregar",
-                                $paidUnits
-                            );
-
-                            if ($deferUnits > 0) {
-                                $newPromo = $this->promotionService->checkOrGenerateWeeklyPromotion($customer);
-                                if ($newPromo && $newPromo->isAvailable()) {
-                                    $this->promotionService->redeemPromotion($newPromo, $lockedOrder, $item);
-                                    $this->debtService->recordCharge($lockedOrder, $item, 1, $refillPrice, true);
-                                    $charge->refresh();
-                                    $remainingUnits = $unitsToCharge - 1;
-                                    $charge->update([
-                                        'quantity_delivered' => $remainingUnits,
-                                        'total_amount' => round($remainingUnits * $refillPrice, 2),
-                                        'status' => ($charge->paid_amount >= round($remainingUnits * $refillPrice, 2))
-                                            ? OrderCharge::STATUS_PAID
-                                            : OrderCharge::STATUS_PARTIALLY_PAID,
-                                    ]);
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 3. Actualizar Item, Pedido y posible parada pendiente
-                $newDelivered = $alreadyDeliveredBefore + $delivered;
-                $resolvedUnits = $newDelivered + (int) $item->cancelled_quantity + (int) $item->damaged_quantity;
-                $allDelivered = $resolvedUnits >= (int) $item->quantity;
-
-                $item->update([
-                    'delivered_quantity' => $newDelivered,
-                    'unit_price' => $refillPrice,
-                    'status' => $allDelivered ? OrderItem::STATUS_DELIVERED : OrderItem::STATUS_OUT_FOR_DELIVERY,
-                ]);
-
-                $lockedOrder->refresh();
-                $orderCompleted = true;
-                foreach ($lockedOrder->items as $it) {
-                    $itResolved = (int) $it->delivered_quantity + (int) $it->cancelled_quantity + (int) $it->damaged_quantity;
-                    if ($itResolved < (int) $it->quantity) {
-                        $orderCompleted = false;
-                        break;
-                    }
-                }
-
-                if ($orderCompleted && !$lockedOrder->hasCollectedFixedCustody()) {
-                    $lockedOrder->update(['status' => Order::STATUS_DELIVERED]);
-                    OrderStatusHistory::create([
-                        'order_id' => $lockedOrder->id,
-                        'previous_status' => $previousOrderStatus,
-                        'new_status' => Order::STATUS_DELIVERED,
-                        'user_id' => $user->id,
-                        'reason' => "Entrega de {$delivered} fijos concluida exitosamente",
-                        'created_at' => now(),
-                    ]);
-
-                    RouteStop::where('order_id', $lockedOrder->id)
-                        ->where('status', RouteStop::STATUS_PENDING)
-                        ->update([
-                            'status' => RouteStop::STATUS_COMPLETED,
-                            'completed_at' => now(),
-                            'notes' => 'Entrega de fijos concluida desde Reparto',
-                        ]);
-                }
+                $this->processRepartoDeliveryBillingAndCompletion(
+                    $lockedOrder,
+                    $item,
+                    $customer,
+                    $delivered,
+                    $validated,
+                    $refillPrice,
+                    $user,
+                    false
+                );
             });
 
             return back()->with('success', "{$delivered} botellón(es) fijos entregados exitosamente al cliente.");
         } catch (OrderBusinessRuleException $e) {
             return back()->withErrors(['deliver' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Confirma la entrega física de botellones de cambio de 20 L bajo política estricta 1:1
+     * (por cada lleno entregado se recibe 1 vacío) con el mismo flujo de cobro que Fijos.
+     */
+    public function deliverExchange(Order $order, Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $validated = $this->validateRepartoDelivery($request);
+        $delivered = (int) $validated['quantity_delivered'];
+        $refillPrice = $this->settingService->getCurrentRefillPrice();
+
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($order, $delivered, $validated, $refillPrice, $user) {
+                $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
+                if ($lockedOrder->isCancelled() || $lockedOrder->isDelivered()) {
+                    throw new OrderBusinessRuleException("El pedido {$lockedOrder->folio} ya fue entregado o cancelado.", 'deliver', 422);
+                }
+
+                $item = $lockedOrder->items()->where('type', OrderItem::TYPE_EXCHANGE)->lockForUpdate()->firstOrFail();
+                $customer = Customer::lockForUpdate()->findOrFail($lockedOrder->customer_id);
+                $pendingExchange = max(0, (int) $item->quantity - (int) $item->delivered_quantity - (int) $item->cancelled_quantity);
+
+                if ($delivered > $pendingExchange) {
+                    throw new OrderBusinessRuleException(
+                        "No se pueden entregar {$delivered} botellón(es) de cambio. Pendientes del pedido: {$pendingExchange}.",
+                        'quantity_delivered',
+                        422
+                    );
+                }
+
+                $driver = $this->routeService->resolveActiveDriver($user->hasRole('Repartidor') ? $user : null);
+
+                // Política 1:1: se descuentan N llenos del camión y entran exactamente N vacíos
+                $this->truckInventoryService->decrementExchangeFullForDelivery($driver, $delivered);
+                $this->truckInventoryService->incrementExchangeEmptyCollected($driver, $delivered);
+
+                BottleCustodyMovement::create([
+                    'order_id' => $lockedOrder->id,
+                    'order_item_id' => $item->id,
+                    'customer_id' => $customer->id,
+                    'user_id' => $driver->id,
+                    'movement_type' => BottleCustodyMovement::TYPE_COLLECTION_EXCHANGE_EMPTY,
+                    'bottle_type' => OrderItem::TYPE_EXCHANGE,
+                    'bottle_condition' => BottleCustodyMovement::CONDITION_EMPTY,
+                    'quantity' => $delivered,
+                    'origin' => 'customer',
+                    'destination' => 'truck',
+                    'status' => BottleCustodyMovement::STATUS_ACCEPTED,
+                    'notes' => 'Recolección de vacíos de cambio (1:1) al entregar',
+                    'created_at' => now(),
+                ]);
+
+                BottleCustodyMovement::create([
+                    'order_id' => $lockedOrder->id,
+                    'order_item_id' => $item->id,
+                    'customer_id' => $customer->id,
+                    'user_id' => $driver->id,
+                    'movement_type' => BottleCustodyMovement::TYPE_DELIVERY_REFILL_TO_CUSTOMER,
+                    'bottle_type' => OrderItem::TYPE_EXCHANGE,
+                    'bottle_condition' => BottleCustodyMovement::CONDITION_FULL,
+                    'quantity' => $delivered,
+                    'origin' => 'truck',
+                    'destination' => 'customer',
+                    'status' => BottleCustodyMovement::STATUS_ACCEPTED,
+                    'notes' => $validated['notes'] ?? 'Entrega de botellones de cambio llenos (1:1)',
+                    'created_at' => now(),
+                ]);
+
+                $this->processRepartoDeliveryBillingAndCompletion(
+                    $lockedOrder,
+                    $item,
+                    $customer,
+                    $delivered,
+                    $validated,
+                    $refillPrice,
+                    $user,
+                    true
+                );
+            });
+
+            return back()->with('success', "{$delivered} botellón(es) de cambio entregados exitosamente al cliente.");
+        } catch (OrderBusinessRuleException $e) {
+            return back()->withErrors(['deliver' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Valida la carga útil común de entrega y cobro desde Reparto.
+     */
+    protected function validateRepartoDelivery(Request $request): array
+    {
+        return $request->validate([
+            'quantity_delivered' => ['required', 'integer', 'min:1'],
+            'payment_action' => ['required', 'string', 'in:already_paid,full_cash,partial_cash,defer'],
+            'cash_tendered' => ['nullable', 'numeric', 'min:0'],
+            'units_paid_cash' => ['nullable', 'integer', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+    }
+
+    /**
+     * Procesa cobros, anticipos, promoción 9+1 y cierre del ítem/pedido de forma uniforme para Fijos y Cambios.
+     */
+    protected function processRepartoDeliveryBillingAndCompletion(
+        Order $lockedOrder,
+        OrderItem $item,
+        Customer $customer,
+        int $delivered,
+        array $validated,
+        float $refillPrice,
+        User $user,
+        bool $isExchange
+    ): void {
+        $action = $validated['payment_action'];
+        $previousOrderStatus = $lockedOrder->status;
+        $label = $isExchange ? 'cambios' : 'fijos';
+
+        $advancePaidBottles = (int) $lockedOrder->payments()->sum('bottles_covered_count');
+        $alreadyDeliveredBefore = (int) $item->delivered_quantity;
+        $coveredRemainingByAdvance = max(0, $advancePaidBottles - $alreadyDeliveredBefore);
+        $unpaidBottles = max(0, $delivered - $coveredRemainingByAdvance);
+
+        if ($action === 'already_paid') {
+            if ($unpaidBottles > 0) {
+                throw new OrderBusinessRuleException(
+                    "Faltan {$unpaidBottles} botellón(es) por cobrar; el anticipo registrado no cubre toda esta entrega.",
+                    'deliver',
+                    422
+                );
+            }
+        } elseif ($unpaidBottles > 0) {
+            $unitsToCharge = $unpaidBottles;
+            $promo = $this->promotionService->checkOrGenerateWeeklyPromotion($customer);
+            if ($promo && $promo->isAvailable() && $unitsToCharge > 0) {
+                $this->promotionService->redeemPromotion($promo, $lockedOrder, $item);
+                $this->debtService->recordCharge($lockedOrder, $item, 1, $refillPrice, true);
+                $unitsToCharge -= 1;
+            }
+
+            if ($unitsToCharge > 0) {
+                $paidUnits = match ($action) {
+                    'full_cash' => $unitsToCharge,
+                    'partial_cash' => min($unitsToCharge, max(0, (int) ($validated['units_paid_cash'] ?? 0))),
+                    default => 0,
+                };
+                $deferUnits = $unitsToCharge - $paidUnits;
+
+                if ($deferUnits > 0 && !$this->debtService->canChargeDebt($customer, $deferUnits)) {
+                    $limit = $this->settingService->getMaxPendingPaymentBottles();
+                    $pending = $this->debtService->getPendingDebtBottles($customer);
+                    throw new OrderBusinessRuleException(
+                        "No se pueden fiar {$deferUnits} botellones. El cliente cuenta con {$pending} pendientes y el límite es {$limit}.",
+                        'debt_limit',
+                        422
+                    );
+                }
+
+                $charge = $this->debtService->recordCharge($lockedOrder, $item, $unitsToCharge, $refillPrice, false);
+                if ($paidUnits > 0) {
+                    $cash = isset($validated['cash_tendered']) ? (float) $validated['cash_tendered'] : round($paidUnits * $refillPrice, 2);
+                    $this->debtService->recordPayment(
+                        $customer,
+                        $cash,
+                        $user,
+                        $lockedOrder,
+                        $action === 'partial_cash'
+                            ? "Pago parcial de {$paidUnits} {$label} en efectivo al entregar"
+                            : "Cobro de {$paidUnits} {$label} al entregar",
+                        $paidUnits
+                    );
+
+                    if ($deferUnits > 0) {
+                        $newPromo = $this->promotionService->checkOrGenerateWeeklyPromotion($customer);
+                        if ($newPromo && $newPromo->isAvailable()) {
+                            $this->promotionService->redeemPromotion($newPromo, $lockedOrder, $item);
+                            $this->debtService->recordCharge($lockedOrder, $item, 1, $refillPrice, true);
+                            $charge->refresh();
+                            $remainingUnits = $unitsToCharge - 1;
+                            $charge->update([
+                                'quantity_delivered' => $remainingUnits,
+                                'total_amount' => round($remainingUnits * $refillPrice, 2),
+                                'status' => ($charge->paid_amount >= round($remainingUnits * $refillPrice, 2))
+                                    ? OrderCharge::STATUS_PAID
+                                    : OrderCharge::STATUS_PARTIALLY_PAID,
+                            ]);
+                        }
+                    }
+                }
+            }
+        }
+
+        $newDelivered = $alreadyDeliveredBefore + $delivered;
+        $resolvedUnits = $newDelivered + (int) $item->cancelled_quantity + (int) $item->damaged_quantity;
+        $allDelivered = $resolvedUnits >= (int) $item->quantity;
+
+        $itemUpdate = [
+            'delivered_quantity' => $newDelivered,
+            'unit_price' => $refillPrice,
+            'status' => $allDelivered ? OrderItem::STATUS_DELIVERED : OrderItem::STATUS_OUT_FOR_DELIVERY,
+        ];
+        if ($isExchange) {
+            $itemUpdate['collected_quantity'] = (int) $item->collected_quantity + $delivered;
+        }
+        $item->update($itemUpdate);
+
+        $lockedOrder->refresh();
+        $orderCompleted = true;
+        foreach ($lockedOrder->items as $it) {
+            $itResolved = (int) $it->delivered_quantity + (int) $it->cancelled_quantity + (int) $it->damaged_quantity;
+            if ($itResolved < (int) $it->quantity) {
+                $orderCompleted = false;
+                break;
+            }
+        }
+
+        if ($orderCompleted && !$lockedOrder->hasCollectedFixedCustody()) {
+            $lockedOrder->update(['status' => Order::STATUS_DELIVERED]);
+            OrderStatusHistory::create([
+                'order_id' => $lockedOrder->id,
+                'previous_status' => $previousOrderStatus,
+                'new_status' => Order::STATUS_DELIVERED,
+                'user_id' => $user->id,
+                'reason' => "Entrega de {$delivered} {$label} concluida exitosamente",
+                'created_at' => now(),
+            ]);
+
+            RouteStop::where('order_id', $lockedOrder->id)
+                ->where('status', RouteStop::STATUS_PENDING)
+                ->update([
+                    'status' => RouteStop::STATUS_COMPLETED,
+                    'completed_at' => now(),
+                    'notes' => "Entrega de {$label} concluida desde Reparto",
+                ]);
+        }
+    }
+
+    /**
+     * Formatea la dirección legible y metadatos de Google Maps para las vistas de Reparto.
+     *
+     * @return array{summary: string, has_address: bool, maps_url: ?string, maps_is_exact: bool, has_real_street: bool}
+     */
+    private function formatOrderLocationData(Order $order, string $emptyFallback): array
+    {
+        $customer = $order->customer;
+        $mapsData = CustomerAddress::resolveOrderMapsData($order);
+        $summary = CustomerAddress::formatDisplayAddress(
+            $order->delivery_street ?: $customer?->address?->street,
+            $order->delivery_exterior_number ?: $customer?->address?->exterior_number,
+            $order->delivery_neighborhood ?: $customer?->address?->neighborhood,
+            $order->delivery_city ?: $customer?->address?->city,
+            $order->delivery_postal_code ?: $customer?->address?->postal_code,
+            false,
+            $mapsData['maps_is_exact'],
+            $emptyFallback
+        );
+
+        return [
+            'summary' => $summary,
+            'has_address' => $mapsData['has_real_street'] || $mapsData['maps_is_exact'],
+            'maps_url' => $mapsData['maps_url'],
+            'maps_is_exact' => $mapsData['maps_is_exact'],
+            'has_real_street' => $mapsData['has_real_street'],
+        ];
     }
 
     /**
@@ -1359,13 +1522,8 @@ class RouteExecutionController extends Controller
             $unpaidAmount = round($unpaidInTruck * $refillPrice, 2);
 
             // Ubicación
-            $hasAddress = !empty($order->delivery_street) || !empty($customer?->address?->street);
-            $street = $order->delivery_street ?: $customer?->address?->street;
-            $ext = $order->delivery_exterior_number ?: $customer?->address?->exterior_number;
-            $col = $order->delivery_neighborhood ?: $customer?->address?->neighborhood;
-            $addressSummary = $hasAddress
-                ? ($street . ($ext ? ' #' . $ext : '') . ($col ? ', ' . $col : ''))
-                : 'Sin domicilio registrado';
+            $loc = $this->formatOrderLocationData($order, 'Sin domicilio registrado');
+            $addressSummary = $loc['summary'];
 
             // Normalización de zona dinámica
             $rawZone = $order->delivery_zone ?: $customer?->address?->delivery_zone;
@@ -1426,6 +1584,8 @@ class RouteExecutionController extends Controller
                 'unpaid_amount' => $unpaidAmount,
                 'unit_price' => $refillPrice,
                 'address_summary' => $addressSummary,
+                'maps_url' => $loc['maps_url'],
+                'maps_is_exact' => $loc['maps_is_exact'],
                 'delivery_zone' => $zoneLabel,
                 'delivery_zone_key' => $zoneKey,
                 'traffic_light' => $trafficLight,

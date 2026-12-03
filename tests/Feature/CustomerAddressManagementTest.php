@@ -690,5 +690,41 @@ class CustomerAddressManagementTest extends TestCase
             'deleted_at' => null,
         ]);
     }
+
+    /**
+     * 24. El cliente con cuenta puede guardar y actualizar su ubicación GPS de Google Maps junto con su zona obligatoria.
+     */
+    public function test_client_address_saves_and_validates_google_maps_location_with_zone(): void
+    {
+        $response = $this->actingAs($this->clientUser)
+            ->post(route('cliente.addresses.store'), [
+                'municipality_type' => 'hocaba',
+                'delivery_zone' => 'east',
+                'street_and_number' => 'Calle 18 #90 x 19 y 21',
+                'reference' => 'Casa esquina portón azul',
+                'latitude' => 20.814365,
+                'longitude' => -89.249962,
+            ]);
+
+        $response->assertRedirect(route('cliente.addresses.index'));
+        $response->assertSessionHasNoErrors();
+
+        $saved = $this->customerWithAccount->fresh()->address;
+        $this->assertNotNull($saved);
+        $this->assertSame('east', $saved->delivery_zone);
+        $this->assertEquals(20.814365, (float) $saved->latitude);
+        $this->assertEquals(-89.249962, (float) $saved->longitude);
+        $this->assertSame('https://www.google.com/maps?q=20.814365,-89.249962', $saved->maps_url);
+
+        // Rechaza enlace que no pertenece a Google Maps
+        $invalidUrlRes = $this->actingAs($this->clientUser)
+            ->put(route('cliente.addresses.update'), [
+                'municipality_type' => 'hocaba',
+                'delivery_zone' => 'east',
+                'street_and_number' => 'Calle 18 #90 x 19 y 21',
+                'google_maps_url' => 'https://sitio-externo.com/mapa?q=20.8,-89.2',
+            ]);
+        $invalidUrlRes->assertSessionHasErrors('google_maps_url');
+    }
 }
 

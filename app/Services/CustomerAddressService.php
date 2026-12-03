@@ -65,6 +65,7 @@ class CustomerAddressService
             $address->delivery_zone = $deliveryZone;
             $address->preferred_time_window = null;
             $address->is_default = true;
+            $this->applyLocationData($address, $data);
             $address->save();
 
             return $address;
@@ -109,10 +110,24 @@ class CustomerAddressService
             $address->delivery_zone = $deliveryZone;
             $address->reference = !empty($data['reference']) ? trim($data['reference']) : null;
             $address->is_default = true;
+            $this->applyLocationData($address, $data);
             $address->save();
 
             return $address;
         });
+    }
+
+    /**
+     * Aplica coordenadas GPS y URL de Google Maps si fueron enviadas o las limpia si se retiraron.
+     */
+    private function applyLocationData(CustomerAddress $address, array $data): void
+    {
+        if (array_key_exists('latitude', $data) || array_key_exists('longitude', $data) || array_key_exists('google_maps_url', $data)) {
+            $geo = CustomerAddress::normalizeGeoInput($data);
+            $address->latitude = $geo['latitude'];
+            $address->longitude = $geo['longitude'];
+            $address->google_maps_url = $geo['google_maps_url'];
+        }
     }
 
     /**

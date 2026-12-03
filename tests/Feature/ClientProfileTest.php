@@ -470,5 +470,53 @@ class ClientProfileTest extends TestCase
 
         $response->assertRedirect(route('login'));
     }
+
+    /**
+     * 19. El perfil del cliente rechaza números en nombre, apodo solo numérico y teléfono distinto de 10 dígitos.
+     */
+    public function test_client_profile_validates_name_nickname_and_10_digit_phone(): void
+    {
+        $badName = $this->actingAs($this->clientUser)
+            ->patch(route('profile.update'), [
+                'name' => 'José 999',
+                'email' => 'jose.perez@example.com',
+                'phone' => '9991234567',
+                'nickname' => 'Don Pepe',
+            ]);
+        $badName->assertSessionHasErrors('name');
+
+        $badNickname = $this->actingAs($this->clientUser)
+            ->patch(route('profile.update'), [
+                'name' => 'José Antonio Pérez López',
+                'email' => 'jose.perez@example.com',
+                'phone' => '9991234567',
+                'nickname' => '12345',
+            ]);
+        $badNickname->assertSessionHasErrors('nickname');
+
+        $badPhone = $this->actingAs($this->clientUser)
+            ->patch(route('profile.update'), [
+                'name' => 'José Antonio Pérez López',
+                'email' => 'jose.perez@example.com',
+                'phone' => '999123',
+                'nickname' => 'Don Pepe',
+            ]);
+        $badPhone->assertSessionHasErrors('phone');
+    }
+
+    /**
+     * 20. El cliente no puede configurar más de 10 botellones desde su perfil.
+     */
+    public function test_client_cannot_set_more_than_10_bottles_in_profile(): void
+    {
+        $response = $this->actingAs($this->clientUser)
+            ->put(route('cliente.bottles.update'), [
+                'bottle_type' => 'fixed',
+                'bottles_count' => 11,
+            ]);
+
+        $response->assertSessionHasErrors('bottles_count');
+        $this->assertEquals(3, $this->customer->fresh()->fixed_bottles_count);
+    }
 }
 

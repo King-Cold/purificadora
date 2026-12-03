@@ -182,4 +182,55 @@ class RepartidorDirectServiceRedesignTest extends TestCase
 
         $response->assertSessionHasErrors(['direct']);
     }
+
+    /**
+     * Prueba 4: Nuevo cliente en Pedido al paso conserva zona de reparto y ubicación GPS/Google Maps en ficha y Reparto.
+     */
+    public function test_direct_service_new_customer_saves_zone_and_google_maps_location_for_delivery(): void
+    {
+        TruckInventory::create([
+            'driver_user_id' => $this->driver->id,
+            'exchange_full_available' => 0,
+            'exchange_empty_collected' => 0,
+        ]);
+
+        $response = $this->actingAs($this->driver)
+            ->post(route('repartidor.direct-service.store'), [
+                'nickname' => 'Tienda El GPS',
+                'delivery_zone' => 'south',
+                'latitude' => 20.815234,
+                'longitude' => -89.25112,
+                'service_type' => 'fijos',
+                'fixed_quantity' => 2,
+                'exchange_quantity' => 0,
+                'exchange_empty_received' => 0,
+            ]);
+
+        $response->assertRedirect(route('repartidor.reparto'));
+        $response->assertSessionHasNoErrors();
+
+        $customer = \App\Models\Customer::where('nickname', 'Tienda El GPS')->with('address')->firstOrFail();
+        $this->assertNotNull($customer->address);
+        $this->assertSame('south', $customer->address->delivery_zone);
+        $this->assertEquals(20.815234, (float) $customer->address->latitude);
+        $this->assertEquals(-89.25112, (float) $customer->address->longitude);
+        $this->assertSame('https://www.google.com/maps?q=20.815234,-89.25112', $customer->address->maps_url);
+
+        $order = Order::where('customer_id', $customer->id)->firstOrFail();
+        $this->assertSame('https://www.google.com/maps?q=20.815234,-89.25112', $order->address_snapshot['google_maps_url'] ?? null);
+
+        // Alta rápida independiente también guarda zona + ubicación GPS
+        $quickRes = $this->actingAs($this->driver)
+            ->post(route('repartidor.customers.store-quick'), [
+                'nickname' => 'Doña Mapa Rápido',
+                'delivery_zone' => 'west',
+                'google_maps_url' => '20.816500, -89.248100',
+            ]);
+        $quickRes->assertRedirect();
+        $quickRes->assertSessionHasNoErrors();
+
+        $quickCustomer = \App\Models\Customer::where('nickname', 'Doña Mapa Rápido')->with('address')->firstOrFail();
+        $this->assertSame('west', $quickCustomer->address?->delivery_zone);
+        $this->assertSame('https://www.google.com/maps?q=20.8165,-89.2481', $quickCustomer->address?->maps_url);
+    }
 }

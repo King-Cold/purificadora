@@ -313,6 +313,7 @@ class CustomerController extends Controller
                     : 'Otro municipio (' . $address->city . ')',
                 'reference' => $address->reference,
                 'full_address' => $address->full_address,
+                'maps_url' => $address->maps_url,
             ];
         }
 

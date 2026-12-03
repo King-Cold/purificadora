@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import InputLabel from '@/Components/InputLabel.vue';
+import LocationCaptureField from '@/Components/LocationCaptureField.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputError from '@/Components/InputError.vue';
 import {
@@ -167,6 +168,16 @@ const selectOtherMunicipality = () => {
             </select>
             <InputError :message="form.errors.delivery_zone" />
         </div>
+
+        <!-- 2b. Ubicación exacta en Google Maps -->
+        <LocationCaptureField
+            v-model:latitude="form.latitude"
+            v-model:longitude="form.longitude"
+            v-model:google-maps-url="form.google_maps_url"
+            title="Ubicación en Google Maps (opcional)"
+            subtitle="Toca el botón para guardar tu ubicación GPS actual y ayudar al repartidor. Aun así selecciona tu zona arriba."
+            :error="form.errors.latitude || form.errors.longitude || form.errors.google_maps_url"
+        />
 
         <!-- 3. Calle y número -->
         <div>

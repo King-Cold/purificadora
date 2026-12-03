@@ -555,6 +555,16 @@ const getStopStatusBadge = (status) => {
                                 <div>
                                     <p class="font-medium text-slate-800">{{ stop.address_summary }}</p>
                                     <p class="text-[11px] text-slate-400">Zona: {{ stop.delivery_zone }}</p>
+                                    <a
+                                        v-if="stop.maps_url"
+                                        :href="stop.maps_url"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#0071BA] hover:underline"
+                                    >
+                                        <i class="fa-solid fa-map-location-dot text-[11px]"></i>
+                                        <span>{{ stop.maps_is_exact ? 'Abrir ubicación en Google Maps' : 'Abrir en Google Maps' }}</span>
+                                    </a>
                                 </div>
                             </div>
 

@@ -21,11 +21,24 @@ class BottleController extends Controller
             abort(401, 'No autenticado.');
         }
 
+        $maxBottles = Customer::MAX_SELF_SERVICE_BOTTLES;
+
         $validated = $request->validate([
             'bottle_type' => ['nullable', 'string', 'in:fixed,exchange,none'],
-            'bottles_count' => ['nullable', 'integer', 'min:0', 'max:500'],
-            'fixed_bottles_count' => ['nullable', 'integer', 'min:0', 'max:500'],
-            'exchange_bottles_count' => ['nullable', 'integer', 'min:0', 'max:500'],
+            'bottles_count' => ['nullable', 'integer', 'min:0', "max:{$maxBottles}"],
+            'fixed_bottles_count' => ['nullable', 'integer', 'min:0', "max:{$maxBottles}"],
+            'exchange_bottles_count' => ['nullable', 'integer', 'min:0', "max:{$maxBottles}"],
+        ], [
+            'bottle_type.in' => 'La modalidad de botellón seleccionada no es válida.',
+            'bottles_count.integer' => 'La cantidad de botellones debe ser un número entero.',
+            'bottles_count.min' => 'La cantidad mínima permitida es 0 botellones.',
+            'bottles_count.max' => "La cantidad máxima permitida es de {$maxBottles} botellones por cuenta.",
+            'fixed_bottles_count.integer' => 'La cantidad de botellones fijos debe ser un número entero.',
+            'fixed_bottles_count.min' => 'La cantidad mínima permitida es 0 botellones.',
+            'fixed_bottles_count.max' => "La cantidad máxima permitida es de {$maxBottles} botellones por cuenta.",
+            'exchange_bottles_count.integer' => 'La cantidad de botellones de cambio debe ser un número entero.',
+            'exchange_bottles_count.min' => 'La cantidad mínima permitida es 0 botellones.',
+            'exchange_bottles_count.max' => "La cantidad máxima permitida es de {$maxBottles} botellones por cuenta.",
         ]);
 
         if (isset($validated['bottle_type'])) {

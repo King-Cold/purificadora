@@ -516,6 +516,9 @@ class OrderService
             'delivery_reference' => $address->reference,
             'delivery_zone' => $address->delivery_zone,
             'delivery_zone_label' => $address->zone_label,
+            'delivery_latitude' => $address->latitude !== null ? (float) $address->latitude : null,
+            'delivery_longitude' => $address->longitude !== null ? (float) $address->longitude : null,
+            'google_maps_url' => $address->maps_url,
             'snapshot_created_at' => now()->toIso8601String(),
         ];
     }

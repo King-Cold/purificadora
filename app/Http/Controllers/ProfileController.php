@@ -74,6 +74,7 @@ class ProfileController extends Controller
                     'zone_label' => $address->zone_label ?: 'Sin zona asignada',
                     'reference' => $address->reference,
                     'full_address' => $address->full_address,
+                    'maps_url' => $address->maps_url,
                     'has_address' => true,
                 ] : [
                     'has_address' => false,

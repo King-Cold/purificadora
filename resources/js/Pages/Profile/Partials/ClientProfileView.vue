@@ -12,11 +12,23 @@ import {
     User as IconUser,
     Wallet as IconWallet,
     ChevronRight as IconChevronRight,
+    ExternalLink as IconExternalLink,
 } from 'lucide-vue-next';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import UpdatePasswordForm from './UpdatePasswordForm.vue';
+import {
+    MAX_SELF_SERVICE_BOTTLES,
+    sanitizeNickname,
+    sanitizePersonName,
+    sanitizePhone,
+    validateBottlesCount,
+    validateEmailDomain,
+    validateNickname,
+    validatePersonName,
+    validatePhone,
+} from '@/Utils/formValidators';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
@@ -49,6 +61,26 @@ const form = useForm({
 const formRecentlySuccessful = ref(false);
 
 const submit = () => {
+    form.name = sanitizePersonName(form.name).trim().replace(/\s+/g, ' ');
+    form.nickname = sanitizeNickname(form.nickname).trim().replace(/\s+/g, ' ');
+    form.phone = sanitizePhone(form.phone);
+    form.email = String(form.email || '').trim().toLowerCase();
+
+    form.clearErrors();
+    const nameErr = validatePersonName(form.name);
+    const nickErr = validateNickname(form.nickname);
+    const phoneErr = validatePhone(form.phone);
+    const emailErr = validateEmailDomain(form.email);
+
+    if (nameErr) form.setError('name', nameErr);
+    if (nickErr) form.setError('nickname', nickErr);
+    if (phoneErr) form.setError('phone', phoneErr);
+    if (emailErr) form.setError('email', emailErr);
+
+    if (nameErr || nickErr || phoneErr || emailErr) {
+        return;
+    }
+
     form.patch(route('profile.update'), {
         preserveScroll: true,
         onSuccess: () => {
@@ -84,8 +116,15 @@ const bottleForm = useForm({
 });
 
 const syncBottleForm = () => {
-    const qty = Number.isFinite(Number(selectedBottleQty.value))
-        ? Math.min(500, Math.max(0, parseInt(selectedBottleQty.value, 10)))
+    bottleForm.clearErrors();
+    const err = validateBottlesCount(selectedBottleQty.value, MAX_SELF_SERVICE_BOTTLES);
+    if (err) {
+        bottleForm.setError('bottles_count', err);
+        return;
+    }
+
+    const qty = Number.isInteger(Number(selectedBottleQty.value))
+        ? Math.min(MAX_SELF_SERVICE_BOTTLES, Math.max(0, Number(selectedBottleQty.value)))
         : 0;
     selectedBottleQty.value = qty;
     bottleForm.bottle_type = selectedBottleType.value;
@@ -136,6 +175,12 @@ const cancelEditBottles = () => {
 };
 
 const submitBottles = () => {
+    bottleForm.clearErrors();
+    const err = validateBottlesCount(selectedBottleQty.value, MAX_SELF_SERVICE_BOTTLES);
+    if (err) {
+        bottleForm.setError('bottles_count', err);
+        return;
+    }
     syncBottleForm();
     bottleForm.put(route('cliente.bottles.update'), {
         preserveScroll: true,
@@ -412,7 +457,9 @@ const formatCurrency = (val) => {
                                 type="text"
                                 class="mt-1 block w-full min-h-[44px] border-[#E9E7F0]"
                                 v-model="form.name"
+                                @input="form.name = sanitizePersonName(form.name)"
                                 required
+                                maxlength="120"
                                 autocomplete="name"
                                 placeholder="Nombre y apellidos"
                             />
@@ -433,6 +480,7 @@ const formatCurrency = (val) => {
                                 type="text"
                                 class="mt-1 block w-full min-h-[44px] border-[#E9E7F0]"
                                 v-model="form.nickname"
+                                @input="form.nickname = sanitizeNickname(form.nickname)"
                                 required
                                 placeholder="Ej. Don Pepe"
                                 maxlength="100"
@@ -444,16 +492,27 @@ const formatCurrency = (val) => {
                         </div>
 
                         <div>
-                            <InputLabel for="phone" value="Número de teléfono *" />
+                            <div class="flex items-center justify-between gap-2">
+                                <InputLabel for="phone" value="Número de celular (10 dígitos) *" />
+                                <span
+                                    class="text-[11px] font-semibold tabular-nums"
+                                    :class="(form.phone || '').length === 10 && !validatePhone(form.phone) ? 'text-emerald-700' : 'text-slate-500'"
+                                >
+                                    {{ (form.phone || '').length }}/10
+                                </span>
+                            </div>
                             <TextInput
                                 id="phone"
-                                type="text"
-                                class="mt-1 block w-full min-h-[44px] border-[#E9E7F0]"
+                                type="tel"
+                                inputmode="numeric"
+                                pattern="[0-9]{10}"
+                                class="mt-1 block w-full min-h-[44px] border-[#E9E7F0] tabular-nums"
                                 v-model="form.phone"
+                                @input="form.phone = sanitizePhone(form.phone)"
                                 required
-                                autocomplete="tel"
-                                placeholder="Ej. 999 123 4567"
-                                maxlength="25"
+                                autocomplete="tel-national"
+                                placeholder="Ej. 9991234567"
+                                maxlength="10"
                             />
                             <InputError class="mt-1" :message="form.errors.phone" />
                         </div>
@@ -579,21 +638,24 @@ const formatCurrency = (val) => {
                                     <span class="text-xs font-bold text-[#1E1545] block">
                                         Cantidad ({{ selectedBottleType === 'fixed' ? 'Fijos' : 'De cambio' }})
                                     </span>
-                                    <span class="text-[11px] text-slate-500">Límite máximo por pedido</span>
+                                    <span class="text-[11px] text-slate-500">Límite máximo por pedido (máx. {{ MAX_SELF_SERVICE_BOTTLES }})</span>
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     <button
                                         type="button"
                                         @click="selectedBottleQty = Math.max(0, (parseInt(selectedBottleQty) || 0) - 1); syncBottleForm()"
-                                        class="h-11 w-11 rounded-xl bg-white border border-[#E9E7F0] text-[#1E1545] hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"
+                                        :disabled="selectedBottleQty <= 0"
+                                        class="h-11 w-11 rounded-xl bg-white border border-[#E9E7F0] text-[#1E1545] hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
                                         aria-label="Restar botellón"
                                     >
                                         <IconMinus class="w-4 h-4" aria-hidden="true" />
                                     </button>
                                     <input
                                         type="number"
+                                        inputmode="numeric"
                                         min="0"
-                                        max="500"
+                                        :max="MAX_SELF_SERVICE_BOTTLES"
+                                        step="1"
                                         v-model.number="selectedBottleQty"
                                         @input="syncBottleForm"
                                         aria-label="Cantidad de botellones"
@@ -601,8 +663,9 @@ const formatCurrency = (val) => {
                                     />
                                     <button
                                         type="button"
-                                        @click="selectedBottleQty = Math.min(500, (parseInt(selectedBottleQty) || 0) + 1); syncBottleForm()"
-                                        class="h-11 w-11 rounded-xl bg-white border border-[#E9E7F0] text-[#1E1545] hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"
+                                        @click="selectedBottleQty = Math.min(MAX_SELF_SERVICE_BOTTLES, (parseInt(selectedBottleQty) || 0) + 1); syncBottleForm()"
+                                        :disabled="selectedBottleQty >= MAX_SELF_SERVICE_BOTTLES"
+                                        class="h-11 w-11 rounded-xl bg-white border border-[#E9E7F0] text-[#1E1545] hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
                                         aria-label="Sumar botellón"
                                     >
                                         <IconPlus class="w-4 h-4" aria-hidden="true" />
@@ -696,7 +759,7 @@ const formatCurrency = (val) => {
                                 </p>
                             </div>
 
-                            <div class="pt-1">
+                            <div class="pt-1 flex flex-wrap items-center gap-2">
                                 <Link
                                     :href="route('cliente.addresses.edit')"
                                     class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-extrabold text-[#1E1545] bg-[#F5F4F8] hover:bg-[#ECE8F8] border border-[#E9E7F0] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
@@ -704,6 +767,17 @@ const formatCurrency = (val) => {
                                     <IconPenSquare class="w-4 h-4 text-[#6D28D9]" aria-hidden="true" />
                                     <span>Editar domicilio</span>
                                 </Link>
+
+                                <a
+                                    v-if="clientData.address.maps_url"
+                                    :href="clientData.address.maps_url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-extrabold text-[#0071BA] bg-[#E9F3F8] hover:bg-[#D8EBF6] border border-[#C8E3F6] transition"
+                                >
+                                    <IconExternalLink class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    <span>Ver en Google Maps</span>
+                                </a>
                             </div>
                         </div>
 
