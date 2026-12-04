@@ -13,6 +13,9 @@ export function useAutoRefreshOnFocus(onlyProps, options = {}) {
     let inFlight = false;
 
     const triggerReload = () => {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            return;
+        }
         if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
             return;
         }

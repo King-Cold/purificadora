@@ -5,7 +5,7 @@ import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
 import CashTenderControl from '@/Components/CashTenderControl.vue';
-import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3';
+import { Head, useForm, usePage, router } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { alertWarning } from '@/utils/swal';
 import {
@@ -14,10 +14,13 @@ import {
     CheckCircle2,
     ChevronDown,
     ChevronRight,
+    Droplets,
     HandCoins,
     Minus,
     Plus,
+    ReceiptText,
     Search,
+    Users,
     X,
 } from 'lucide-vue-next';
 
@@ -44,6 +47,29 @@ const customerRows = computed(() =>
 const totalDebtors = computed(() =>
     Array.isArray(props.customersWithDebt) ? props.customersWithDebt.length : (props.customersWithDebt?.total ?? customerRows.value.length)
 );
+
+const visibleSummary = computed(() =>
+    customerRows.value.reduce(
+        (acc, c) => {
+            acc.amount += Number(c.pending_amount || 0);
+            acc.bottles += Number(c.pending_bottles || 0);
+            if (c.traffic_light?.color === 'red') acc.redCount += 1;
+            return acc;
+        },
+        { amount: 0, bottles: 0, redCount: 0 }
+    )
+);
+
+const isPaginatedList = computed(() => totalDebtors.value > customerRows.value.length);
+
+const getCustomerInitials = (customer) => {
+    const label = (customer?.nickname || customer?.name || 'C').replace(/["']/g, '').trim();
+    const parts = label.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return (label.slice(0, 2) || 'CL').toUpperCase();
+};
 
 const page = usePage();
 const formError = computed(() => page.props.errors?.debt || null);
@@ -200,17 +226,7 @@ const submitSettle = () => {
                     { label: 'Reparto', href: route('repartidor.dashboard') },
                     { label: 'Cobros' },
                 ]"
-            >
-                <template #actions>
-                    <Link
-                        :href="route('repartidor.reparto')"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#4B475C] hover:text-[#1E1545] bg-[#F8F7FC] hover:bg-[#F4F3F8] border border-[#E7E4ED] transition"
-                    >
-                        <i class="fa-solid fa-arrow-left text-xs"></i>
-                        <span>Reparto</span>
-                    </Link>
-                </template>
-            </AdminPageHeader>
+            />
         </template>
 
         <div class="bg-[#F4F3F8] min-h-full py-5 sm:py-6 pb-24 md:pb-16">
@@ -227,101 +243,179 @@ const submitSettle = () => {
                 </div>
 
                 <!-- ============================================================= -->
-                <!-- VISTA 1: LISTA COMPACTA DE CLIENTES CON ADEUDO                -->
+                <!-- VISTA 1: RESUMEN + LISTA DE CLIENTES CON ADEUDO               -->
                 <!-- ============================================================= -->
-                <section
-                    v-if="!activeCustomer"
-                    class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-4 sm:p-5 space-y-4"
-                >
-                    <!-- Buscador minimalista -->
-                    <form @submit.prevent="onSearchSubmit" class="flex items-center gap-2">
-                        <div class="relative flex-1">
-                            <Search class="w-4 h-4 text-[#A6A3B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                            <input
-                                v-model="searchQuery"
-                                type="text"
-                                placeholder="Buscar por apodo o nombre..."
-                                class="w-full h-11 pl-10 pr-9 text-sm rounded-xl border-[#E9E7F0] bg-[#F8F7FC] focus:bg-white text-[#1E1545] placeholder:text-[#A6A3B2] focus:border-[#0071BA] focus:ring-[#0071BA]"
-                            />
+                <div v-if="!activeCustomer" class="space-y-3.5">
+                    <!-- Resumen compacto (sin recargar) -->
+                    <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                        <div class="rounded-2xl border border-[#DCE0F5] bg-white p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(30,21,69,0.03)] flex items-center justify-between gap-2.5">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">Clientes</p>
+                                <p class="text-xl sm:text-2xl font-extrabold text-[#1E1545] tabular-nums leading-tight mt-0.5">
+                                    {{ totalDebtors }}
+                                </p>
+                                <p class="text-[11px] font-medium text-[#747181] truncate mt-0.5">
+                                    {{ visibleSummary.redCount > 0 ? `${visibleSummary.redCount} en límite` : 'Con saldo activo' }}
+                                </p>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-[#ECECFB] text-[#5F5DC4] flex items-center justify-center shrink-0">
+                                <Users class="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl border border-[#F3DFC2] bg-[#FFFDF9] p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(30,21,69,0.03)] flex items-center justify-between gap-2.5">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#A65E09] truncate">
+                                    {{ isPaginatedList ? 'En esta vista' : 'Por cobrar' }}
+                                </p>
+                                <p class="text-xl sm:text-2xl font-extrabold text-[#784205] tabular-nums leading-tight mt-0.5 truncate">
+                                    ${{ formatMoney(visibleSummary.amount) }}
+                                </p>
+                                <p class="text-[11px] font-medium text-[#7D6D58] tabular-nums truncate mt-0.5">
+                                    {{ visibleSummary.bottles }} {{ visibleSummary.bottles === 1 ? 'botellón' : 'botellones' }}
+                                </p>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-[#FFEED1] text-[#B85C00] flex items-center justify-center shrink-0">
+                                <HandCoins class="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <section class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-4 sm:p-5 space-y-4">
+                        <!-- Buscador -->
+                        <form @submit.prevent="onSearchSubmit" class="flex items-center gap-2">
+                            <div class="relative flex-1">
+                                <Search class="w-4 h-4 text-[#8E8A9E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                    v-model="searchQuery"
+                                    type="text"
+                                    placeholder="Buscar por apodo o nombre..."
+                                    class="w-full h-11 pl-10 pr-9 text-sm rounded-xl border-[#E6E4F0] bg-[#F8F7FC] focus:bg-white text-[#1E1545] placeholder:text-[#9A96AB] focus:border-[#5F5DC4] focus:ring-[#5F5DC4]/20"
+                                />
+                                <button
+                                    v-if="searchQuery"
+                                    type="button"
+                                    @click="clearSearch"
+                                    aria-label="Limpiar búsqueda"
+                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9A96AB] hover:text-[#1E1545] p-1 cursor-pointer"
+                                >
+                                    <X class="w-4 h-4" />
+                                </button>
+                            </div>
                             <button
-                                v-if="searchQuery"
-                                type="button"
-                                @click="clearSearch"
-                                aria-label="Limpiar búsqueda"
-                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A6A3B2] hover:text-[#1E1545] p-1 cursor-pointer"
+                                type="submit"
+                                class="hidden sm:inline-flex h-11 px-4 rounded-xl text-xs font-bold bg-[#5F5DC4] hover:bg-[#4E4CB0] text-white transition shrink-0 cursor-pointer items-center"
                             >
-                                <X class="w-4 h-4" />
+                                Buscar
+                            </button>
+                        </form>
+
+                        <!-- Encabezado de lista -->
+                        <div class="flex items-center justify-between gap-2 pt-0.5">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">
+                                    Clientes con saldo
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#ECECFB] text-[#5F5DC4] tabular-nums">
+                                    {{ totalDebtors }}
+                                </span>
+                            </div>
+                            <span v-if="customerRows.length > 0" class="text-[11px] font-medium text-[#8E8A9E]">
+                                Toca para cobrar
+                            </span>
+                        </div>
+
+                        <!-- Estado vacío -->
+                        <div
+                            v-if="customerRows.length === 0"
+                            class="py-10 px-4 text-center rounded-2xl bg-[#F8F7FC] border border-dashed border-[#E6E4F0] space-y-2"
+                        >
+                            <div class="w-11 h-11 rounded-2xl bg-[#EEF8EF] text-[#4BAF58] flex items-center justify-center mx-auto">
+                                <CheckCircle2 class="w-6 h-6" />
+                            </div>
+                            <p class="text-sm font-bold text-[#1E1545]">Sin cobros pendientes</p>
+                            <p class="text-xs text-[#747181]">
+                                {{ searchQuery ? 'No hay coincidencias con tu búsqueda.' : 'Todos tus clientes están al corriente.' }}
+                            </p>
+                        </div>
+
+                        <!-- Lista en tarjetas compactas -->
+                        <div v-else class="space-y-2.5">
+                            <button
+                                v-for="c in customerRows"
+                                :key="c.id"
+                                type="button"
+                                @click="selectCustomer(c)"
+                                class="w-full text-left p-3.5 rounded-2xl border bg-[#FCFBFD] hover:bg-white transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
+                                :class="c.traffic_light?.color === 'red'
+                                    ? 'border-[#F5CDD6] hover:border-[#E8859A]'
+                                    : 'border-[#E6E4F0] hover:border-[#C5C3EC]'"
+                            >
+                                <div class="flex items-center gap-3 min-w-0 flex-1">
+                                    <div
+                                        class="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0 border"
+                                        :class="c.traffic_light?.color === 'red'
+                                            ? 'bg-[#FCECEF] text-[#C81E42] border-[#F6C8D2]'
+                                            : 'bg-[#F4F3FC] text-[#5F5DC4] border-[#DCD9F4]'"
+                                    >
+                                        {{ getCustomerInitials(c) }}
+                                    </div>
+
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <p class="text-sm font-extrabold text-[#1E1545] truncate leading-snug">
+                                                {{ c.nickname ? `"${c.nickname}"` : (c.name || 'Cliente') }}
+                                            </p>
+                                            <span
+                                                v-if="c.traffic_light?.color === 'red'"
+                                                class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#FCECEF] text-[#C81E42] border border-[#F6C8D2] shrink-0"
+                                            >
+                                                Límite
+                                            </span>
+                                        </div>
+
+                                        <p v-if="c.name && c.nickname" class="text-[11px] text-[#6E6A80] truncate mt-0.5">
+                                            {{ c.name }}
+                                        </p>
+
+                                        <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#FDECF2] text-[#C93266] border border-[#F9C4D6] tabular-nums">
+                                                <Droplets class="w-3 h-3 text-[#F45288] shrink-0" aria-hidden="true" />
+                                                <span>{{ c.pending_bottles }} {{ c.pending_bottles === 1 ? 'botellón' : 'botellones' }}</span>
+                                            </span>
+
+                                            <span
+                                                v-if="c.charges?.length"
+                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-[#F4F3F8] text-[#5E5A70] border border-[#E6E4F0] tabular-nums"
+                                            >
+                                                <ReceiptText class="w-3 h-3 text-[#8E8A9E] shrink-0" aria-hidden="true" />
+                                                <span>{{ c.charges.length }} {{ c.charges.length === 1 ? 'nota' : 'notas' }}</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span
+                                        class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold tabular-nums border"
+                                        :class="c.traffic_light?.color === 'red'
+                                            ? 'bg-[#FCECEF] border-[#F6C8D2] text-[#B91C3C]'
+                                            : 'bg-[#FFEED1] border-[#F5C77E] text-[#9A5508]'"
+                                    >
+                                        ${{ formatMoney(c.pending_amount) }}
+                                    </span>
+                                    <ChevronRight class="w-4 h-4 text-[#B8B4C8] group-hover:text-[#5F5DC4] transition-colors shrink-0" />
+                                </div>
                             </button>
                         </div>
-                        <button
-                            type="submit"
-                            class="hidden sm:inline-flex h-11 px-4 rounded-xl text-xs font-bold bg-[#1E1545] hover:bg-[#2B1F60] text-white transition shrink-0 cursor-pointer items-center"
-                        >
-                            Buscar
-                        </button>
-                    </form>
 
-                    <!-- Contador discreto -->
-                    <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#747181]">
-                        <span>Clientes con saldo</span>
-                        <span class="tabular-nums">{{ totalDebtors }}</span>
-                    </div>
-
-                    <!-- Estado vacío -->
-                    <div
-                        v-if="customerRows.length === 0"
-                        class="py-10 px-4 text-center rounded-2xl bg-[#F8F7FC] border border-dashed border-[#E9E7F0] space-y-1.5"
-                    >
-                        <CheckCircle2 class="w-8 h-8 text-[#26845B] mx-auto" />
-                        <p class="text-sm font-bold text-[#1E1545]">Sin cobros pendientes</p>
-                        <p class="text-xs text-[#747181]">
-                            {{ searchQuery ? 'No hay coincidencias con tu búsqueda.' : 'Todos tus clientes están al corriente.' }}
-                        </p>
-                    </div>
-
-                    <!-- Lista táctil minimalista -->
-                    <div v-else class="divide-y divide-[#F4F3F8] -mx-1">
-                        <button
-                            v-for="c in customerRows"
-                            :key="c.id"
-                            type="button"
-                            @click="selectCustomer(c)"
-                            class="w-full text-left px-3 py-3.5 rounded-xl hover:bg-[#F8F7FC] active:bg-[#F4F3F8] transition flex items-center justify-between gap-3 cursor-pointer group"
-                        >
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span
-                                    class="h-2.5 w-2.5 rounded-full shrink-0"
-                                    :class="c.traffic_light?.color === 'red' ? 'bg-[#E82147]' : 'bg-[#D99A27]'"
-                                    :title="c.traffic_light?.label || 'Con adeudo'"
-                                ></span>
-                                <div class="min-w-0">
-                                    <p class="text-sm font-bold text-[#1E1545] truncate">
-                                        {{ c.nickname ? `"${c.nickname}"` : (c.name || 'Cliente') }}
-                                    </p>
-                                    <p v-if="c.name && c.nickname" class="text-xs text-[#747181] truncate">
-                                        {{ c.name }}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center gap-2.5 shrink-0">
-                                <div class="text-right tabular-nums">
-                                    <p class="text-sm font-extrabold text-[#1E1545]">${{ formatMoney(c.pending_amount) }}</p>
-                                    <p class="text-[11px] font-semibold text-[#747181]">
-                                        {{ c.pending_bottles }} {{ c.pending_bottles === 1 ? 'botellón' : 'botellones' }}
-                                    </p>
-                                </div>
-                                <ChevronRight class="w-4 h-4 text-[#C8C2D6] group-hover:text-[#1E1545] transition" />
-                            </div>
-                        </button>
-                    </div>
-
-                    <PaginationBar
-                        v-if="!Array.isArray(customersWithDebt)"
-                        :paginator="customersWithDebt"
-                        item-label="clientes"
-                    />
-                </section>
+                        <PaginationBar
+                            v-if="!Array.isArray(customersWithDebt)"
+                            :paginator="customersWithDebt"
+                            item-label="clientes"
+                        />
+                    </section>
+                </div>
 
                 <!-- ============================================================= -->
                 <!-- VISTA 2: LIQUIDACIÓN ENFOCADA DEL CLIENTE                     -->
@@ -365,7 +459,7 @@ const submitSettle = () => {
                             <button
                                 type="button"
                                 @click="showBreakdown = !showBreakdown"
-                                class="w-full flex items-center justify-between text-[11px] font-bold text-[#0071BA] hover:text-[#1E1545] py-1 cursor-pointer"
+                                class="w-full flex items-center justify-between text-[11px] font-bold text-[#5F5DC4] hover:text-[#1E1545] py-1 cursor-pointer"
                             >
                                 <span>
                                     {{ activeCustomer.charges.length }} pedido(s) en detalle
@@ -413,7 +507,7 @@ const submitSettle = () => {
                                     v-if="activeCustomer.pending_bottles > 1 && bottlesToSettle !== activeCustomer.pending_bottles"
                                     type="button"
                                     @click="bottlesToSettle = activeCustomer.pending_bottles"
-                                    class="text-xs font-bold text-[#0071BA] hover:underline cursor-pointer"
+                                    class="text-xs font-bold text-[#5F5DC4] hover:underline cursor-pointer"
                                 >
                                     Cobrar todos ({{ activeCustomer.pending_bottles }})
                                 </button>
@@ -503,7 +597,7 @@ const submitSettle = () => {
                             <button
                                 type="submit"
                                 :disabled="settleForm.processing || isInsufficientCash"
-                                class="flex-1 h-12 px-5 rounded-xl font-bold text-sm bg-[#26845B] hover:bg-[#1E6B49] text-white active:scale-[0.99] transition disabled:opacity-50 shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                                class="flex-1 h-12 px-5 rounded-xl font-bold text-sm bg-[#4BAF58] hover:bg-[#3D9B4A] text-white active:scale-[0.99] transition disabled:opacity-50 shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                             >
                                 <Check class="w-4 h-4" />
                                 <span>

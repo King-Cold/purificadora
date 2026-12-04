@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartoToolbar from '@/Components/RepartoToolbar.vue';
@@ -10,6 +10,18 @@ import CashTenderControl from '@/Components/CashTenderControl.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { alertWarning, confirmAction } from '@/utils/swal';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
+import {
+    applyOutboxToSnapshot,
+    enqueueOutboxOperation,
+    generateOperationUuid,
+    getOfflineUpdatedEventName,
+    getOutboxOperations,
+    getRepartoSnapshot,
+    removeOutboxOperation,
+    saveRepartoSnapshot,
+    syncPendingOperations,
+    updateOutboxOperation,
+} from '@/utils/repartoOffline';
 import {
     AlertTriangle,
     ArrowUpFromLine,
@@ -22,8 +34,11 @@ import {
     PackageCheck,
     Phone,
     Plus,
+    RefreshCw,
+    RotateCcw,
     SlidersHorizontal,
     Truck,
+    WifiOff,
     X,
 } from 'lucide-vue-next';
 
@@ -76,6 +91,10 @@ const props = defineProps({
         type: String,
         default: '',
     },
+    offlineSnapshot: {
+        type: Object,
+        default: () => null,
+    },
 });
 
 const page = usePage();
@@ -92,20 +111,186 @@ const formError = computed(() =>
 );
 
 // 3 pestañas claras: 'por_recoger' | 'por_recoger_planta' (Por subir) | 'por_entregar'
+const driverId = computed(() => props.driver?.id || page.props.auth?.user?.id || null);
+const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true);
+const cachedSnapshot = ref(props.offlineSnapshot || null);
+const outboxOps = ref([]);
+const isSyncingOffline = ref(false);
+const offlineNotice = ref('');
+const offlineAuthExpired = ref(false);
+const showOutboxDetails = ref(false);
+const localTab = ref(props.activeTab || 'por_recoger');
+const localZone = ref(props.activeZone || 'all');
+
+let offlineNoticeTimer = null;
+let pendingNetworkRescueOp = null;
+let removeInertiaExceptionListener = null;
+
+const setTimedOfflineNotice = (message, durationMs = 4500) => {
+    offlineNotice.value = message;
+    if (offlineNoticeTimer) {
+        clearTimeout(offlineNoticeTimer);
+        offlineNoticeTimer = null;
+    }
+    if (message && durationMs > 0) {
+        offlineNoticeTimer = setTimeout(() => {
+            offlineNotice.value = '';
+        }, durationMs);
+    }
+};
+
+const refreshLocalOutbox = async () => {
+    if (!driverId.value) return;
+    outboxOps.value = await getOutboxOperations(driverId.value);
+};
+
+const pendingOutboxOps = computed(() =>
+    outboxOps.value.filter((op) => op.status === 'pending' || op.status === 'syncing')
+);
+const conflictOutboxOps = computed(() =>
+    outboxOps.value.filter((op) => op.status === 'conflict')
+);
+const hasPendingOutbox = computed(() => pendingOutboxOps.value.length > 0);
+const useLocalBoardState = computed(() =>
+    Boolean(cachedSnapshot.value) && (!isOnline.value || hasPendingOutbox.value)
+);
+
+const appliedLocalBoard = computed(() => {
+    if (!cachedSnapshot.value) return null;
+    return applyOutboxToSnapshot(cachedSnapshot.value, outboxOps.value);
+});
+
+const effectiveTruckState = computed(() =>
+    (useLocalBoardState.value && appliedLocalBoard.value)
+        ? appliedLocalBoard.value.truck_state
+        : props.truckState
+);
+
+const effectiveTabCounts = computed(() => {
+    if (useLocalBoardState.value && appliedLocalBoard.value) {
+        return {
+            ...props.tabCounts,
+            por_recoger: appliedLocalBoard.value.por_recoger.length,
+            por_entregar: appliedLocalBoard.value.por_entregar.length,
+        };
+    }
+    return props.tabCounts;
+});
+
+const formatActionTypeLabel = (actionType) => {
+    if (actionType === 'collect_fixed') return 'Recoger fijos';
+    if (actionType === 'deliver_fixed') return 'Entregar fijos';
+    if (actionType === 'deliver_exchange') return 'Entregar cambios';
+    return actionType;
+};
+
+const flushOfflineQueue = async ({ silent = false } = {}) => {
+    if (!driverId.value || isSyncingOffline.value || !isOnline.value) return;
+
+    isSyncingOffline.value = true;
+    offlineAuthExpired.value = false;
+
+    try {
+        const result = await syncPendingOperations(driverId.value);
+        await refreshLocalOutbox();
+
+        if (result.offlineSnapshot) {
+            cachedSnapshot.value = result.offlineSnapshot;
+        }
+
+        if (result.authExpired) {
+            offlineAuthExpired.value = true;
+            return;
+        }
+
+        if (result.syncedCount > 0) {
+            setTimedOfflineNotice(
+                `${result.syncedCount} ${result.syncedCount === 1 ? 'operación sincronizada' : 'operaciones sincronizadas'}.`
+            );
+            router.reload({
+                only: ['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUpdatedAt', 'offlineSnapshot'],
+                preserveScroll: true,
+                preserveState: true,
+            });
+        } else if (!silent && result.conflictCount > 0) {
+            showOutboxDetails.value = true;
+        }
+    } finally {
+        isSyncingOffline.value = false;
+    }
+};
+
+const retryConflictOp = async (op) => {
+    if (!driverId.value) return;
+    await updateOutboxOperation(driverId.value, op.operation_uuid, {
+        status: 'pending',
+        error_message: null,
+    });
+    await refreshLocalOutbox();
+    if (isOnline.value) {
+        await flushOfflineQueue();
+    }
+};
+
+const discardConflictOp = async (op) => {
+    if (!driverId.value) return;
+    await removeOutboxOperation(driverId.value, op.operation_uuid);
+    await refreshLocalOutbox();
+};
+
+const reloadForExpiredAuth = () => {
+    if (typeof window !== 'undefined') {
+        window.location.reload();
+    }
+};
+
+const formattedLocalSavedTime = computed(() => {
+    const raw = cachedSnapshot.value?.saved_at_local || cachedSnapshot.value?.synced_at;
+    if (!raw) return props.lastUpdatedAt || '';
+    try {
+        return new Date(raw).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    } catch {
+        return props.lastUpdatedAt || '';
+    }
+});
+
+watch(() => props.activeTab, (val) => {
+    if (val && isOnline.value) localTab.value = val;
+});
+
+watch(() => props.activeZone, (val) => {
+    if (val && isOnline.value) localZone.value = val;
+});
+
+watch(() => props.offlineSnapshot, async (val) => {
+    if (val && driverId.value && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        cachedSnapshot.value = val;
+        await saveRepartoSnapshot(driverId.value, val);
+    }
+});
+
 const currentTab = computed(() => {
-    if (props.activeTab === 'por_recoger_planta') {
+    const raw = isOnline.value ? props.activeTab : localTab.value;
+    if (raw === 'por_recoger_planta') {
         return 'por_recoger_planta';
     }
-    if (props.activeTab === 'por_entregar') {
+    if (raw === 'por_entregar') {
         return 'por_entregar';
     }
     return 'por_recoger';
 });
 
+const currentZone = computed(() => (isOnline.value ? (props.activeZone || 'all') : (localZone.value || 'all')));
+
 const changeTab = (tabKey) => {
+    localTab.value = tabKey;
+    if (!isOnline.value || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        isOnline.value = false;
+        return;
+    }
     router.get(
         route('repartidor.reparto'),
-        { tab: tabKey, zone: props.activeZone },
+        { tab: tabKey, zone: currentZone.value },
         { preserveState: true, preserveScroll: true, replace: true }
     );
 };
@@ -113,7 +298,7 @@ const changeTab = (tabKey) => {
 const zoneTabs = computed(() => {
     const source = (props.zones && props.zones.length > 0)
         ? props.zones
-        : (page.props.deliveryZones || [
+        : (cachedSnapshot.value?.zones || page.props.deliveryZones || [
             { key: 'north', name: 'Norte' },
             { key: 'south', name: 'Sur' },
             { key: 'east', name: 'Este' },
@@ -127,6 +312,11 @@ const zoneTabs = computed(() => {
 });
 
 const changeZone = (zoneKey) => {
+    localZone.value = zoneKey;
+    if (!isOnline.value || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        isOnline.value = false;
+        return;
+    }
     router.get(
         route('repartidor.reparto'),
         { tab: currentTab.value, zone: zoneKey },
@@ -156,6 +346,7 @@ const closeDetailModal = () => {
 const showCollectModal = ref(false);
 const itemToCollect = ref(null);
 const isAdvancePaymentMode = ref(false);
+const collectOpUuid = ref('');
 
 const unitPrice = computed(() => itemToCollect.value?.unit_price || 15);
 
@@ -168,6 +359,7 @@ const collectForm = useForm({
 
 const openCollectModal = (item) => {
     itemToCollect.value = item;
+    collectOpUuid.value = generateOperationUuid();
     const initialQty = item.fixed_to_collect || item.fixed_quantity || 1;
     isAdvancePaymentMode.value = false;
     collectForm.quantity = initialQty;
@@ -210,13 +402,54 @@ const closeCollectModal = () => {
     itemToCollect.value = null;
 };
 
-const submitCollection = () => {
+const submitCollection = async () => {
     if (!itemToCollect.value || collectForm.processing) return;
 
-    collectForm.post(route('repartidor.orders.collect-fixed', itemToCollect.value.id), {
-        preserveScroll: true,
-        onSuccess: () => closeCollectModal(),
-    });
+    const payload = {
+        quantity: Number(collectForm.quantity),
+        is_advance_payment: Boolean(collectForm.is_advance_payment),
+        cash_tendered: Number(collectForm.cash_tendered || 0),
+        notes: collectForm.notes || '',
+    };
+
+    const opDescriptor = {
+        operation_uuid: collectOpUuid.value || generateOperationUuid(),
+        driver_id: driverId.value,
+        action_type: 'collect_fixed',
+        order_id: itemToCollect.value.id,
+        folio: itemToCollect.value.folio || '',
+        customer_label: itemToCollect.value.customer_nickname || itemToCollect.value.customer_name || 'Cliente',
+        payload,
+    };
+
+    if (!isOnline.value || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        isOnline.value = false;
+        if (!cachedSnapshot.value && props.offlineSnapshot && driverId.value) {
+            cachedSnapshot.value = props.offlineSnapshot;
+            await saveRepartoSnapshot(driverId.value, props.offlineSnapshot);
+        }
+        await enqueueOutboxOperation(opDescriptor);
+        await refreshLocalOutbox();
+        setTimedOfflineNotice('Recolección guardada sin conexión. Se sincronizará al volver la señal.');
+        closeCollectModal();
+        return;
+    }
+
+    pendingNetworkRescueOp = {
+        ...opDescriptor,
+        closeModal: () => closeCollectModal(),
+        notice: 'Sin señal al guardar: recolección guardada offline para sincronizar luego.',
+    };
+
+    collectForm
+        .transform((data) => ({ ...data, client_operation_id: opDescriptor.operation_uuid }))
+        .post(route('repartidor.orders.collect-fixed', itemToCollect.value.id), {
+            preserveScroll: true,
+            onSuccess: () => closeCollectModal(),
+            onFinish: () => {
+                pendingNetworkRescueOp = null;
+            },
+        });
 };
 
 /* =========================================================================
@@ -295,6 +528,10 @@ const uploadingSingle = ref({});
 const batchUploading = ref(false);
 
 const handleDirectLoadSingle = (item) => {
+    if (!isOnline.value || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        alertWarning('Subir carga desde Planta requiere conexión a internet.');
+        return;
+    }
     const qty = item.fixed_ready_to_load || item.fixed_quantity || 1;
     uploadingSingle.value[item.id] = true;
     router.post(
@@ -310,7 +547,11 @@ const handleDirectLoadSingle = (item) => {
 };
 
 const handleDirectLoadAll = async () => {
-    const bottles = props.tabCounts.ready_in_plant_bottles || props.tabCounts.por_recoger_planta || 0;
+    if (!isOnline.value || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        alertWarning('Subir carga desde Planta requiere conexión a internet.');
+        return;
+    }
+    const bottles = effectiveTabCounts.value.ready_in_plant_bottles || effectiveTabCounts.value.por_recoger_planta || 0;
     if (bottles <= 0 || batchUploading.value) return;
 
     const res = await confirmAction({
@@ -425,6 +666,7 @@ const submitPlantIncident = () => {
    ========================================================================= */
 const showDeliverModal = ref(false);
 const itemToDeliver = ref(null);
+const deliverOpUuid = ref('');
 
 const deliverForm = useForm({
     quantity_delivered: 1,
@@ -436,7 +678,7 @@ const deliverForm = useForm({
 
 const isDeliverExchange = computed(() => itemToDeliver.value?.operation_type === 'intercambio' && (itemToDeliver.value?.fixed_in_truck || 0) === 0);
 
-const exchangeTruckStock = computed(() => Number(props.truckState?.exchange_full_available || 0));
+const exchangeTruckStock = computed(() => Number(effectiveTruckState.value?.exchange_full_available || 0));
 
 const maxAvailableInTruck = computed(() => {
     if (!itemToDeliver.value) return 1;
@@ -451,9 +693,10 @@ const isExchangeOutOfStock = computed(() => isDeliverExchange.value && exchangeT
 
 const openDeliverModal = (item) => {
     itemToDeliver.value = item;
+    deliverOpUuid.value = generateOperationUuid();
     const isEx = item.operation_type === 'intercambio' && (item.fixed_in_truck || 0) === 0;
     const initialQty = isEx
-        ? Math.max(1, Math.min(item.exchange_pending || item.exchange_quantity || 1, Number(props.truckState?.exchange_full_available || item.exchange_pending || 1)))
+        ? Math.max(1, Math.min(item.exchange_pending || item.exchange_quantity || 1, Number(effectiveTruckState.value?.exchange_full_available || item.exchange_pending || 1)))
         : (item.fixed_in_truck || item.fixed_to_deliver || 1);
     deliverForm.quantity_delivered = initialQty;
 
@@ -534,17 +777,60 @@ const changeReturnAmount = computed(() => {
     return Math.max(0, Number(deliverForm.cash_tendered || 0) - required);
 });
 
-const submitDeliver = () => {
+const submitDeliver = async () => {
     if (!itemToDeliver.value || deliverForm.processing || isExchangeOutOfStock.value) return;
+
+    const actionType = isDeliverExchange.value ? 'deliver_exchange' : 'deliver_fixed';
+    const payload = {
+        quantity_delivered: Number(deliverForm.quantity_delivered),
+        payment_action: deliverForm.payment_action,
+        cash_tendered: Number(deliverForm.cash_tendered || 0),
+        units_paid_cash: Number(deliverForm.units_paid_cash || 0),
+        notes: deliverForm.notes || '',
+    };
+
+    const opDescriptor = {
+        operation_uuid: deliverOpUuid.value || generateOperationUuid(),
+        driver_id: driverId.value,
+        action_type: actionType,
+        order_id: itemToDeliver.value.id,
+        folio: itemToDeliver.value.folio || '',
+        customer_label: itemToDeliver.value.customer_nickname || itemToDeliver.value.customer_name || 'Cliente',
+        payload,
+    };
+
+    if (!isOnline.value || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        isOnline.value = false;
+        if (!cachedSnapshot.value && props.offlineSnapshot && driverId.value) {
+            cachedSnapshot.value = props.offlineSnapshot;
+            await saveRepartoSnapshot(driverId.value, props.offlineSnapshot);
+        }
+        await enqueueOutboxOperation(opDescriptor);
+        await refreshLocalOutbox();
+        setTimedOfflineNotice('Entrega guardada sin conexión. Se sincronizará al volver la señal.');
+        closeDeliverModal(true);
+        return;
+    }
 
     const targetRoute = isDeliverExchange.value
         ? route('repartidor.orders.deliver-exchange', itemToDeliver.value.id)
         : route('repartidor.orders.deliver-fixed', itemToDeliver.value.id);
 
-    deliverForm.post(targetRoute, {
-        preserveScroll: true,
-        onSuccess: () => closeDeliverModal(true),
-    });
+    pendingNetworkRescueOp = {
+        ...opDescriptor,
+        closeModal: () => closeDeliverModal(true),
+        notice: 'Sin señal al guardar: entrega guardada offline para sincronizar luego.',
+    };
+
+    deliverForm
+        .transform((data) => ({ ...data, client_operation_id: opDescriptor.operation_uuid }))
+        .post(targetRoute, {
+            preserveScroll: true,
+            onSuccess: () => closeDeliverModal(true),
+            onFinish: () => {
+                pendingNetworkRescueOp = null;
+            },
+        });
 };
 
 const formatCurrency = (val) => {
@@ -556,11 +842,44 @@ const formatCurrency = (val) => {
     }).format(Number(val || 0));
 };
 
+const activeBaseItems = computed(() => {
+    if (currentTab.value === 'por_recoger_planta') {
+        return props.items;
+    }
+    if (useLocalBoardState.value && appliedLocalBoard.value) {
+        return currentTab.value === 'por_entregar'
+            ? appliedLocalBoard.value.por_entregar
+            : appliedLocalBoard.value.por_recoger;
+    }
+    return props.items;
+});
+
+const effectiveZoneCounts = computed(() => {
+    if (!useLocalBoardState.value || currentTab.value === 'por_recoger_planta') {
+        return props.zoneCounts;
+    }
+    const list = activeBaseItems.value;
+    const counts = {
+        all: list.length,
+        none: list.filter((it) => (it.zone_key || 'none') === 'none').length,
+    };
+    for (const z of zoneTabs.value) {
+        if (z.key !== 'all' && z.key !== 'none') {
+            counts[z.key] = list.filter((it) => it.zone_key === z.key).length;
+        }
+    }
+    return counts;
+});
+
 const routeSearchQuery = ref('');
 const filteredItems = computed(() => {
+    let list = activeBaseItems.value;
+    if (useLocalBoardState.value && currentTab.value !== 'por_recoger_planta' && currentZone.value !== 'all') {
+        list = list.filter((it) => (it.zone_key || 'none') === currentZone.value);
+    }
     const q = routeSearchQuery.value.trim().toLowerCase();
-    if (!q) return props.items;
-    return props.items.filter((item) => {
+    if (!q) return list;
+    return list.filter((item) => {
         const haystack = [
             item.customer_nickname,
             item.customer_name,
@@ -584,7 +903,7 @@ const handleDeliverAction = (item) => {
 
 const showZoneFilters = ref(props.activeZone !== 'all');
 const activeZoneLabel = computed(() => {
-    const found = zoneTabs.value.find((z) => z.key === props.activeZone);
+    const found = zoneTabs.value.find((z) => z.key === currentZone.value);
     return found ? found.label : 'Todas';
 });
 
@@ -624,16 +943,128 @@ const handleModalEscape = (e) => {
     else if (showPlantIncidentModal.value) closePlantLoadIncidentModal();
 };
 
-onMounted(() => {
+const handleBrowserOffline = () => {
+    isOnline.value = false;
+};
+
+const handleBrowserOnline = async () => {
+    isOnline.value = true;
+    if (hasPendingOutbox.value) {
+        await flushOfflineQueue({ silent: true });
+    } else if (driverId.value) {
+        router.reload({
+            only: ['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUpdatedAt', 'offlineSnapshot'],
+            preserveScroll: true,
+            preserveState: true,
+        });
+    }
+};
+
+const warmRepartoOfflineCaches = () => {
+    if (typeof window === 'undefined' || !import.meta.env.PROD || !navigator.onLine) return;
+    try {
+        if (window.sessionStorage.getItem('puritronic_reparto_pwa_warmed')) return;
+        window.sessionStorage.setItem('puritronic_reparto_pwa_warmed', '1');
+        const repartoUrl = route('repartidor.reparto');
+        fetch(repartoUrl, { headers: { Accept: 'text/html' }, credentials: 'same-origin' }).catch(() => {});
+        const inertiaHeaders = {
+            'X-Inertia': 'true',
+            'X-Requested-With': 'XMLHttpRequest',
+        };
+        if (page.version) {
+            inertiaHeaders['X-Inertia-Version'] = page.version;
+        }
+        fetch(repartoUrl, { headers: inertiaHeaders, credentials: 'same-origin' }).catch(() => {});
+    } catch {
+        // Ignorar si sessionStorage no está disponible
+    }
+};
+
+onMounted(async () => {
     window.addEventListener('keydown', handleModalEscape);
+    window.addEventListener('offline', handleBrowserOffline);
+    window.addEventListener('online', handleBrowserOnline);
+    window.addEventListener(getOfflineUpdatedEventName(), refreshLocalOutbox);
+
+    removeInertiaExceptionListener = router.on('exception', async (event) => {
+        const err = event?.detail?.exception;
+        if (!pendingNetworkRescueOp || err?.response) return;
+        event.preventDefault();
+        const opToRescue = pendingNetworkRescueOp;
+        pendingNetworkRescueOp = null;
+        isOnline.value = false;
+        if (!cachedSnapshot.value && props.offlineSnapshot && driverId.value) {
+            cachedSnapshot.value = props.offlineSnapshot;
+            await saveRepartoSnapshot(driverId.value, props.offlineSnapshot);
+        }
+        await enqueueOutboxOperation({
+            operation_uuid: opToRescue.operation_uuid,
+            driver_id: opToRescue.driver_id,
+            action_type: opToRescue.action_type,
+            order_id: opToRescue.order_id,
+            folio: opToRescue.folio,
+            customer_label: opToRescue.customer_label,
+            payload: opToRescue.payload,
+        });
+        await refreshLocalOutbox();
+        opToRescue.closeModal?.();
+        setTimedOfflineNotice(opToRescue.notice);
+    });
+
+    isOnline.value = typeof navigator !== 'undefined' ? navigator.onLine : true;
+
+    if (!isOnline.value && typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const queryTab = params.get('tab');
+        const queryZone = params.get('zone');
+        if (['por_recoger', 'por_recoger_planta', 'por_entregar'].includes(queryTab)) {
+            localTab.value = queryTab;
+        }
+        if (queryZone) {
+            localZone.value = queryZone;
+        }
+    }
+
+    if (driverId.value) {
+        const existingSnapshot = await getRepartoSnapshot(driverId.value);
+        if (isOnline.value && props.offlineSnapshot) {
+            cachedSnapshot.value = props.offlineSnapshot;
+            await saveRepartoSnapshot(driverId.value, props.offlineSnapshot);
+        } else if (existingSnapshot) {
+            cachedSnapshot.value = existingSnapshot;
+        } else if (props.offlineSnapshot) {
+            cachedSnapshot.value = props.offlineSnapshot;
+            await saveRepartoSnapshot(driverId.value, props.offlineSnapshot);
+        }
+
+        await refreshLocalOutbox();
+
+        if (isOnline.value && hasPendingOutbox.value) {
+            await flushOfflineQueue({ silent: true });
+        }
+    }
+
+    warmRepartoOfflineCaches();
 });
 
 onUnmounted(() => {
     window.removeEventListener('keydown', handleModalEscape);
+    window.removeEventListener('offline', handleBrowserOffline);
+    window.removeEventListener('online', handleBrowserOnline);
+    window.removeEventListener(getOfflineUpdatedEventName(), refreshLocalOutbox);
+    if (typeof removeInertiaExceptionListener === 'function') {
+        removeInertiaExceptionListener();
+    }
+    if (offlineNoticeTimer) {
+        clearTimeout(offlineNoticeTimer);
+    }
 });
 
-useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUpdatedAt'], {
+useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUpdatedAt', 'offlineSnapshot'], {
     shouldSkip: () =>
+        !isOnline.value ||
+        isSyncingOffline.value ||
+        hasPendingOutbox.value ||
         hasOpenModal.value ||
         batchUploading.value ||
         Object.values(uploadingSingle.value).some(Boolean) ||
@@ -660,7 +1091,9 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                 <template #actions>
                     <Link
                         :href="route('repartidor.direct-service.create')"
-                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1E1545] text-white hover:bg-[#2B1F60] shadow-sm transition min-h-[40px] shrink-0"
+                        @click="(e) => { if (!isOnline) { e.preventDefault(); alertWarning('Pedido al paso requiere conexión a internet.'); } }"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold sm:font-semibold bg-white text-[#1E1545] hover:bg-violet-50 sm:bg-[#1E1545] sm:text-white sm:hover:bg-[#2B1F60] shadow-sm transition min-h-[40px] shrink-0"
+                        :class="{ 'opacity-60': !isOnline }"
                     >
                         <Plus class="w-4 h-4" />
                         <span class="sm:hidden">Al paso</span>
@@ -680,141 +1113,278 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                 <div class="font-semibold">{{ formError }}</div>
             </div>
 
-            <!-- Barra compacta unificada: 3 pestañas con colores diferenciados + buscador + zona -->
+            <!-- Barra compacta unificada: 3 pestañas con tu paleta + buscador + zona -->
             <RepartoToolbar
                 v-model:search-query="routeSearchQuery"
                 v-model:show-zones="showZoneFilters"
-                :active-zone="activeZone"
+                :active-zone="currentZone"
                 :active-zone-label="activeZoneLabel"
                 :zone-tabs="zoneTabs"
-                :zone-counts="zoneCounts"
+                :zone-counts="effectiveZoneCounts"
+                :tone="currentTab === 'por_recoger' ? 'turquesa' : (currentTab === 'por_recoger_planta' ? 'morado' : 'azul')"
                 @select-zone="changeZone"
             >
                 <template #tabs>
-                    <div class="grid grid-cols-3 gap-1.5 bg-[#F1F6FA] p-1 rounded-xl border border-[#DCE6F0]">
-                        <!-- Por recoger: Turquesa / Esmeralda -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-[#F6F6FA] p-1 rounded-xl border border-[#E6E4F0]">
+                        <!-- Por recoger: Turquesa -->
                         <button
                             type="button"
                             @click="changeTab('por_recoger')"
-                            class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
+                            class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-colors min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
                             :class="currentTab === 'por_recoger'
-                                ? 'bg-[#0D9488] text-white shadow-[0_2px_8px_rgba(13,148,136,0.28)]'
-                                : 'text-[#334155] hover:bg-[#E6F7F5] hover:text-[#0F766E]'"
+                                ? 'bg-[#089D9B] text-white shadow-sm'
+                                : 'text-[#4B475C] hover:bg-[#DCF6F6] hover:text-[#077B79]'"
                         >
                             <div class="inline-flex items-center gap-1">
                                 <HandHelping class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span
                                     class="sm:hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none"
-                                    :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-white text-[#0D9488] border border-[#CCFBF1]'"
+                                    :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-[#DCF6F6] text-[#077B79]'"
                                 >
-                                    {{ tabCounts.por_recoger || 0 }}
+                                    {{ effectiveTabCounts.por_recoger || 0 }}
                                 </span>
                             </div>
                             <span class="truncate max-w-full leading-tight">Por recoger</span>
                             <span
                                 class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 leading-none"
-                                :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-white text-[#0D9488] border border-[#CCFBF1]'"
+                                :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-[#DCF6F6] text-[#077B79]'"
                             >
-                                {{ tabCounts.por_recoger || 0 }}
+                                {{ effectiveTabCounts.por_recoger || 0 }}
                             </span>
                         </button>
 
-                        <!-- Por subir: Índigo vibrante -->
+                        <!-- Por subir: Morado -->
                         <button
                             type="button"
                             @click="changeTab('por_recoger_planta')"
-                            class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
+                            class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-colors min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
                             :class="currentTab === 'por_recoger_planta'
-                                ? 'bg-[#5B4CE6] text-white shadow-[0_2px_8px_rgba(91,76,230,0.28)]'
-                                : 'text-[#334155] hover:bg-[#EEF0FE] hover:text-[#4F46E5]'"
+                                ? 'bg-[#5F5DC4] text-white shadow-sm'
+                                : 'text-[#4B475C] hover:bg-[#ECECFB] hover:text-[#4F4DB2]'"
                         >
                             <div class="inline-flex items-center gap-1">
                                 <ArrowUpFromLine class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span
                                     class="sm:hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none"
-                                    :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-white text-[#5B4CE6] border border-[#E0E7FF]'"
+                                    :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-[#ECECFB] text-[#4F4DB2]'"
                                 >
-                                    {{ tabCounts.por_recoger_planta || 0 }}
+                                    {{ effectiveTabCounts.por_recoger_planta || 0 }}
                                 </span>
                             </div>
                             <span class="truncate max-w-full leading-tight">Por subir</span>
                             <span
                                 class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 leading-none"
-                                :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-white text-[#5B4CE6] border border-[#E0E7FF]'"
+                                :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-[#ECECFB] text-[#4F4DB2]'"
                             >
-                                {{ tabCounts.por_recoger_planta || 0 }}
+                                {{ effectiveTabCounts.por_recoger_planta || 0 }}
                             </span>
                         </button>
 
-                        <!-- Por entregar: Azul Puritronic -->
+                        <!-- Por entregar: Azul -->
                         <button
                             type="button"
                             @click="changeTab('por_entregar')"
-                            class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
+                            class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-colors min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
                             :class="currentTab === 'por_entregar'
-                                ? 'bg-[#0071BA] text-white shadow-[0_2px_8px_rgba(0,113,186,0.28)]'
-                                : 'text-[#334155] hover:bg-[#EAF4FB] hover:text-[#0071BA]'"
+                                ? 'bg-[#598FEF] text-white shadow-sm'
+                                : 'text-[#4B475C] hover:bg-[#EEF4FE] hover:text-[#3B76DF]'"
                         >
                             <div class="inline-flex items-center gap-1">
                                 <PackageCheck class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span
                                     class="sm:hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none"
-                                    :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-white text-[#0071BA] border border-[#C8E3F6]'"
+                                    :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-[#EEF4FE] text-[#3B76DF]'"
                                 >
-                                    {{ tabCounts.por_entregar || 0 }}
+                                    {{ effectiveTabCounts.por_entregar || 0 }}
                                 </span>
                             </div>
                             <span class="truncate max-w-full leading-tight">Por entregar</span>
                             <span
                                 class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 leading-none"
-                                :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-white text-[#0071BA] border border-[#C8E3F6]'"
+                                :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-[#EEF4FE] text-[#3B76DF]'"
                             >
-                                {{ tabCounts.por_entregar || 0 }}
+                                {{ effectiveTabCounts.por_entregar || 0 }}
                             </span>
                         </button>
                     </div>
                 </template>
             </RepartoToolbar>
 
+            <!-- Estado offline / sincronización pendiente / conflictos -->
+            <div
+                v-if="!isOnline || hasPendingOutbox || conflictOutboxOps.length > 0 || offlineNotice || offlineAuthExpired"
+                class="space-y-2"
+            >
+                <div
+                    v-if="!isOnline || hasPendingOutbox"
+                    class="px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2.5 flex-wrap text-xs"
+                    :class="!isOnline
+                        ? 'bg-[#EEF4FE] border-[#C5DAFC] text-[#1E3F7A]'
+                        : 'bg-[#FFF8EB] border-[#F3DFC2] text-[#784205]'"
+                >
+                    <div class="flex items-center gap-2 min-w-0">
+                        <WifiOff v-if="!isOnline" class="w-4 h-4 text-[#3B76DF] shrink-0" aria-hidden="true" />
+                        <RefreshCw v-else class="w-4 h-4 text-[#D98218] shrink-0" :class="{ 'animate-spin': isSyncingOffline }" aria-hidden="true" />
+                        <div class="min-w-0">
+                            <p class="font-bold truncate">
+                                <template v-if="!isOnline">
+                                    Modo offline · Por recoger y Por entregar activos
+                                </template>
+                                <template v-else>
+                                    {{ pendingOutboxOps.length }} {{ pendingOutboxOps.length === 1 ? 'operación pendiente' : 'operaciones pendientes' }} de sincronizar
+                                </template>
+                            </p>
+                            <p v-if="!isOnline" class="text-[11px] opacity-85 truncate">
+                                Copia guardada{{ formattedLocalSavedTime ? ` (${formattedLocalSavedTime})` : '' }}
+                                <template v-if="hasPendingOutbox"> · {{ pendingOutboxOps.length }} por sincronizar</template>
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        v-if="isOnline && hasPendingOutbox"
+                        type="button"
+                        @click="flushOfflineQueue()"
+                        :disabled="isSyncingOffline"
+                        class="px-3 py-1.5 rounded-xl bg-[#4BAF58] hover:bg-[#3D9B4A] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 shrink-0"
+                    >
+                        <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isSyncingOffline }" aria-hidden="true" />
+                        <span>{{ isSyncingOffline ? 'Sincronizando...' : 'Sincronizar ahora' }}</span>
+                    </button>
+                </div>
+
+                <div
+                    v-if="offlineAuthExpired"
+                    class="px-3.5 py-2.5 rounded-2xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs flex items-center justify-between gap-2.5 flex-wrap"
+                >
+                    <span class="font-semibold">
+                        Tu sesión expiró mientras estabas sin señal. Recarga e inicia sesión para enviar tus operaciones guardadas.
+                    </span>
+                    <button
+                        type="button"
+                        @click="reloadForExpiredAuth"
+                        class="px-3 py-1.5 rounded-xl bg-[#B91C3C] text-white font-bold text-xs cursor-pointer shrink-0"
+                    >
+                        Recargar sesión
+                    </button>
+                </div>
+
+                <div
+                    v-if="offlineNotice"
+                    class="px-3.5 py-2 rounded-xl bg-[#EEF8EF] border border-[#CBE6CF] text-[#236B2C] text-xs font-bold flex items-center gap-2"
+                >
+                    <CheckCircle2 class="w-4 h-4 text-[#4BAF58] shrink-0" aria-hidden="true" />
+                    <span>{{ offlineNotice }}</span>
+                </div>
+
+                <div
+                    v-if="conflictOutboxOps.length > 0"
+                    class="p-3.5 rounded-2xl bg-[#FCECEF] border border-[#F6C8D2] space-y-2.5"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs font-extrabold text-[#9F1239]">
+                            <AlertTriangle class="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <span>{{ conflictOutboxOps.length }} {{ conflictOutboxOps.length === 1 ? 'operación requiere revisión' : 'operaciones requieren revisión' }}</span>
+                        </div>
+                        <button
+                            type="button"
+                            @click="showOutboxDetails = !showOutboxDetails"
+                            class="text-[11px] font-bold text-[#9F1239] underline cursor-pointer"
+                        >
+                            {{ showOutboxDetails ? 'Ocultar' : 'Ver detalle' }}
+                        </button>
+                    </div>
+
+                    <div v-if="showOutboxDetails || conflictOutboxOps.length > 0" class="space-y-2">
+                        <div
+                            v-for="op in conflictOutboxOps"
+                            :key="op.operation_uuid"
+                            class="p-2.5 rounded-xl bg-white border border-[#F6C8D2] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                        >
+                            <div class="min-w-0">
+                                <p class="font-bold text-[#1E1545] truncate">
+                                    {{ op.customer_label }} <span v-if="op.folio" class="font-mono text-[11px] text-[#747181]">· {{ op.folio }}</span>
+                                </p>
+                                <p class="text-[11px] font-semibold text-[#5F5DC4]">
+                                    {{ formatActionTypeLabel(op.action_type) }}
+                                </p>
+                                <p class="text-[11px] text-[#B91C3C] mt-0.5">
+                                    {{ op.error_message }}
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button
+                                    v-if="isOnline"
+                                    type="button"
+                                    @click="retryConflictOp(op)"
+                                    class="px-2.5 py-1.5 rounded-lg bg-[#EEF4FE] text-[#3B76DF] border border-[#C5DAFC] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                    <RotateCcw class="w-3 h-3" aria-hidden="true" />
+                                    <span>Reintentar</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="discardConflictOp(op)"
+                                    class="px-2.5 py-1.5 rounded-lg bg-[#F4F3F8] text-[#5E5A70] border border-[#E6E4F0] font-bold text-[11px] cursor-pointer"
+                                >
+                                    Descartar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aviso en Por subir cuando no hay internet -->
+            <div
+                v-if="currentTab === 'por_recoger_planta' && !isOnline"
+                class="px-3.5 py-3 bg-[#FFF8EB] border border-[#F3DFC2] rounded-2xl text-xs font-semibold text-[#9A5508] flex items-center gap-2"
+            >
+                <WifiOff class="w-4 h-4 text-[#D98218] shrink-0" aria-hidden="true" />
+                <span>Subir carga desde Planta requiere conexión a internet. Cambia a Por recoger o Por entregar para seguir trabajando offline.</span>
+            </div>
+
             <!-- Banner rápido en Por subir: subir todos los fijos listos desde Planta -->
             <div
-                v-if="currentTab === 'por_recoger_planta' && (tabCounts.ready_in_plant_bottles || 0) > 0"
-                class="p-3 sm:p-4 bg-[#EEF0FE] border border-[#C7D2FE] rounded-2xl flex flex-wrap items-center justify-between gap-3"
+                v-if="currentTab === 'por_recoger_planta' && (effectiveTabCounts.ready_in_plant_bottles || 0) > 0"
+                class="px-3.5 py-3 bg-[#F4F4FC] border border-[#C9C8EC] rounded-2xl flex items-center justify-between gap-3 flex-wrap"
             >
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-[#5B4CE6] text-white flex items-center justify-center shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-[#5F5DC4] text-white flex items-center justify-center shrink-0">
                         <ArrowUpFromLine class="w-4 h-4" aria-hidden="true" />
                     </div>
-                    <div class="min-w-0">
-                        <p class="text-xs sm:text-sm font-extrabold text-[#0F2442]">
-                            {{ tabCounts.ready_in_plant_bottles }} botellón(es) fijos listos en Planta
-                        </p>
-                        <p class="text-[11px] text-[#475569]">
-                            Súbelos al camión en un toque para entregarlos en ruta.
-                        </p>
-                    </div>
+                    <p class="text-xs sm:text-sm font-extrabold text-[#1E1545] truncate">
+                        {{ effectiveTabCounts.ready_in_plant_bottles }} {{ effectiveTabCounts.ready_in_plant_bottles === 1 ? 'fijo listo en Planta' : 'fijos listos en Planta' }}
+                    </p>
                 </div>
 
                 <button
                     type="button"
                     @click="handleDirectLoadAll"
-                    :disabled="batchUploading"
-                    class="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold bg-[#26845B] hover:bg-[#1E6C4A] text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] disabled:opacity-50 shrink-0"
+                    :disabled="batchUploading || !isOnline"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#4BAF58] hover:bg-[#3D9B4A] text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 cursor-pointer min-h-[38px] disabled:opacity-50 shrink-0"
                 >
                     <CheckCheck class="w-4 h-4" aria-hidden="true" />
-                    <span>{{ batchUploading ? 'Subiendo...' : 'Subir todos al camión' }}</span>
+                    <span>{{ batchUploading ? 'Subiendo...' : 'Subir todos' }}</span>
                 </button>
             </div>
 
             <!-- Lista operativa de tarjetas compactas -->
             <div
                 v-if="filteredItems.length === 0"
-                class="bg-white rounded-2xl border border-[#DCE6F0] shadow-[0_1px_3px_rgba(15,36,66,0.05)] p-8 sm:p-10 text-center space-y-2"
+                class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] p-8 sm:p-10 text-center space-y-2"
             >
-                <div class="w-11 h-11 rounded-2xl bg-[#EAF4FB] text-[#0071BA] border border-[#C8E3F6] mx-auto flex items-center justify-center">
+                <div
+                    class="w-11 h-11 rounded-2xl border mx-auto flex items-center justify-center"
+                    :class="currentTab === 'por_recoger'
+                        ? 'bg-[#DCF6F6] text-[#089D9B] border-[#99E6E5]'
+                        : (currentTab === 'por_recoger_planta'
+                            ? 'bg-[#ECECFB] text-[#5F5DC4] border-[#C9C8EC]'
+                            : 'bg-[#EEF4FE] text-[#598FEF] border-[#C5DAFC]')"
+                >
                     <Truck class="w-5 h-5" aria-hidden="true" />
                 </div>
-                <p class="text-sm font-extrabold text-[#0F2442]">
+                <p class="text-sm font-extrabold text-[#1E1545]">
                     <template v-if="routeSearchQuery">
                         No hay coincidencias para "{{ routeSearchQuery }}"
                     </template>
@@ -824,7 +1394,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                             : (currentTab === 'por_recoger_planta' ? 'No hay fijos listos por subir en Planta' : 'No hay pedidos pendientes por entregar') }}
                     </template>
                 </p>
-                <p class="text-xs text-[#64748B]">
+                <p class="text-xs text-[#6E6A80]">
                     <template v-if="routeSearchQuery">
                         Limpia el filtro de búsqueda para ver todas las paradas.
                     </template>
@@ -859,12 +1429,15 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     :maps-url="item.maps_url || null"
                     :maps-is-exact="Boolean(item.maps_is_exact)"
                     :has-real-street="Boolean(item.has_real_street)"
+                    :compact-load-mode="currentTab === 'por_recoger_planta'"
+                    :tone="currentTab === 'por_recoger' ? 'turquesa' : (currentTab === 'por_recoger_planta' ? 'morado' : 'verde')"
                     :action-label="currentTab === 'por_recoger'
                         ? `Recoger (${item.fixed_to_collect || item.fixed_quantity})`
                         : (currentTab === 'por_recoger_planta'
                             ? (uploadingSingle[item.id] ? 'Subiendo...' : `Subir (${item.fixed_ready_to_load || item.fixed_quantity})`)
                             : (deliveringSingle[item.id] ? 'Abriendo...' : 'Entregar'))"
                     :action-icon="currentTab === 'por_recoger' ? Check : (currentTab === 'por_recoger_planta' ? ArrowUpFromLine : CheckCircle2)"
+                    :action-disabled="currentTab === 'por_recoger_planta' && !isOnline"
                     :action-loading="currentTab === 'por_recoger_planta' ? Boolean(uploadingSingle[item.id]) : (currentTab === 'por_entregar' ? Boolean(deliveringSingle[item.id]) : false)"
                     @action="currentTab === 'por_recoger' ? openCollectModal(item) : (currentTab === 'por_recoger_planta' ? handleDirectLoadSingle(item) : handleDeliverAction(item))"
                     @menu="openActionSheet(item)"
@@ -884,8 +1457,8 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
             :maps-url="actionSheetItem?.maps_url || null"
             :maps-is-exact="Boolean(actionSheetItem?.maps_is_exact)"
             :has-real-street="Boolean(actionSheetItem?.has_real_street)"
-            :show-incident="true"
-            :show-cancel="currentTab === 'por_recoger'"
+            :show-incident="isOnline"
+            :show-cancel="currentTab === 'por_recoger' && isOnline"
             @close="closeActionSheet"
             @view-details="() => { const it = actionSheetItem; closeActionSheet(); openDetailModal(it); }"
             @report-incident="() => { const it = actionSheetItem; closeActionSheet(); currentTab === 'por_recoger_planta' ? openPlantLoadIncidentModal(it) : openIncidentModal(it, currentTab); }"

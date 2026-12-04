@@ -183,7 +183,7 @@ const confirmDelete = async (customer) => {
                 <template #actions>
                     <Link
                         :href="route('admin.customers.create')"
-                        class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-[0_1px_2px_rgba(30,21,69,0.12)] transition duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E1545]/30"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-[#1E1545] hover:bg-violet-50 sm:bg-[#1E1545] sm:hover:bg-[#2B1F60] sm:text-white text-xs sm:text-sm font-bold sm:font-semibold rounded-xl shadow-[0_1px_2px_rgba(30,21,69,0.12)] transition duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E1545]/30"
                     >
                         <Plus class="w-4 h-4" />
                         <span>Nuevo Cliente</span>

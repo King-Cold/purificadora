@@ -6,6 +6,7 @@ import PlantaBottomNav from '@/Components/PlantaBottomNav.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
+import { getOfflineUpdatedEventName, getOutboxOperations, syncPendingOperations } from '@/utils/repartoOffline';
 
 defineProps({
     wide: {
@@ -19,20 +20,59 @@ const mobileSidebarOpen = ref(false);
 const sidebarCollapsed = ref(localStorage.getItem('puritronic_sidebar_collapsed') === 'true');
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true);
 const justReconnected = ref(false);
+const pendingSyncCount = ref(0);
+const syncResultBanner = ref('');
 let reconnectTimer = null;
+
+const currentUserId = computed(() => page.props.auth?.user?.id || null);
+
+const isOnRepartoRoute = computed(() => {
+    try {
+        return route().current('repartidor.reparto');
+    } catch {
+        return false;
+    }
+});
+
+const refreshOfflineQueueCount = async () => {
+    if (!currentUserId.value) {
+        pendingSyncCount.value = 0;
+        return;
+    }
+    try {
+        const ops = await getOutboxOperations(currentUserId.value);
+        pendingSyncCount.value = ops.filter((o) => o.status === 'pending' || o.status === 'syncing').length;
+    } catch {
+        // Ignorar errores de lectura de cola offline
+    }
+};
 
 const handleOffline = () => {
     isOnline.value = false;
     justReconnected.value = false;
+    syncResultBanner.value = '';
     if (reconnectTimer) {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
     }
 };
 
-const handleOnline = () => {
+const handleOnline = async () => {
     isOnline.value = true;
     justReconnected.value = true;
+    syncResultBanner.value = '';
+
+    let syncedInfo = null;
+    if (currentUserId.value) {
+        syncedInfo = await syncPendingOperations(currentUserId.value);
+        await refreshOfflineQueueCount();
+        if (syncedInfo?.syncedCount > 0) {
+            syncResultBanner.value = `Conexión restablecida · ${syncedInfo.syncedCount} ${syncedInfo.syncedCount === 1 ? 'operación sincronizada' : 'operaciones sincronizadas'}.`;
+        } else if (syncedInfo?.authExpired) {
+            syncResultBanner.value = 'Conexión restablecida · inicia sesión para sincronizar tus operaciones pendientes.';
+        }
+    }
+
     router.reload({
         preserveScroll: true,
         preserveState: true,
@@ -42,7 +82,8 @@ const handleOnline = () => {
     }
     reconnectTimer = setTimeout(() => {
         justReconnected.value = false;
-    }, 3500);
+        syncResultBanner.value = '';
+    }, 4500);
 };
 
 onMounted(() => {
@@ -50,6 +91,16 @@ onMounted(() => {
         isOnline.value = navigator.onLine;
         window.addEventListener('offline', handleOffline);
         window.addEventListener('online', handleOnline);
+        window.addEventListener(getOfflineUpdatedEventName(), refreshOfflineQueueCount);
+        refreshOfflineQueueCount();
+        if (navigator.onLine && currentUserId.value) {
+            syncPendingOperations(currentUserId.value).then((res) => {
+                refreshOfflineQueueCount();
+                if (res?.syncedCount > 0) {
+                    router.reload({ preserveScroll: true, preserveState: true });
+                }
+            });
+        }
     }
 });
 
@@ -92,6 +143,7 @@ onUnmounted(() => {
     if (typeof window !== 'undefined') {
         window.removeEventListener('offline', handleOffline);
         window.removeEventListener('online', handleOnline);
+        window.removeEventListener(getOfflineUpdatedEventName(), refreshOfflineQueueCount);
     }
     if (reconnectTimer) {
         clearTimeout(reconnectTimer);
@@ -259,10 +311,10 @@ const isPlantaOnly = computed(() => {
                         <i class="fa-solid fa-bars text-sm"></i>
                     </button>
 
-                    <!-- Cabecera PWA limpia en móvil para Cliente y Repartidor con logo oficial -->
+                    <!-- Cabecera PWA limpia en móvil para Cliente, Repartidor y Planta con logo oficial -->
                     <Link
-                        v-if="isClientOnly || isRepartidorOnly"
-                        :href="isRepartidorOnly ? route('repartidor.dashboard') : route('cliente.dashboard')"
+                        v-if="isClientOnly || isRepartidorOnly || isPlantaOnly"
+                        :href="isRepartidorOnly ? route('repartidor.dashboard') : (isPlantaOnly ? route('planta.dashboard') : route('cliente.dashboard'))"
                         class="lg:hidden inline-flex items-center min-w-0 focus:outline-none"
                         aria-label="Puritronic - Ir al inicio"
                     >
@@ -276,7 +328,7 @@ const isPlantaOnly = computed(() => {
                     <nav
                         aria-label="Ubicación actual"
                         class="items-center gap-2 min-w-0"
-                        :class="(isClientOnly || isRepartidorOnly) ? 'hidden lg:flex' : 'flex'"
+                        :class="(isClientOnly || isRepartidorOnly || isPlantaOnly) ? 'hidden lg:flex' : 'flex'"
                     >
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-[#E9F3F8] text-[#0071BA] shrink-0">
                             {{ currentModuleSubtitle }}
@@ -380,7 +432,12 @@ const isPlantaOnly = computed(() => {
                 class="bg-amber-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-sm"
             >
                 <i class="fa-solid fa-wifi text-xs opacity-90"></i>
-                <span>Sin conexión a internet — verifica tu señal antes de registrar entregas o cobros.</span>
+                <span v-if="isOnRepartoRoute">
+                    Sin conexión — puedes consultar Por recoger/Por entregar y guardar operaciones offline{{ pendingSyncCount > 0 ? ` (${pendingSyncCount} pend.)` : '' }}.
+                </span>
+                <span v-else>
+                    Sin conexión a internet — verifica tu señal antes de registrar entregas o cobros.
+                </span>
             </div>
             <div
                 v-else-if="justReconnected"
@@ -389,18 +446,18 @@ const isPlantaOnly = computed(() => {
                 class="bg-emerald-600 text-white px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-sm"
             >
                 <i class="fa-solid fa-rotate text-xs fa-spin"></i>
-                <span>Conexión restablecida — sincronizando datos actualizados.</span>
+                <span>{{ syncResultBanner || 'Conexión restablecida — sincronizando datos actualizados.' }}</span>
             </div>
 
             <!-- Encabezado de Página ($slots.header) -->
             <div
                 v-if="$slots.header"
-                class="bg-white border-b border-[#E9E7F0]"
+                class="bg-[#F4F3F8] sm:bg-white sm:border-b sm:border-[#E9E7F0]"
             >
                 <div
                     :class="[
-                        wide ? 'mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8' : 'mx-auto max-w-7xl 2xl:max-w-screen-2xl px-4 sm:px-6 lg:px-8',
-                        (isRepartidorOnly || isPlantaOnly) ? 'py-3 sm:py-5' : 'py-4 sm:py-6',
+                        wide ? 'mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-3 sm:px-6 lg:px-8' : 'mx-auto max-w-7xl 2xl:max-w-screen-2xl px-3 sm:px-6 lg:px-8',
+                        (isRepartidorOnly || isPlantaOnly) ? 'pt-3 pb-1 sm:py-5' : 'pt-3 pb-1 sm:py-6',
                     ]"
                 >
                     <slot name="header" />

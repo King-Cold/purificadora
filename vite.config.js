@@ -40,7 +40,7 @@ export default defineConfig({
         port: 5173,
         cors: true,
         hmr: {
-            host: '10.64.130.30',
+            host: '192.168.0.101',
         },
     },
     plugins: [
@@ -88,6 +88,49 @@ export default defineConfig({
                 modifyURLPrefix: {
                     '': '/build/',
                 },
+                runtimeCaching: [
+                    {
+                        urlPattern: ({ request, url }) =>
+                            url.pathname === '/repartidor/reparto' &&
+                            request.headers.get('X-Inertia') === 'true',
+                        handler: 'NetworkFirst',
+                        options: {
+                            cacheName: 'repartidor-reparto-inertia-v1',
+                            networkTimeoutSeconds: 4,
+                            matchOptions: {
+                                ignoreSearch: true,
+                            },
+                            cacheableResponse: {
+                                statuses: [200],
+                            },
+                            expiration: {
+                                maxEntries: 6,
+                                maxAgeSeconds: 60 * 60 * 24 * 7,
+                            },
+                        },
+                    },
+                    {
+                        urlPattern: ({ request, url }) =>
+                            url.pathname === '/repartidor/reparto' &&
+                            request.headers.get('X-Inertia') !== 'true' &&
+                            (request.mode === 'navigate' || (request.headers.get('Accept') || '').includes('text/html')),
+                        handler: 'NetworkFirst',
+                        options: {
+                            cacheName: 'repartidor-reparto-html-v1',
+                            networkTimeoutSeconds: 4,
+                            matchOptions: {
+                                ignoreSearch: true,
+                            },
+                            cacheableResponse: {
+                                statuses: [200],
+                            },
+                            expiration: {
+                                maxEntries: 4,
+                                maxAgeSeconds: 60 * 60 * 24 * 7,
+                            },
+                        },
+                    },
+                ],
             },
         }),
         publishRootPwaAssets(),

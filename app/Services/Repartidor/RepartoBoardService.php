@@ -721,6 +721,19 @@ class RepartoBoardService
             'zones' => $configuredZones,
             'items' => $filteredItems,
             'lastUpdatedAt' => BusinessDate::now()->format('d/m/Y H:i:s'),
+            'offlineSnapshot' => [
+                'driver_id' => $driver->id,
+                'synced_at' => now('UTC')->toIso8601String(),
+                'por_recoger' => $porRecogerList->values()->all(),
+                'por_entregar' => $porEntregarList->values()->all(),
+                'truck_state' => [
+                    'exchange_full_available' => $exchangeAvailable,
+                    'exchange_empty_collected' => $exchangeEmpty,
+                    'fixed_transporting_to_plant' => $fixedTransporting,
+                ],
+                'zones' => $configuredZones,
+                'max_pending_payment_bottles' => $this->settingService->getMaxPendingPaymentBottles(),
+            ],
         ];
     }
 

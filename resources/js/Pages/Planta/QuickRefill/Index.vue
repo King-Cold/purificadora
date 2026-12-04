@@ -147,7 +147,7 @@ const deleteRefill = () => {
                 <button
                     type="button"
                     @click="mobileTab = 'cobrar'"
-                    class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer"
+                    class="py-2.5 px-3 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                     :class="mobileTab === 'cobrar' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                 >
                     Cobrar llenado
@@ -155,7 +155,7 @@ const deleteRefill = () => {
                 <button
                     type="button"
                     @click="mobileTab = 'historial'"
-                    class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    class="py-2.5 px-3 rounded-xl text-xs font-bold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
                     :class="mobileTab === 'historial' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                 >
                     <span>Turno hoy</span>
@@ -255,72 +255,68 @@ const deleteRefill = () => {
 
                 <!-- COLUMNA IZQUIERDA: FORMULARIO DE LLENADO DE MOSTRADOR -->
                 <div
-                    class="lg:col-span-5 bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_4px_20px_-8px_rgba(30,21,69,0.07)] overflow-hidden"
+                    class="lg:col-span-5 bg-white rounded-3xl border border-[#E6E4F0] shadow-[0_10px_30px_-10px_rgba(30,21,69,0.1)] overflow-hidden"
                     :class="mobileTab === 'cobrar' ? 'block' : 'hidden lg:block'"
                 >
-                    <!-- Encabezado limpio del formulario -->
-                    <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-[#E9E7F0] flex items-start justify-between gap-3">
-                        <div class="flex items-center gap-3.5 min-w-0">
-                            <div class="h-10 w-10 rounded-xl bg-[#DAD6E8]/75 text-[#1E1545] flex items-center justify-center shrink-0">
-                                <i class="fa-solid fa-bolt text-base"></i>
+                    <!-- Encabezado visual sólido del formulario -->
+                    <div class="px-5 sm:px-6 py-4 border-b border-[#ECEAF4] bg-white flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="h-10 w-10 rounded-xl bg-[#1E1545] text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-bolt text-sm"></i>
                             </div>
-                            <div class="min-w-0">
-                                <h1 class="text-base sm:text-lg font-bold text-[#292638] tracking-[-0.015em] leading-snug">
-                                    Llenado de mostrador
-                                </h1>
-                                <p class="text-xs text-[#747181] mt-0.5 truncate">
-                                    Garrafones de {{ capacity }}L · ${{ Number(unitPrice).toFixed(2) }} c/u
-                                </p>
-                            </div>
+                            <h1 class="text-base sm:text-lg font-extrabold text-[#1E1545] tracking-[-0.015em] leading-tight">
+                                Llenado de mostrador
+                            </h1>
                         </div>
 
-                        <!-- Etiqueta elegante de precio vigente -->
-                        <div class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E9F3F8] border border-[#DCECF7] shrink-0">
-                            <span class="text-[11px] font-medium text-[#747181]">Precio:</span>
-                            <span class="text-xs font-bold text-[#0071BA] tabular-nums">
+                        <!-- Precio unitario limpio (sin pastilla de color) -->
+                        <div class="text-right shrink-0">
+                            <span class="text-sm sm:text-base font-extrabold text-[#1E1545] tabular-nums">
                                 ${{ Number(unitPrice).toFixed(2) }}
                             </span>
+                            <span class="text-[11px] font-semibold text-[#747181] ml-0.5">c/u</span>
                         </div>
                     </div>
 
                     <!-- Cuerpo unificado del formulario -->
-                    <form @submit.prevent="submitRefill" class="p-6 space-y-6">
+                    <form @submit.prevent="submitRefill" class="p-5 sm:p-6 space-y-5">
                         <!-- Zona de selección de cantidad -->
-                        <div class="rounded-2xl bg-[#F4F3F8] border border-[#E9E7F0] p-5 space-y-5">
-                            <div class="flex items-center justify-between">
-                                <label for="bottle-quantity" class="text-xs font-semibold text-[#747181]">
+                        <div class="rounded-2xl bg-[#F4F7FC] border border-[#DCE6F3] p-4 sm:p-5 space-y-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="bottle-quantity" class="text-xs font-bold text-[#292638]">
                                     Cantidad de botellones
                                 </label>
-                                <span class="text-xs font-medium text-[#0071BA]">
+                                <span class="text-xs font-semibold text-[#646077] shrink-0">
                                     {{ capacity }} litros c/u
                                 </span>
                             </div>
 
                             <!-- Control numérico táctil -->
-                            <div class="flex items-center justify-center gap-3.5">
+                            <div class="flex items-center justify-center gap-3 sm:gap-4">
                                 <button
                                     type="button"
                                     @click="decrement(1)"
                                     :disabled="form.quantity <= 1 || form.processing"
-                                    class="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-white hover:bg-[#E9F3F8] text-[#292638] hover:text-[#0071BA] border border-[#DAD6E8] hover:border-[#0071BA]/50 active:scale-95 transition-all duration-150 flex items-center justify-center text-lg disabled:bg-[#E9E7F0] disabled:text-[#A6A3B2] disabled:border-[#E9E7F0] disabled:pointer-events-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0071BA]/25 shrink-0"
+                                    class="h-14 w-14 rounded-2xl bg-[#E64B6A] hover:bg-[#D83858] text-white border border-[#E64B6A] shadow-sm active:scale-95 transition-all duration-150 flex items-center justify-center text-lg disabled:bg-[#EE98A9] disabled:text-white disabled:border-[#EE98A9] disabled:shadow-none disabled:pointer-events-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#E64B6A]/35 shrink-0"
                                     aria-label="Restar un botellón"
                                 >
                                     <i class="fa-solid fa-minus"></i>
                                 </button>
 
-                                <div class="flex-1 max-w-[156px] rounded-xl bg-white border border-[#DAD6E8] focus-within:border-[#1E1545] focus-within:ring-2 focus-within:ring-[#DAD6E8] px-3 py-2.5 transition-all">
+                                <div class="flex-1 max-w-[164px] rounded-2xl bg-white border-2 border-[#DCE6F3] shadow-[0_2px_10px_-4px_rgba(30,21,69,0.08)] focus-within:border-[#E64B6A] focus-within:ring-2 focus-within:ring-[#FADBE2] px-3 py-2.5 transition-all">
                                     <input
                                         id="bottle-quantity"
                                         v-model.number="form.quantity"
                                         type="number"
+                                        inputmode="numeric"
                                         min="1"
                                         max="999"
                                         step="1"
                                         required
-                                        class="w-full text-center text-3xl sm:text-4xl font-bold text-[#292638] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums leading-none"
+                                        class="no-spinners w-full text-center text-4xl font-extrabold text-[#1E1545] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums leading-none"
                                     />
-                                    <span class="block text-center text-[11px] font-medium text-[#A6A3B2] mt-1">
-                                        botellones
+                                    <span class="block text-center text-[11px] font-semibold uppercase tracking-wider text-[#8C889B] mt-1.5">
+                                        {{ form.quantity === 1 ? 'botellón' : 'botellones' }}
                                     </span>
                                 </div>
 
@@ -328,58 +324,44 @@ const deleteRefill = () => {
                                     type="button"
                                     @click="increment(1)"
                                     :disabled="form.processing"
-                                    class="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-[#DCECF7] hover:bg-[#0071BA] text-[#0071BA] hover:text-white border border-[#0071BA]/25 hover:border-[#0071BA] active:scale-95 transition-all duration-150 flex items-center justify-center text-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0071BA]/30 disabled:bg-[#E9E7F0] disabled:text-[#A6A3B2] disabled:border-[#E9E7F0] shrink-0"
+                                    class="h-14 w-14 rounded-2xl bg-[#E64B6A] hover:bg-[#D83858] text-white border border-[#E64B6A] shadow-sm active:scale-95 transition-all duration-150 flex items-center justify-center text-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#E64B6A]/35 disabled:bg-[#EE98A9] disabled:text-white disabled:border-[#EE98A9] disabled:shadow-none shrink-0"
                                     aria-label="Sumar un botellón"
                                 >
                                     <i class="fa-solid fa-plus"></i>
                                 </button>
                             </div>
+                        </div>
 
-                            <!-- Cantidades rápidas con diferenciación clara -->
-                            <div class="pt-1">
-                                <div class="grid grid-cols-6 gap-1.5">
-                                    <button
-                                        v-for="n in [1, 2, 3, 4, 5, 10]"
-                                        :key="n"
-                                        type="button"
-                                        @click="setQuantity(n)"
-                                        :class="[
-                                            'min-h-[40px] rounded-xl text-xs font-semibold transition-all duration-150 cursor-pointer tabular-nums border focus:outline-none focus:ring-2 focus:ring-[#0071BA]/25',
-                                            form.quantity === n
-                                                ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-sm'
-                                                : 'bg-white text-[#747181] border-[#E9E7F0] hover:border-[#0071BA]/45 hover:text-[#0071BA] hover:bg-[#E9F3F8]/60'
-                                        ]"
-                                    >
-                                        {{ n }}
-                                    </button>
+                        <!-- Importe Calculado con acento esmeralda y línea rosa medio -->
+                        <div class="rounded-2xl bg-[#ECFDF5] border-2 border-[#34D399] px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 shrink-0">
+                                <span class="w-1.5 h-9 rounded-full bg-[#E64B6A] shrink-0"></span>
+                                <div>
+                                    <span class="block text-[11px] font-extrabold uppercase tracking-wide text-[#1E1545] whitespace-nowrap">
+                                        Importe total
+                                    </span>
+                                    <span class="block text-xs font-bold text-[#047857] tabular-nums mt-0.5 whitespace-nowrap">
+                                        {{ form.quantity || 0 }} × ${{ Number(unitPrice).toFixed(2) }}
+                                    </span>
                                 </div>
                             </div>
-                        </div>
 
-                        <!-- Importe Calculado con jerarquía tipográfica -->
-                        <div class="pt-4 border-t border-[#E9E7F0] flex items-end justify-between gap-4">
-                            <div>
-                                <span class="block text-xs font-medium text-[#747181]">
-                                    Importe total
-                                </span>
-                                <span class="block text-xs font-medium text-[#A6A3B2] tabular-nums mt-0.5">
-                                    {{ form.quantity || 0 }} × ${{ Number(unitPrice).toFixed(2) }} MXN
-                                </span>
-                            </div>
-
-                            <div class="text-right">
-                                <span class="text-3xl font-bold tracking-[-0.025em] text-[#34785A] tabular-nums leading-none">
+                            <div class="shrink-0 text-right">
+                                <span class="text-2xl sm:text-[28px] font-black tracking-tight text-[#047857] tabular-nums leading-none">
                                     ${{ currentTotal }}
                                 </span>
-                                <span class="text-xs font-semibold text-[#747181] ml-1">MXN</span>
+                                <span class="text-[11px] font-extrabold text-[#059669] ml-1">MXN</span>
                             </div>
                         </div>
 
-                        <!-- Botón Principal en Morado Profundo -->
+                        <!-- Botón Principal en Morado Profundo sólido -->
                         <button
                             type="submit"
                             :disabled="form.processing || isSubmitting"
-                            class="w-full min-h-[50px] px-5 rounded-xl bg-[#1E1545] hover:bg-[#2B205E] active:bg-[#150E33] text-white font-semibold text-sm sm:text-[15px] flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.99] transition-all duration-150 cursor-pointer disabled:bg-[#E9E7F0] disabled:text-[#A6A3B2] disabled:shadow-none disabled:cursor-not-allowed focus:outline-none focus:ring-4 focus:ring-[#DAD6E8]"
+                            :class="form.processing || isSubmitting
+                                ? 'bg-[#E9E7F0] text-[#A6A3B2] shadow-none cursor-not-allowed'
+                                : 'bg-[#1E1545] hover:bg-[#2A1E5E] active:scale-[0.99] text-white shadow-[0_8px_20px_-6px_rgba(30,21,69,0.4)] cursor-pointer'"
+                            class="w-full min-h-[52px] px-5 rounded-2xl font-bold text-sm sm:text-[15px] flex items-center justify-center gap-2.5 transition-all duration-150 focus:outline-none focus:ring-4 focus:ring-[#DDD6FE]"
                         >
                             <i v-if="form.processing || isSubmitting" class="fa-solid fa-circle-notch fa-spin text-sm"></i>
                             <i v-else class="fa-solid fa-check text-sm text-white/90"></i>
@@ -594,3 +576,17 @@ const deleteRefill = () => {
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.no-spinners::-webkit-outer-spin-button,
+.no-spinners::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+}
+
+.no-spinners {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+</style>

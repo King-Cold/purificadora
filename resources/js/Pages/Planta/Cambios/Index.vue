@@ -307,17 +307,17 @@ const submitInconvenience = () => {
 const getMovementMeta = (type) => {
     switch (type) {
         case 'truck_unload_exchange':
-            return { label: 'Vacíos recibidos', badge: 'bg-[#E9F3F8] text-[#0071BA] border-[#0071BA]/15', kind: 'receive' };
+            return { label: 'Vacíos recibidos', badge: 'bg-[#ECFEFF] text-[#0891B2] border-[#A5F3FC]', kind: 'receive' };
         case 'plant_washing_finished':
-            return { label: 'Llenado en planta', badge: 'bg-[#E8F2EC] text-[#26845B] border-[#26845B]/15', kind: 'fill' };
+            return { label: 'Llenado en planta', badge: 'bg-[#EEF0FD] text-[#5B4CE6] border-[#5B4CE6]/20', kind: 'fill' };
         case 'truck_load_exchange':
-            return { label: 'Subida a camión', badge: 'bg-[#EEEAF7] text-[#1E1545] border-[#1E1545]/15', kind: 'load' };
+            return { label: 'Subida a camión', badge: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]', kind: 'load' };
         case 'plant_washing_started':
             return { label: 'Inicio de lavado', badge: 'bg-[#F4F3F8] text-[#747181] border-[#E9E7F0]', kind: 'wash' };
         case 'plant_physical_recount':
             return { label: 'Ajuste / reinicio', badge: 'bg-[#E9F3F8] text-[#0071BA] border-[#0071BA]/15', kind: 'other' };
         case 'exchange_new_entry':
-            return { label: 'Alta de nuevos', badge: 'bg-[#E8F2EC] text-[#26845B] border-[#26845B]/15', kind: 'fill' };
+            return { label: 'Alta de nuevos', badge: 'bg-[#EEF0FD] text-[#5B4CE6] border-[#5B4CE6]/20', kind: 'fill' };
         default:
             return { label: 'Movimiento', badge: 'bg-[#F4F3F8] text-[#747181] border-[#E9E7F0]', kind: 'other' };
     }
@@ -490,74 +490,74 @@ useAutoRefreshOnFocus(
             <!-- 1. RESUMEN COMPACTO EN MÓVIL + 3 TARJETAS EN ESCRITORIO               -->
             <!-- ===================================================================== -->
             <!-- Móvil: 1 sola barra compacta de 3 cifras -->
-            <div class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-sm">
+            <div class="sm:hidden bg-white rounded-2xl border border-[#E6E4F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-sm">
                 <div class="px-1">
                     <span class="text-[11px] font-semibold text-[#747181] block">Vacíos Planta</span>
-                    <span class="text-xl font-black text-[#1E1545] tabular-nums">{{ balances.exchange_empty_available }}</span>
+                    <span class="text-xl font-black text-[#0891B2] tabular-nums">{{ balances.exchange_empty_available }}</span>
                 </div>
                 <div class="px-1">
                     <span class="text-[11px] font-semibold text-[#747181] block">Llenos listos</span>
-                    <span class="text-xl font-black text-[#26845B] tabular-nums">{{ balances.exchange_full_ready }}</span>
+                    <span class="text-xl font-black text-[#5B4CE6] tabular-nums">{{ balances.exchange_full_ready }}</span>
                 </div>
                 <div class="px-1">
                     <span class="text-[11px] font-semibold text-[#747181] block">Camión (V/Ll)</span>
-                    <span class="text-xl font-black text-[#0071BA] tabular-nums">{{ truckSummary.exchange_empty_collected }}/{{ truckSummary.exchange_full_available }}</span>
+                    <span class="text-xl font-black text-[#059669] tabular-nums">{{ truckSummary.exchange_empty_collected }}/{{ truckSummary.exchange_full_available }}</span>
                 </div>
             </div>
 
-            <!-- Escritorio/Tablet: 3 tarjetas completas con encabezados pálidos -->
+            <!-- Escritorio/Tablet: 3 tarjetas minimalistas sólidas sin degradados -->
             <div class="hidden sm:grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- En Planta (Azul pálido) -->
-                <div class="bg-white rounded-2xl border border-[#C8E3F6] overflow-hidden flex flex-col justify-between">
-                    <div class="bg-gradient-to-r from-[#E6F2FC] via-[#EFF6FD] to-[#F7FBFF] px-5 py-3 border-b border-[#D2E6F7] flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0F4C81]">En Planta</span>
-                        <Factory class="w-4 h-4 text-[#0071BA]" />
+                <!-- En Planta -->
+                <div class="bg-white rounded-2xl border border-[#BAE6FD] overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(30,21,69,0.03)]">
+                    <div class="bg-[#F0FDFF] px-5 py-3 border-b border-[#CBEFF7] flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0891B2]">En Planta</span>
+                        <Factory class="w-4 h-4 text-[#0891B2]" />
                     </div>
                     <div class="p-5 flex flex-col justify-between gap-3 flex-1">
-                        <div class="text-3xl font-extrabold text-[#292638] tracking-tight tabular-nums">
+                        <div class="text-3xl font-extrabold text-[#1E1545] tracking-tight tabular-nums">
                             {{ plantTotal }}
                         </div>
                         <div class="flex items-center gap-2 pt-2 border-t border-[#F4F3F8] text-xs font-semibold tabular-nums">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F4F3F8] text-[#292638]">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#ECFEFF] text-[#0891B2]">
                                 {{ balances.exchange_empty_available }} vacíos
                             </span>
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E8F2EC] text-[#26845B]">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EEF0FD] text-[#5B4CE6]">
                                 {{ balances.exchange_full_ready }} llenos
                             </span>
                         </div>
                     </div>
                 </div>
 
-                <!-- En Camión (Verde pálido) -->
-                <div class="bg-white rounded-2xl border border-[#C3E5D3] overflow-hidden flex flex-col justify-between">
-                    <div class="bg-gradient-to-r from-[#E6F5ED] via-[#EFF9F4] to-[#F7FCFA] px-5 py-3 border-b border-[#CBE8D9] flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#1B5E42]">En Camión</span>
-                        <Truck class="w-4 h-4 text-[#26845B]" />
+                <!-- En Camión -->
+                <div class="bg-white rounded-2xl border border-[#A7F3D0] overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(30,21,69,0.03)]">
+                    <div class="bg-[#ECFDF5] px-5 py-3 border-b border-[#A7F3D0] flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#059669]">En Camión</span>
+                        <Truck class="w-4 h-4 text-[#059669]" />
                     </div>
                     <div class="p-5 flex flex-col justify-between gap-3 flex-1">
-                        <div class="text-3xl font-extrabold text-[#292638] tracking-tight tabular-nums">
+                        <div class="text-3xl font-extrabold text-[#1E1545] tracking-tight tabular-nums">
                             {{ truckTotal }}
                         </div>
                         <div class="flex items-center gap-2 pt-2 border-t border-[#F4F3F8] text-xs font-semibold tabular-nums">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E8F2EC] text-[#26845B]">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#ECFDF5] text-[#059669]">
                                 {{ truckSummary.exchange_full_available }} llenos
                             </span>
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E9F3F8] text-[#0071BA]">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#ECFEFF] text-[#0891B2]">
                                 {{ truckSummary.exchange_empty_collected }} vacíos
                             </span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Total Circuito (Morado pálido) -->
-                <div class="bg-white rounded-2xl border border-[#DDD7EB] overflow-hidden flex flex-col justify-between">
-                    <div class="bg-gradient-to-r from-[#EEEAF7] via-[#F4F1FA] to-[#FAF9FD] px-5 py-3 border-b border-[#D8CEEE] flex items-center justify-between gap-2">
+                <!-- Total Circuito -->
+                <div class="bg-white rounded-2xl border border-[#DDD7EB] overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(30,21,69,0.03)]">
+                    <div class="bg-[#F5F4F9] px-5 py-3 border-b border-[#E6E4F0] flex items-center justify-between gap-2">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-[#1E1545]">Total en circuito</span>
                         <Scale class="w-4 h-4 text-[#1E1545]" />
                     </div>
                     <div class="p-5 flex flex-col justify-between gap-3 flex-1">
                         <div class="flex items-baseline gap-2">
-                            <span class="text-3xl font-extrabold text-[#292638] tracking-tight tabular-nums">
+                            <span class="text-3xl font-extrabold text-[#1E1545] tracking-tight tabular-nums">
                                 {{ activeTotal }}
                             </span>
                             <span v-if="isAdmin" class="text-xs font-semibold text-[#747181] tabular-nums">
@@ -570,7 +570,7 @@ useAutoRefreshOnFocus(
 
                         <div v-if="isAdmin" class="space-y-1.5 pt-2 border-t border-[#F4F3F8]">
                             <div class="flex items-center justify-between text-[11px] font-semibold">
-                                <span :class="isTargetExact ? 'text-[#26845B]' : 'text-[#9A670E]'">
+                                <span :class="isTargetExact ? 'text-[#0071BA]' : 'text-[#9A670E]'">
                                     <template v-if="isTargetExact">Cuadra al 100% con la meta</template>
                                     <template v-else-if="targetDifference < 0">Faltan {{ Math.abs(targetDifference) }} para la meta</template>
                                     <template v-else>+{{ targetDifference }} sobre la meta</template>
@@ -580,7 +580,7 @@ useAutoRefreshOnFocus(
                             <div class="h-1.5 w-full rounded-full bg-[#F4F3F8] overflow-hidden">
                                 <div
                                     class="h-full rounded-full transition-all duration-300"
-                                    :class="isTargetExact ? 'bg-[#26845B]' : 'bg-[#D99A27]'"
+                                    :class="isTargetExact ? 'bg-[#0071BA]' : 'bg-[#D99A27]'"
                                     :style="{ width: `${targetProgressPct}%` }"
                                 ></div>
                             </div>
@@ -599,12 +599,12 @@ useAutoRefreshOnFocus(
             <!-- 2. FLUJO EN 3 PASOS: PESTAÑAS EN MÓVIL · 3 COLUMNAS EN DESKTOP        -->
             <!-- ===================================================================== -->
             <!-- Pestañas segmentadas para operar 1 paso a la vez en celular -->
-            <div class="lg:hidden bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-sm grid grid-cols-3 gap-1.5">
+            <div class="lg:hidden bg-white rounded-2xl border border-[#E6E4F0] p-1.5 shadow-sm grid grid-cols-3 gap-1.5">
                 <button
                     type="button"
                     @click="activeMobileStep = 'receive'"
-                    class="py-2 px-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
-                    :class="activeMobileStep === 'receive' ? 'bg-[#0071BA] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    class="py-2 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    :class="activeMobileStep === 'receive' ? 'bg-[#0891B2] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                 >
                     <span class="truncate">1. Recibir</span>
                     <span
@@ -618,8 +618,8 @@ useAutoRefreshOnFocus(
                 <button
                     type="button"
                     @click="activeMobileStep = 'fill'"
-                    class="py-2 px-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
-                    :class="activeMobileStep === 'fill' ? 'bg-[#26845B] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    class="py-2 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    :class="activeMobileStep === 'fill' ? 'bg-[#5B4CE6] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                 >
                     <span class="truncate">2. Llenar</span>
                     <span
@@ -633,8 +633,8 @@ useAutoRefreshOnFocus(
                 <button
                     type="button"
                     @click="activeMobileStep = 'load'"
-                    class="py-2 px-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
-                    :class="activeMobileStep === 'load' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    class="py-2 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    :class="activeMobileStep === 'load' ? 'bg-[#059669] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
                 >
                     <span class="truncate">3. Subir</span>
                     <span
@@ -650,27 +650,25 @@ useAutoRefreshOnFocus(
 
                 <!-- PASO 1: RECIBIR VACÍOS DEL CAMIÓN -->
                 <div
-                    class="rounded-2xl border flex-col overflow-hidden transition-all"
+                    class="rounded-2xl border flex-col overflow-hidden transition-colors"
                     :class="[
                         activeMobileStep === 'receive' ? 'flex' : 'hidden lg:flex',
                         truckSummary.exchange_empty_collected > 0
-                            ? 'bg-white border-[#0071BA]/30 shadow-[0_6px_24px_-10px_rgba(0,113,186,0.2)]'
-                            : 'bg-[#FAFAFC] border-[#E9E7F0]'
+                            ? 'bg-white border-[#A5F3FC] shadow-[0_2px_10px_-4px_rgba(8,145,178,0.14)]'
+                            : 'bg-[#FAFAFC] border-[#E6E4F0]'
                     ]"
                 >
-                    <div class="h-1 w-full" :class="truckSummary.exchange_empty_collected > 0 ? 'bg-[#0071BA]' : 'bg-[#E9E7F0]'"></div>
-
-                    <div class="px-5 py-4 border-b border-[#E9E7F0]/80 flex items-center justify-between gap-3 bg-white">
+                    <div class="px-5 py-4 border-b border-[#ECEAF4] flex items-center justify-between gap-3 bg-white">
                         <div class="flex items-center gap-3 min-w-0">
                             <div
                                 class="h-9 w-9 rounded-xl font-bold text-xs flex items-center justify-center shrink-0"
-                                :class="truckSummary.exchange_empty_collected > 0 ? 'bg-[#0071BA] text-white' : 'bg-[#E9F3F8] text-[#0071BA]'"
+                                :class="truckSummary.exchange_empty_collected > 0 ? 'bg-[#0891B2] text-white' : 'bg-[#ECFEFF] text-[#0891B2]'"
                             >
                                 1
                             </div>
                             <div class="min-w-0">
-                                <h2 class="text-sm font-bold text-[#292638] truncate">Recibir vacíos</h2>
-                                <p class="text-[11px] text-[#747181] flex items-center gap-1 truncate">
+                                <h2 class="text-sm font-bold text-[#1E1545] truncate">Recibir vacíos</h2>
+                                <p class="text-[11px] text-[#6E6A80] flex items-center gap-1 truncate">
                                     <span>Camión</span>
                                     <ArrowRight class="w-3 h-3 shrink-0" />
                                     <span>Planta</span>
@@ -679,24 +677,24 @@ useAutoRefreshOnFocus(
                         </div>
 
                         <span
-                            class="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums shrink-0"
-                            :class="truckSummary.exchange_empty_collected > 0 ? 'bg-[#E9F3F8] text-[#0071BA]' : 'bg-[#F4F3F8] text-[#747181]'"
+                            class="px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums shrink-0 border"
+                            :class="truckSummary.exchange_empty_collected > 0 ? 'bg-[#ECFEFF] border-[#A5F3FC] text-[#0891B2]' : 'bg-[#F4F3F8] border-[#E6E4F0] text-[#747181]'"
                         >
                             {{ truckSummary.exchange_empty_collected }} disp.
                         </span>
                     </div>
 
                     <form @submit.prevent="submitReceiveEmpties" class="p-5 flex-1 flex flex-col justify-between gap-4">
-                        <div class="rounded-2xl bg-[#F4F3F8]/80 border border-[#E9E7F0] p-4 space-y-3">
-                            <div class="flex items-center justify-between">
-                                <label for="receive-qty" class="text-xs font-semibold text-[#747181]">
+                        <div class="rounded-2xl bg-[#F5F9FB] border border-[#DFECEF] p-4 space-y-3.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="receive-qty" class="text-xs font-bold text-[#4B475C]">
                                     Cantidad a recibir
                                 </label>
                                 <button
                                     v-if="truckSummary.exchange_empty_collected > 0"
                                     type="button"
                                     @click="receiveForm.quantity = truckSummary.exchange_empty_collected"
-                                    class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-[#0071BA] border border-[#0071BA]/25 hover:bg-[#E9F3F8] transition-colors cursor-pointer"
+                                    class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-white text-[#0891B2] border border-[#A5F3FC] hover:bg-[#ECFEFF] transition-colors cursor-pointer"
                                 >
                                     Todos ({{ truckSummary.exchange_empty_collected }})
                                 </button>
@@ -707,21 +705,22 @@ useAutoRefreshOnFocus(
                                     type="button"
                                     @click="receiveForm.quantity = Math.max(1, (Number(receiveForm.quantity) || 1) - 1)"
                                     :disabled="receiveForm.quantity <= 1 || truckSummary.exchange_empty_collected <= 0 || receiveForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-white hover:bg-[#E9F3F8] text-[#292638] hover:text-[#0071BA] border border-[#DAD6E8] active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-xl bg-white hover:bg-[#ECFEFF] text-[#1E1545] hover:text-[#0891B2] border border-[#CFE4EA] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Restar vacío"
                                 >
                                     <Minus class="w-4 h-4" />
                                 </button>
 
-                                <div class="flex-1 max-w-[128px] rounded-xl bg-white border border-[#DAD6E8] focus-within:border-[#0071BA] px-2.5 py-2">
+                                <div class="flex-1 max-w-[128px] rounded-xl bg-white border-2 border-[#D4E7EC] focus-within:border-[#0891B2] px-2.5 py-2 transition-colors">
                                     <input
                                         id="receive-qty"
                                         v-model.number="receiveForm.quantity"
                                         type="number"
+                                        inputmode="numeric"
                                         min="1"
                                         :max="Math.max(1, truckSummary.exchange_empty_collected)"
                                         :disabled="truckSummary.exchange_empty_collected <= 0"
-                                        class="w-full text-center text-2xl font-extrabold text-[#292638] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#B4B1BE]"
+                                        class="no-spinners w-full text-center text-2xl font-extrabold text-[#1E1545] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#B4B1BE]"
                                     />
                                 </div>
 
@@ -729,7 +728,7 @@ useAutoRefreshOnFocus(
                                     type="button"
                                     @click="receiveForm.quantity = Math.min(Math.max(1, truckSummary.exchange_empty_collected), (Number(receiveForm.quantity) || 1) + 1)"
                                     :disabled="receiveForm.quantity >= truckSummary.exchange_empty_collected || truckSummary.exchange_empty_collected <= 0 || receiveForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-[#E9F3F8] hover:bg-[#0071BA] text-[#0071BA] hover:text-white border border-[#0071BA]/25 active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:border-[#E9E7F0] disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-xl bg-[#ECFEFF] hover:bg-[#0891B2] text-[#0891B2] hover:text-white border border-[#A5F3FC] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:border-[#E9E7F0] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Sumar vacío"
                                 >
                                     <Plus class="w-4 h-4" />
@@ -740,7 +739,7 @@ useAutoRefreshOnFocus(
                         <button
                             type="submit"
                             :disabled="receiveForm.processing || truckSummary.exchange_empty_collected <= 0"
-                            class="w-full min-h-[46px] px-4 rounded-xl bg-[#0071BA] hover:bg-[#005E9B] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
+                            class="w-full min-h-[48px] px-4 rounded-xl bg-[#0891B2] hover:bg-[#0E7490] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
                         >
                             <Loader2 v-if="receiveForm.processing" class="w-4 h-4 animate-spin" />
                             <ArrowDownToLine v-else class="w-4 h-4" />
@@ -753,27 +752,25 @@ useAutoRefreshOnFocus(
 
                 <!-- PASO 2: LLENAR CAMBIOS EN PLANTA -->
                 <div
-                    class="rounded-2xl border flex-col overflow-hidden transition-all"
+                    class="rounded-2xl border flex-col overflow-hidden transition-colors"
                     :class="[
                         activeMobileStep === 'fill' ? 'flex' : 'hidden lg:flex',
                         balances.exchange_empty_available > 0
-                            ? 'bg-white border-[#26845B]/30 shadow-[0_6px_24px_-10px_rgba(38,132,91,0.2)]'
-                            : 'bg-[#FAFAFC] border-[#E9E7F0]'
+                            ? 'bg-white border-[#D2D7FA] shadow-[0_2px_10px_-4px_rgba(91,76,230,0.12)]'
+                            : 'bg-[#FAFAFC] border-[#E6E4F0]'
                     ]"
                 >
-                    <div class="h-1 w-full" :class="balances.exchange_empty_available > 0 ? 'bg-[#26845B]' : 'bg-[#E9E7F0]'"></div>
-
-                    <div class="px-5 py-4 border-b border-[#E9E7F0]/80 flex items-center justify-between gap-3 bg-white">
+                    <div class="px-5 py-4 border-b border-[#ECEAF4] flex items-center justify-between gap-3 bg-white">
                         <div class="flex items-center gap-3 min-w-0">
                             <div
                                 class="h-9 w-9 rounded-xl font-bold text-xs flex items-center justify-center shrink-0"
-                                :class="balances.exchange_empty_available > 0 ? 'bg-[#26845B] text-white' : 'bg-[#E8F2EC] text-[#26845B]'"
+                                :class="balances.exchange_empty_available > 0 ? 'bg-[#5B4CE6] text-white' : 'bg-[#EEF0FD] text-[#5B4CE6]'"
                             >
                                 2
                             </div>
                             <div class="min-w-0">
-                                <h2 class="text-sm font-bold text-[#292638] truncate">Llenar cambios</h2>
-                                <p class="text-[11px] text-[#747181] flex items-center gap-1 truncate">
+                                <h2 class="text-sm font-bold text-[#1E1545] truncate">Llenar cambios</h2>
+                                <p class="text-[11px] text-[#6E6A80] flex items-center gap-1 truncate">
                                     <span>Vacíos</span>
                                     <ArrowRight class="w-3 h-3 shrink-0" />
                                     <span>Llenos en Planta</span>
@@ -782,17 +779,17 @@ useAutoRefreshOnFocus(
                         </div>
 
                         <span
-                            class="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums shrink-0"
-                            :class="balances.exchange_empty_available > 0 ? 'bg-[#E8F2EC] text-[#26845B]' : 'bg-[#F4F3F8] text-[#747181]'"
+                            class="px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums shrink-0 border"
+                            :class="balances.exchange_empty_available > 0 ? 'bg-[#EEF0FD] border-[#D2D7FA] text-[#5B4CE6]' : 'bg-[#F4F3F8] border-[#E6E4F0] text-[#747181]'"
                         >
                             {{ balances.exchange_empty_available }} vacíos
                         </span>
                     </div>
 
                     <form @submit.prevent="submitFill" class="p-5 flex-1 flex flex-col justify-between gap-4">
-                        <div class="rounded-2xl bg-[#F4F3F8]/80 border border-[#E9E7F0] p-4 space-y-3">
+                        <div class="rounded-2xl bg-[#F6F7FB] border border-[#E5E4F0] p-4 space-y-3.5">
                             <div class="flex items-center justify-between gap-2">
-                                <label for="fill-qty" class="text-xs font-semibold text-[#747181]">
+                                <label for="fill-qty" class="text-xs font-bold text-[#4B475C]">
                                     Cantidad llenada
                                 </label>
                                 <div class="flex items-center gap-1.5">
@@ -802,10 +799,10 @@ useAutoRefreshOnFocus(
                                         v-show="balances.exchange_empty_available >= preset"
                                         type="button"
                                         @click="fillForm.quantity = preset"
-                                        class="text-xs font-bold px-2 py-0.5 rounded-full border transition-colors cursor-pointer"
+                                        class="text-xs font-bold px-2 py-0.5 rounded-lg border transition-colors cursor-pointer"
                                         :class="fillForm.quantity === preset
-                                            ? 'bg-[#26845B] text-white border-[#26845B]'
-                                            : 'bg-white text-[#747181] border-[#E9E7F0] hover:text-[#292638]'"
+                                            ? 'bg-[#5B4CE6] text-white border-[#5B4CE6]'
+                                            : 'bg-white text-[#5E5A70] border-[#DFDAEE] hover:text-[#1E1545]'"
                                     >
                                         {{ preset }}
                                     </button>
@@ -813,7 +810,7 @@ useAutoRefreshOnFocus(
                                         v-if="balances.exchange_empty_available > 0"
                                         type="button"
                                         @click="fillForm.quantity = balances.exchange_empty_available"
-                                        class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-[#26845B] border border-[#26845B]/25 hover:bg-[#E8F2EC] transition-colors cursor-pointer"
+                                        class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-white text-[#5B4CE6] border border-[#D2D7FA] hover:bg-[#EEF0FD] transition-colors cursor-pointer"
                                     >
                                         Todos
                                     </button>
@@ -825,21 +822,22 @@ useAutoRefreshOnFocus(
                                     type="button"
                                     @click="fillForm.quantity = Math.max(1, (Number(fillForm.quantity) || 1) - 1)"
                                     :disabled="fillForm.quantity <= 1 || balances.exchange_empty_available <= 0 || fillForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-white hover:bg-[#E8F2EC] text-[#292638] hover:text-[#26845B] border border-[#DAD6E8] active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-xl bg-white hover:bg-[#EEF0FD] text-[#1E1545] hover:text-[#5B4CE6] border border-[#DCD8EB] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Restar llenado"
                                 >
                                     <Minus class="w-4 h-4" />
                                 </button>
 
-                                <div class="flex-1 max-w-[128px] rounded-xl bg-white border border-[#DAD6E8] focus-within:border-[#26845B] px-2.5 py-2">
+                                <div class="flex-1 max-w-[128px] rounded-xl bg-white border-2 border-[#E0DFF0] focus-within:border-[#5B4CE6] px-2.5 py-2 transition-colors">
                                     <input
                                         id="fill-qty"
                                         v-model.number="fillForm.quantity"
                                         type="number"
+                                        inputmode="numeric"
                                         min="1"
                                         :max="Math.max(1, balances.exchange_empty_available)"
                                         :disabled="balances.exchange_empty_available <= 0"
-                                        class="w-full text-center text-2xl font-extrabold text-[#292638] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#B4B1BE]"
+                                        class="no-spinners w-full text-center text-2xl font-extrabold text-[#1E1545] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#B4B1BE]"
                                     />
                                 </div>
 
@@ -847,7 +845,7 @@ useAutoRefreshOnFocus(
                                     type="button"
                                     @click="fillForm.quantity = Math.min(Math.max(1, balances.exchange_empty_available), (Number(fillForm.quantity) || 1) + 1)"
                                     :disabled="fillForm.quantity >= balances.exchange_empty_available || balances.exchange_empty_available <= 0 || fillForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-[#E8F2EC] hover:bg-[#26845B] text-[#26845B] hover:text-white border border-[#26845B]/25 active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:border-[#E9E7F0] disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-xl bg-[#EEF0FD] hover:bg-[#5B4CE6] text-[#5B4CE6] hover:text-white border border-[#D2D7FA] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:border-[#E9E7F0] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Sumar llenado"
                                 >
                                     <Plus class="w-4 h-4" />
@@ -858,7 +856,7 @@ useAutoRefreshOnFocus(
                         <button
                             type="submit"
                             :disabled="fillForm.processing || balances.exchange_empty_available <= 0"
-                            class="w-full min-h-[46px] px-4 rounded-xl bg-[#26845B] hover:bg-[#1F6D4B] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
+                            class="w-full min-h-[48px] px-4 rounded-xl bg-[#5B4CE6] hover:bg-[#493BD1] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
                         >
                             <Loader2 v-if="fillForm.processing" class="w-4 h-4 animate-spin" />
                             <Droplets v-else class="w-4 h-4" />
@@ -871,27 +869,25 @@ useAutoRefreshOnFocus(
 
                 <!-- PASO 3: SUBIR LLENOS AL CAMIÓN -->
                 <div
-                    class="rounded-2xl border flex-col overflow-hidden transition-all"
+                    class="rounded-2xl border flex-col overflow-hidden transition-colors"
                     :class="[
                         activeMobileStep === 'load' ? 'flex' : 'hidden lg:flex',
                         balances.exchange_full_ready > 0
-                            ? 'bg-white border-[#1E1545]/25 shadow-[0_6px_24px_-10px_rgba(30,21,69,0.2)]'
-                            : 'bg-[#FAFAFC] border-[#E9E7F0]'
+                            ? 'bg-white border-[#A7F3D0] shadow-[0_2px_10px_-4px_rgba(5,150,105,0.14)]'
+                            : 'bg-[#FAFAFC] border-[#E6E4F0]'
                     ]"
                 >
-                    <div class="h-1 w-full" :class="balances.exchange_full_ready > 0 ? 'bg-[#1E1545]' : 'bg-[#E9E7F0]'"></div>
-
-                    <div class="px-5 py-4 border-b border-[#E9E7F0]/80 flex items-center justify-between gap-3 bg-white">
+                    <div class="px-5 py-4 border-b border-[#ECEAF4] flex items-center justify-between gap-3 bg-white">
                         <div class="flex items-center gap-3 min-w-0">
                             <div
                                 class="h-9 w-9 rounded-xl font-bold text-xs flex items-center justify-center shrink-0"
-                                :class="balances.exchange_full_ready > 0 ? 'bg-[#1E1545] text-white' : 'bg-[#EEEAF7] text-[#1E1545]'"
+                                :class="balances.exchange_full_ready > 0 ? 'bg-[#059669] text-white' : 'bg-[#ECFDF5] text-[#059669]'"
                             >
                                 3
                             </div>
                             <div class="min-w-0">
-                                <h2 class="text-sm font-bold text-[#292638] truncate">Subir al camión</h2>
-                                <p class="text-[11px] text-[#747181] flex items-center gap-1 truncate">
+                                <h2 class="text-sm font-bold text-[#1E1545] truncate">Subir al camión</h2>
+                                <p class="text-[11px] text-[#6E6A80] flex items-center gap-1 truncate">
                                     <span>Planta</span>
                                     <ArrowRight class="w-3 h-3 shrink-0" />
                                     <span class="truncate">{{ truckSummary.driver_name }}</span>
@@ -900,17 +896,17 @@ useAutoRefreshOnFocus(
                         </div>
 
                         <span
-                            class="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums shrink-0"
-                            :class="balances.exchange_full_ready > 0 ? 'bg-[#EEEAF7] text-[#1E1545]' : 'bg-[#F4F3F8] text-[#747181]'"
+                            class="px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums shrink-0 border"
+                            :class="balances.exchange_full_ready > 0 ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]' : 'bg-[#F4F3F8] border-[#E6E4F0] text-[#747181]'"
                         >
                             {{ balances.exchange_full_ready }} llenos
                         </span>
                     </div>
 
                     <form @submit.prevent="submitLoadTruck" class="p-5 flex-1 flex flex-col justify-between gap-4">
-                        <div class="rounded-2xl bg-[#F4F3F8]/80 border border-[#E9E7F0] p-4 space-y-3">
+                        <div class="rounded-2xl bg-[#F3FCF8] border border-[#D1FAE5] p-4 space-y-3.5">
                             <div class="flex items-center justify-between gap-2">
-                                <label for="load-qty" class="text-xs font-semibold text-[#747181]">
+                                <label for="load-qty" class="text-xs font-bold text-[#4B475C]">
                                     Cantidad para camión
                                 </label>
                                 <div class="flex items-center gap-1.5">
@@ -920,10 +916,10 @@ useAutoRefreshOnFocus(
                                         v-show="balances.exchange_full_ready >= preset"
                                         type="button"
                                         @click="loadForm.quantity = preset"
-                                        class="text-xs font-bold px-2 py-0.5 rounded-full border transition-colors cursor-pointer"
+                                        class="text-xs font-bold px-2 py-0.5 rounded-lg border transition-colors cursor-pointer"
                                         :class="loadForm.quantity === preset
-                                            ? 'bg-[#1E1545] text-white border-[#1E1545]'
-                                            : 'bg-white text-[#747181] border-[#E9E7F0] hover:text-[#292638]'"
+                                            ? 'bg-[#059669] text-white border-[#059669]'
+                                            : 'bg-white text-[#5E5A70] border-[#D1FAE5] hover:text-[#059669]'"
                                     >
                                         {{ preset }}
                                     </button>
@@ -931,7 +927,7 @@ useAutoRefreshOnFocus(
                                         v-if="balances.exchange_full_ready > 0"
                                         type="button"
                                         @click="loadForm.quantity = balances.exchange_full_ready"
-                                        class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-[#1E1545] border border-[#1E1545]/20 hover:bg-[#EEEAF7] transition-colors cursor-pointer"
+                                        class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-white text-[#059669] border border-[#A7F3D0] hover:bg-[#ECFDF5] transition-colors cursor-pointer"
                                     >
                                         Todos
                                     </button>
@@ -943,21 +939,22 @@ useAutoRefreshOnFocus(
                                     type="button"
                                     @click="loadForm.quantity = Math.max(1, (Number(loadForm.quantity) || 1) - 1)"
                                     :disabled="loadForm.quantity <= 1 || balances.exchange_full_ready <= 0 || loadForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-white hover:bg-[#EEEAF7] text-[#292638] hover:text-[#1E1545] border border-[#DAD6E8] active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-xl bg-white hover:bg-[#ECFDF5] text-[#1E1545] hover:text-[#059669] border border-[#C6EBD9] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Restar carga"
                                 >
                                     <Minus class="w-4 h-4" />
                                 </button>
 
-                                <div class="flex-1 max-w-[128px] rounded-xl bg-white border border-[#DAD6E8] focus-within:border-[#1E1545] px-2.5 py-2">
+                                <div class="flex-1 max-w-[128px] rounded-xl bg-white border-2 border-[#C7F0DC] focus-within:border-[#059669] px-2.5 py-2 transition-colors">
                                     <input
                                         id="load-qty"
                                         v-model.number="loadForm.quantity"
                                         type="number"
+                                        inputmode="numeric"
                                         min="1"
                                         :max="Math.max(1, balances.exchange_full_ready)"
                                         :disabled="balances.exchange_full_ready <= 0"
-                                        class="w-full text-center text-2xl font-extrabold text-[#292638] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#B4B1BE]"
+                                        class="no-spinners w-full text-center text-2xl font-extrabold text-[#1E1545] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#B4B1BE]"
                                     />
                                 </div>
 
@@ -965,7 +962,7 @@ useAutoRefreshOnFocus(
                                     type="button"
                                     @click="loadForm.quantity = Math.min(Math.max(1, balances.exchange_full_ready), (Number(loadForm.quantity) || 1) + 1)"
                                     :disabled="loadForm.quantity >= balances.exchange_full_ready || balances.exchange_full_ready <= 0 || loadForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-[#EEEAF7] hover:bg-[#1E1545] text-[#1E1545] hover:text-white border border-[#1E1545]/15 active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:border-[#E9E7F0] disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-xl bg-[#ECFDF5] hover:bg-[#059669] text-[#059669] hover:text-white border border-[#A7F3D0] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:border-[#E9E7F0] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Sumar carga"
                                 >
                                     <Plus class="w-4 h-4" />
@@ -976,7 +973,7 @@ useAutoRefreshOnFocus(
                         <button
                             type="submit"
                             :disabled="loadForm.processing || balances.exchange_full_ready <= 0"
-                            class="w-full min-h-[46px] px-4 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
+                            class="w-full min-h-[48px] px-4 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
                         >
                             <Loader2 v-if="loadForm.processing" class="w-4 h-4 animate-spin" />
                             <ArrowUpFromLine v-else class="w-4 h-4" />
@@ -1359,7 +1356,7 @@ useAutoRefreshOnFocus(
                             type="button"
                             @click="newBottlesForm.bottle_condition = 'full'"
                             class="p-3 rounded-xl border text-left text-xs transition cursor-pointer"
-                            :class="newBottlesForm.bottle_condition === 'full' ? 'bg-[#E6F7EE] border-[#26845B] text-[#26845B] font-bold' : 'border-[#E9E7F0] text-[#747181]'"
+                            :class="newBottlesForm.bottle_condition === 'full' ? 'bg-[#EEF0FD] border-[#5B4CE6] text-[#5B4CE6] font-bold' : 'border-[#E9E7F0] text-[#747181]'"
                         >
                             Lleno listo
                         </button>
@@ -1439,3 +1436,17 @@ useAutoRefreshOnFocus(
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.no-spinners::-webkit-outer-spin-button,
+.no-spinners::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+}
+
+.no-spinners {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+</style>

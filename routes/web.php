@@ -251,6 +251,8 @@ Route::middleware(['auth', 'role:Repartidor|Administrador|Super Admin'])
         Route::controller(RouteExecutionController::class)->group(function () {
             Route::get('/dashboard', 'dashboard')->name('dashboard');
             Route::get('/reparto', 'reparto')->name('reparto');
+            Route::get('/reparto/sync-state', 'offlineSyncState')->name('reparto.sync-state');
+            Route::post('/reparto/offline-sync', 'syncOfflineOperations')->name('reparto.offline-sync');
 
             // Rutas legadas de compatibilidad (el flujo UI principal es /reparto; mantenidas para pruebas e integraciones existentes)
             // @deprecated Usar reparto (repartidor.reparto) como tablero operativo unificado.

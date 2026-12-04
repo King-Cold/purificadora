@@ -166,16 +166,16 @@ const kpiCards = computed(() => {
             unit: null,
             href: null,
             icon: Wallet,
-            color: '#059669',
+            color: '#4BAF58',
             gradientId: 'kpiSparkEmerald',
             spark: revenueSpark.value,
-            cardClass: 'bg-gradient-to-br from-[#ECFDF5] via-white to-[#D1FAE5]/70 border-[#A7F3D0] hover:border-[#10B981]',
-            iconWrap: 'bg-gradient-to-br from-[#10B981] to-[#047857] text-white shadow-md shadow-[#10B981]/25',
-            labelColor: 'text-[#047857]',
+            cardClass: 'bg-[#F1FAF2] border-[#9AD8A2] hover:border-[#4BAF58]',
+            iconWrap: 'bg-[#4BAF58] text-white shadow-sm',
+            labelColor: 'text-[#2E7D38]',
             badge: revGrowth !== null
                 ? {
                     text: `${revGrowth >= 0 ? '+' : ''}${revGrowth}% vs ayer`,
-                    className: revGrowth >= 0 ? 'bg-[#D1FAE5] text-[#065F46]' : 'bg-[#FFE4E6] text-[#BE123C]',
+                    className: revGrowth >= 0 ? 'bg-[#DDF3DF] text-[#25662D]' : 'bg-[#FDECF2] text-[#C93266]',
                     trend: revGrowth >= 0 ? 'up' : 'down',
                 }
                 : null,
@@ -188,15 +188,15 @@ const kpiCards = computed(() => {
             unit: null,
             href: route('admin.orders.index'),
             icon: ClipboardCheck,
-            color: '#2563EB',
+            color: '#598FEF',
             gradientId: 'kpiSparkBlue',
             spark: ordersSpark.value,
-            cardClass: 'bg-gradient-to-br from-[#EFF6FF] via-white to-[#DBEAFE]/75 border-[#BFDBFE] hover:border-[#3B82F6]',
-            iconWrap: 'bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white shadow-md shadow-[#3B82F6]/25',
-            labelColor: 'text-[#1D4ED8]',
+            cardClass: 'bg-[#EFF5FF] border-[#A8C6FA] hover:border-[#598FEF]',
+            iconWrap: 'bg-[#598FEF] text-white shadow-sm',
+            labelColor: 'text-[#2B5FBD]',
             badge: {
                 text: `${ordersDiff >= 0 ? '+' : ''}${ordersDiff} vs ayer`,
-                className: ordersDiff >= 0 ? 'bg-[#DBEAFE] text-[#1E40AF]' : 'bg-[#FEF3C7] text-[#B45309]',
+                className: ordersDiff >= 0 ? 'bg-[#DCE9FD] text-[#2453A8]' : 'bg-[#FFE8C2] text-[#A85400]',
                 trend: ordersDiff > 0 ? 'up' : (ordersDiff < 0 ? 'down' : null),
             },
             subtext: activeOrdersCount > 0
@@ -210,15 +210,15 @@ const kpiCards = computed(() => {
             unit: 'uds.',
             href: route('admin.exchange-inventory.index'),
             icon: Droplets,
-            color: '#EA580C',
+            color: '#089D9B',
             gradientId: 'kpiSparkOrange',
             spark: bottlesSpark.value,
-            cardClass: 'bg-gradient-to-br from-[#FFF7ED] via-white to-[#FFEDD5]/80 border-[#FED7AA] hover:border-[#F97316]',
-            iconWrap: 'bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-white shadow-md shadow-[#F97316]/25',
-            labelColor: 'text-[#C2410C]',
+            cardClass: 'bg-[#EBFBFA] border-[#82DFDD] hover:border-[#089D9B]',
+            iconWrap: 'bg-[#089D9B] text-white shadow-sm',
+            labelColor: 'text-[#067573]',
             badge: {
                 text: `${props.kpis.route_bottles_today} reparto`,
-                className: 'bg-[#FFEDD5] text-[#9A3412]',
+                className: 'bg-[#CEF2F1] text-[#056563]',
                 trend: null,
             },
             subtext: `${props.kpis.counter_bottles_today} mostrador`,
@@ -230,15 +230,15 @@ const kpiCards = computed(() => {
             unit: null,
             href: route('admin.customers.index'),
             icon: Users,
-            color: '#7C3AED',
+            color: '#5F5DC4',
             gradientId: 'kpiSparkViolet',
             spark: customersSpark.value,
-            cardClass: 'bg-gradient-to-br from-[#F5F3FF] via-white to-[#EDE9FE]/80 border-[#DDD6FE] hover:border-[#8B5CF6]',
-            iconWrap: 'bg-gradient-to-br from-[#A78BFA] to-[#6D28D9] text-white shadow-md shadow-[#8B5CF6]/25',
-            labelColor: 'text-[#6D28D9]',
+            cardClass: 'bg-[#F2F2FD] border-[#B6B5EC] hover:border-[#5F5DC4]',
+            iconWrap: 'bg-[#5F5DC4] text-white shadow-sm',
+            labelColor: 'text-[#43419E]',
             badge: {
                 text: `+${props.kpis.customers_this_month} este mes`,
-                className: 'bg-[#EDE9FE] text-[#5B21B6]',
+                className: 'bg-[#E2E1FA] text-[#3B3994]',
                 trend: null,
             },
             subtext: `${props.kpis.customers_with_account} con cuenta`,
@@ -341,8 +341,8 @@ const channelItems = computed(() => {
             bottles: Number(props.channels.counter_bottles || 0),
             revenue: Number(props.channels.counter_revenue || 0),
             pct: totalChannelBottles.value > 0 ? Math.round((Number(props.channels.counter_bottles || 0) / denom) * 100) : 0,
-            barColor: 'bg-gradient-to-r from-[#10B981] to-[#34D399]',
-            badgeClass: 'bg-gradient-to-br from-[#10B981] to-[#059669] text-white shadow-sm shadow-[#10B981]/20',
+            barColor: 'bg-[#4BAF58]',
+            badgeClass: 'bg-[#EEF8EF] text-[#4BAF58]',
             icon: Store,
         },
         {
@@ -351,8 +351,8 @@ const channelItems = computed(() => {
             bottles: Number(props.channels.exchange_bottles || 0),
             revenue: Number(props.channels.exchange_revenue || 0),
             pct: totalChannelBottles.value > 0 ? Math.round((Number(props.channels.exchange_bottles || 0) / denom) * 100) : 0,
-            barColor: 'bg-gradient-to-r from-[#4F46E5] to-[#818CF8]',
-            badgeClass: 'bg-gradient-to-br from-[#6366F1] to-[#4338CA] text-white shadow-sm shadow-[#4F46E5]/20',
+            barColor: 'bg-[#089D9B]',
+            badgeClass: 'bg-[#DCF6F6] text-[#089D9B]',
             icon: RefreshCw,
         },
         {
@@ -361,8 +361,8 @@ const channelItems = computed(() => {
             bottles: Number(props.channels.fixed_bottles || 0),
             revenue: Number(props.channels.fixed_revenue || 0),
             pct: totalChannelBottles.value > 0 ? Math.round((Number(props.channels.fixed_bottles || 0) / denom) * 100) : 0,
-            barColor: 'bg-gradient-to-r from-[#F97316] to-[#FB923C]',
-            badgeClass: 'bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-white shadow-sm shadow-[#F97316]/20',
+            barColor: 'bg-[#5F5DC4]',
+            badgeClass: 'bg-[#ECECFB] text-[#5F5DC4]',
             icon: Tag,
         },
     ];
@@ -418,39 +418,39 @@ const getOrderStatusMeta = (status) => {
     switch (status) {
         case 'delivered':
             return {
-                badge: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
-                iconWrap: 'bg-gradient-to-br from-[#10B981] to-[#059669] text-white shadow-sm shadow-[#10B981]/20',
+                badge: 'bg-[#EEF8EF] text-[#358840] border-[#BCE3C1]',
+                iconWrap: 'bg-[#EEF8EF] text-[#4BAF58]',
                 icon: CheckCircle2,
             };
         case 'in_route':
             return {
-                badge: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
-                iconWrap: 'bg-gradient-to-br from-[#3B82F6] to-[#2563EB] text-white shadow-sm shadow-[#3B82F6]/20',
+                badge: 'bg-[#EEF4FE] text-[#3B76DF] border-[#C5DAFC]',
+                iconWrap: 'bg-[#EEF4FE] text-[#598FEF]',
                 icon: Truck,
             };
         case 'confirmed':
             return {
-                badge: 'bg-[#EEF2FF] text-[#4338CA] border-[#C7D2FE]',
-                iconWrap: 'bg-gradient-to-br from-[#6366F1] to-[#4338CA] text-white shadow-sm shadow-[#6366F1]/20',
+                badge: 'bg-[#ECECFB] text-[#4F4DB2] border-[#C9C8EC]',
+                iconWrap: 'bg-[#ECECFB] text-[#5F5DC4]',
                 icon: ClipboardCheck,
             };
         case 'in_process':
             return {
-                badge: 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]',
-                iconWrap: 'bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-white shadow-sm shadow-[#F97316]/20',
+                badge: 'bg-[#DCF6F6] text-[#077B79] border-[#99E6E5]',
+                iconWrap: 'bg-[#DCF6F6] text-[#089D9B]',
                 icon: Droplets,
             };
         case 'cancelled':
         case 'incident':
             return {
-                badge: 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]',
-                iconWrap: 'bg-gradient-to-br from-[#F43F5E] to-[#E11D48] text-white shadow-sm shadow-[#F43F5E]/20',
+                badge: 'bg-[#FDECF2] text-[#C93266] border-[#F9C4D6]',
+                iconWrap: 'bg-[#FDECF2] text-[#F45288]',
                 icon: XCircle,
             };
         default:
             return {
-                badge: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
-                iconWrap: 'bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white shadow-sm shadow-[#F59E0B]/20',
+                badge: 'bg-[#FFEED1] text-[#B85C00] border-[#F5B84E]',
+                iconWrap: 'bg-[#FFEED1] text-[#E88300]',
                 icon: Clock,
             };
     }
@@ -462,9 +462,9 @@ const pipelineStages = computed(() => [
         statusParam: 'confirmed',
         label: 'Confirmados',
         value: props.operations.pipeline.confirmed,
-        bg: 'bg-gradient-to-br from-[#EEF2FF] to-white border-[#C7D2FE] hover:border-[#6366F1]',
-        text: 'text-[#4338CA]',
-        chipBg: 'bg-gradient-to-br from-[#6366F1] to-[#4338CA] text-white shadow-sm shadow-[#6366F1]/20',
+        bg: 'bg-[#F6F6FD] border-[#D2D1F2] hover:border-[#5F5DC4]',
+        text: 'text-[#4F4DB2]',
+        chipBg: 'bg-[#ECECFB] text-[#5F5DC4]',
         icon: ClipboardCheck,
     },
     {
@@ -472,9 +472,9 @@ const pipelineStages = computed(() => [
         statusParam: 'in_route',
         label: 'En ruta',
         value: props.operations.pipeline.in_route,
-        bg: 'bg-gradient-to-br from-[#EFF6FF] to-white border-[#BFDBFE] hover:border-[#3B82F6]',
-        text: 'text-[#1D4ED8]',
-        chipBg: 'bg-gradient-to-br from-[#3B82F6] to-[#2563EB] text-white shadow-sm shadow-[#3B82F6]/20',
+        bg: 'bg-[#F5F8FF] border-[#C5DAFC] hover:border-[#598FEF]',
+        text: 'text-[#3B76DF]',
+        chipBg: 'bg-[#EEF4FE] text-[#598FEF]',
         icon: Truck,
     },
     {
@@ -482,9 +482,9 @@ const pipelineStages = computed(() => [
         statusParam: 'in_process',
         label: 'En proceso',
         value: props.operations.pipeline.in_process,
-        bg: 'bg-gradient-to-br from-[#FFF7ED] to-white border-[#FED7AA] hover:border-[#F97316]',
-        text: 'text-[#C2410C]',
-        chipBg: 'bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-white shadow-sm shadow-[#F97316]/20',
+        bg: 'bg-[#F4FCFC] border-[#B5EBEB] hover:border-[#089D9B]',
+        text: 'text-[#077B79]',
+        chipBg: 'bg-[#DCF6F6] text-[#089D9B]',
         icon: Droplets,
     },
     {
@@ -492,9 +492,9 @@ const pipelineStages = computed(() => [
         statusParam: 'delivered',
         label: 'Entregados hoy',
         value: props.operations.pipeline.delivered_today,
-        bg: 'bg-gradient-to-br from-[#ECFDF5] to-white border-[#A7F3D0] hover:border-[#10B981]',
-        text: 'text-[#047857]',
-        chipBg: 'bg-gradient-to-br from-[#10B981] to-[#059669] text-white shadow-sm shadow-[#10B981]/20',
+        bg: 'bg-[#F5FBF6] border-[#BCE3C1] hover:border-[#4BAF58]',
+        text: 'text-[#358840]',
+        chipBg: 'bg-[#EEF8EF] text-[#4BAF58]',
         icon: CheckCircle2,
     },
 ]);
@@ -505,48 +505,48 @@ const quickActions = [
         sub: 'Supervisión global',
         href: route('admin.orders.index'),
         icon: ClipboardList,
-        iconClass: 'bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white shadow-sm shadow-[#3B82F6]/25',
-        hoverBorder: 'hover:border-[#93C5FD] hover:bg-[#EFF6FF]/40',
+        iconClass: 'bg-[#EEF4FE] text-[#598FEF]',
+        hoverBorder: 'hover:border-[#598FEF]/50 hover:bg-[#F5F8FF]',
     },
     {
         label: 'Inventario 20L',
         sub: 'Cambios e incidencias',
         href: route('admin.exchange-inventory.index'),
         icon: Boxes,
-        iconClass: 'bg-gradient-to-br from-[#10B981] to-[#047857] text-white shadow-sm shadow-[#10B981]/25',
-        hoverBorder: 'hover:border-[#6EE7B7] hover:bg-[#ECFDF5]/40',
+        iconClass: 'bg-[#DCF6F6] text-[#089D9B]',
+        hoverBorder: 'hover:border-[#089D9B]/50 hover:bg-[#F4FCFC]',
     },
     {
         label: 'Adeudos',
         sub: 'Cartera y cobros',
         href: route('admin.debt.index'),
         icon: HandCoins,
-        iconClass: 'bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white shadow-sm shadow-[#F59E0B]/25',
-        hoverBorder: 'hover:border-[#FCD34D] hover:bg-[#FFFBEB]/45',
+        iconClass: 'bg-[#FFEED1] text-[#E88300]',
+        hoverBorder: 'hover:border-[#FA9B13]/50 hover:bg-[#FFF9EE]',
     },
     {
         label: 'Clientes',
         sub: 'Directorio y zonas',
         href: route('admin.customers.index'),
         icon: MapPin,
-        iconClass: 'bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] text-white shadow-sm shadow-[#8B5CF6]/25',
-        hoverBorder: 'hover:border-[#C4B5FD] hover:bg-[#F5F3FF]/45',
+        iconClass: 'bg-[#ECECFB] text-[#5F5DC4]',
+        hoverBorder: 'hover:border-[#5F5DC4]/50 hover:bg-[#F6F6FD]',
     },
     {
         label: 'Personal',
         sub: 'Cuentas y accesos',
         href: route('admin.users.index'),
         icon: Users,
-        iconClass: 'bg-gradient-to-br from-[#F43F5E] to-[#E11D48] text-white shadow-sm shadow-[#F43F5E]/25',
-        hoverBorder: 'hover:border-[#FDA4AF] hover:bg-[#FFF1F2]/45',
+        iconClass: 'bg-[#FDECF2] text-[#F45288]',
+        hoverBorder: 'hover:border-[#F45288]/50 hover:bg-[#FDF5F8]',
     },
     {
         label: 'Configuración',
         sub: 'Horarios y precios',
         href: route('admin.settings.index'),
         icon: SlidersHorizontal,
-        iconClass: 'bg-gradient-to-br from-[#6366F1] to-[#312E81] text-white shadow-sm shadow-[#6366F1]/25',
-        hoverBorder: 'hover:border-[#A5B4FC] hover:bg-[#EEF2FF]/45',
+        iconClass: 'bg-[#EEF8EF] text-[#4BAF58]',
+        hoverBorder: 'hover:border-[#4BAF58]/50 hover:bg-[#F5FBF6]',
     },
 ];
 </script>
@@ -558,12 +558,12 @@ const quickActions = [
         <div class="bg-[#F5F4F8] min-h-full py-5 sm:py-7">
             <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
 
-                <!-- 1. HERO BANNER DE BIENVENIDA CON ILUSTRACIÓN DE PURIFICADORA -->
+                <!-- 1. HERO BANNER DE BIENVENIDA CON ONDAS E ILUSTRACIÓN -->
                 <section
                     aria-label="Bienvenida"
-                    class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#035C96] via-[#0275B8] to-[#0275B8] shadow-[0_6px_24px_rgba(2,117,184,0.16)] min-h-[196px] lg:min-h-[214px] flex items-stretch"
+                    class="relative overflow-hidden rounded-2xl bg-[#0275B8] shadow-[0_6px_24px_rgba(2,117,184,0.16)] min-h-[196px] lg:min-h-[214px] flex items-stretch"
                 >
-                    <!-- Formas planas sutiles de agua en azul más claro/oscuro -->
+                    <!-- Ondas sutiles del panel -->
                     <svg
                         viewBox="0 0 1200 220"
                         preserveAspectRatio="none"
@@ -587,24 +587,24 @@ const quickActions = [
                                 <span
                                     class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold shadow-sm"
                                     :class="meta.is_store_open
-                                        ? 'bg-[#ECFDF5] text-[#047857]'
-                                        : 'bg-[#FFFBEB] text-[#B45309]'"
+                                        ? 'bg-[#EEF8EF] text-[#358840]'
+                                        : 'bg-[#FFF3DD] text-[#B85C00]'"
                                 >
                                     <span
                                         class="h-2 w-2 rounded-full shrink-0"
-                                        :class="meta.is_store_open ? 'bg-[#10B981]' : 'bg-[#F59E0B]'"
+                                        :class="meta.is_store_open ? 'bg-[#4BAF58]' : 'bg-[#FA9B13]'"
                                     ></span>
                                     <span>{{ meta.is_store_open ? 'Sucursal abierta' : 'Fuera de horario' }}</span>
                                 </span>
 
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold bg-[#1E1545]/90 text-white tabular-nums shadow-sm backdrop-blur-xs">
-                                    <Clock class="w-3.5 h-3.5 text-[#7DD3FC]" :stroke-width="2" />
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold bg-[#1E1545] text-white tabular-nums shadow-sm">
+                                    <Clock class="w-3.5 h-3.5 text-[#0AB6B4]" :stroke-width="2" />
                                     <span>{{ meta.schedule_hours }}</span>
                                 </span>
                             </div>
 
                             <!-- Saludo con barra lateral de acento -->
-                            <div class="pl-3.5 border-l-4 border-[#7DD3FC]">
+                            <div class="pl-3.5 border-l-4 border-[#0AB6B4]">
                                 <p class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[#BAE6FD]">
                                     {{ timeGreeting }}
                                 </p>
@@ -615,8 +615,8 @@ const quickActions = [
 
                             <!-- Fecha destacada -->
                             <div class="flex items-center">
-                                <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/95 text-[#1E1545] shadow-sm">
-                                    <Calendar class="w-3.5 h-3.5 text-[#2563EB]" :stroke-width="2" />
+                                <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-[#1E1545] shadow-sm">
+                                    <Calendar class="w-3.5 h-3.5 text-[#598FEF]" :stroke-width="2" />
                                     <span>{{ meta.date_label }}</span>
                                 </span>
                             </div>
@@ -642,9 +642,9 @@ const quickActions = [
                 >
                     <Link
                         :href="route('admin.exchange-inventory.index', { tab: 'incidencias' })"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FFF1F2] hover:bg-[#FFE4E6] border border-[#FECDD3] text-xs font-semibold text-[#BE123C] shadow-2xs transition-colors"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FDECF2] hover:bg-[#FADBE6] border border-[#F9C4D6] text-xs font-semibold text-[#C93266] shadow-sm transition-colors"
                     >
-                        <AlertTriangle class="w-3.5 h-3.5 text-[#E11D48]" />
+                        <AlertTriangle class="w-3.5 h-3.5 text-[#F45288]" />
                         <span>{{ operations.inventory.pending_incidents_count }} incidencia(s) por resolver</span>
                         <ArrowRight class="w-3 h-3" />
                     </Link>
@@ -703,8 +703,8 @@ const quickActions = [
                             <svg viewBox="0 0 220 46" class="w-full h-11 overflow-visible" aria-hidden="true">
                                 <defs>
                                     <linearGradient :id="card.gradientId" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" :stop-color="card.color" stop-opacity="0.30" />
-                                        <stop offset="100%" :stop-color="card.color" stop-opacity="0.02" />
+                                        <stop offset="0%" :stop-color="card.color" stop-opacity="0.38" />
+                                        <stop offset="100%" :stop-color="card.color" stop-opacity="0.04" />
                                     </linearGradient>
                                 </defs>
                                 <line x1="6" y1="40" x2="214" y2="40" stroke="#1E1545" stroke-opacity="0.07" stroke-width="1" />
@@ -748,18 +748,18 @@ const quickActions = [
                                     <h2 class="text-base font-bold text-[#211B35] tracking-tight">
                                         {{ chartMetric === 'revenue' ? 'Ingresos de la semana' : 'Garrafones 20L entregados' }}
                                     </h2>
-                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] tabular-nums">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EEF8EF] text-[#358840] border border-[#BCE3C1] tabular-nums">
                                         {{ chartMetric === 'revenue' ? formatCurrency(periodTotalRevenue) : `${periodTotalBottles} u.` }}
                                     </span>
                                 </div>
                                 <div class="flex items-center gap-3 mt-1 text-xs text-[#777386] flex-wrap">
                                     <span>Comparativa diaria</span>
-                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#4F46E5]">
-                                        <span class="h-2 w-2 rounded-full bg-[#4F46E5]"></span>
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#5F5DC4]">
+                                        <span class="h-2 w-2 rounded-full bg-[#5F5DC4]"></span>
                                         Reparto
                                     </span>
-                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#10B981]">
-                                        <span class="h-2 w-2 rounded-full bg-[#10B981]"></span>
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#4BAF58]">
+                                        <span class="h-2 w-2 rounded-full bg-[#4BAF58]"></span>
                                         Mostrador
                                     </span>
                                 </div>
@@ -788,7 +788,7 @@ const quickActions = [
                                 <select
                                     v-model="chartPeriod"
                                     aria-label="Seleccionar periodo"
-                                    class="py-1.5 pl-3 pr-8 text-xs font-semibold text-[#211B35] bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl focus:border-[#0071BA] focus:ring-2 focus:ring-[#0071BA]/15 transition cursor-pointer"
+                                    class="py-1.5 pl-3 pr-8 text-xs font-semibold text-[#211B35] bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl focus:border-[#598FEF] focus:ring-2 focus:ring-[#598FEF]/20 transition cursor-pointer"
                                 >
                                     <option value="this_week">Esta semana</option>
                                     <option value="last_7_days">Últimos 7 días</option>
@@ -802,16 +802,16 @@ const quickActions = [
                             class="mt-4 px-4 py-2.5 rounded-xl bg-[#F7F6FB] border border-[#E7E4ED] flex flex-wrap items-center justify-between gap-3 text-xs"
                         >
                             <div class="flex items-center gap-2">
-                                <span class="h-2.5 w-2.5 rounded-full bg-[#4F46E5]"></span>
+                                <span class="h-2.5 w-2.5 rounded-full bg-[#5F5DC4]"></span>
                                 <span class="font-bold text-[#1E1545]">{{ selectedBarData.full_label }}</span>
-                                <span v-if="selectedBarData.is_today" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#DBEAFE] text-[#1D4ED8]">Hoy</span>
+                                <span v-if="selectedBarData.is_today" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#EEF4FE] text-[#3B76DF]">Hoy</span>
                             </div>
                             <div class="flex items-center gap-4 tabular-nums flex-wrap">
                                 <span class="text-[#777386]">
-                                    Reparto: <strong class="text-[#4F46E5]">{{ chartMetric === 'revenue' ? formatCurrency(selectedBarData.route_revenue) : `${selectedBarData.route_bottles} u.` }}</strong>
+                                    Reparto: <strong class="text-[#5F5DC4]">{{ chartMetric === 'revenue' ? formatCurrency(selectedBarData.route_revenue) : `${selectedBarData.route_bottles} u.` }}</strong>
                                 </span>
                                 <span class="text-[#777386]">
-                                    Mostrador: <strong class="text-[#059669]">{{ chartMetric === 'revenue' ? formatCurrency(selectedBarData.counter_revenue) : `${selectedBarData.counter_bottles} u.` }}</strong>
+                                    Mostrador: <strong class="text-[#3D9B4A]">{{ chartMetric === 'revenue' ? formatCurrency(selectedBarData.counter_revenue) : `${selectedBarData.counter_bottles} u.` }}</strong>
                                 </span>
                                 <span class="font-bold text-[#1E1545] sm:pl-3 sm:border-l sm:border-[#DFDCE8]">
                                     Total: {{ chartMetric === 'revenue' ? formatCurrency(selectedBarData.total_revenue) : `${selectedBarData.total_bottles} garrafones` }}
@@ -846,7 +846,7 @@ const quickActions = [
                                             <div
                                                 v-if="getBarBreakdown(day).total > 0"
                                                 class="relative w-full flex flex-col-reverse rounded-t-xl transition-all duration-300 shadow-sm"
-                                                :class="selectedBarIndex === idx ? 'ring-2 ring-[#4F46E5]/30' : ''"
+                                                :class="selectedBarIndex === idx ? 'ring-2 ring-[#5F5DC4]/30' : ''"
                                                 :style="{ height: `${getBarBreakdown(day).heightPct}%` }"
                                             >
                                                 <div
@@ -859,12 +859,12 @@ const quickActions = [
                                                 <div class="w-full h-full rounded-t-xl overflow-hidden flex flex-col-reverse">
                                                     <div
                                                         v-if="getBarBreakdown(day).routePct > 0"
-                                                        class="w-full bg-gradient-to-t from-[#4338CA] to-[#6366F1] transition-all duration-300"
+                                                        class="w-full bg-[#5F5DC4] transition-all duration-300"
                                                         :style="{ height: `${getBarBreakdown(day).routePct}%` }"
                                                     ></div>
                                                     <div
                                                         v-if="getBarBreakdown(day).counterPct > 0"
-                                                        class="w-full bg-gradient-to-t from-[#059669] to-[#34D399] transition-all duration-300"
+                                                        class="w-full bg-[#4BAF58] transition-all duration-300"
                                                         :style="{ height: `${getBarBreakdown(day).counterPct}%` }"
                                                     ></div>
                                                 </div>
@@ -895,7 +895,7 @@ const quickActions = [
                                         <span>{{ day.short_label }}</span>
                                         <span
                                             v-if="day.is_today"
-                                            class="h-1 w-1 rounded-full bg-[#2563EB]"
+                                            class="h-1 w-1 rounded-full bg-[#598FEF]"
                                         ></span>
                                     </div>
                                 </div>
@@ -905,9 +905,9 @@ const quickActions = [
                         <!-- Estado vacío elegante -->
                         <div
                             v-else
-                            class="mt-6 flex-1 min-h-[220px] rounded-2xl bg-[#EEEAF7]/45 border border-dashed border-[#1E1545]/20 flex flex-col items-center justify-center p-6 text-center"
+                            class="mt-6 flex-1 min-h-[220px] rounded-2xl bg-[#F6F6FA] border border-dashed border-[#D2D1F2] flex flex-col items-center justify-center p-6 text-center"
                         >
-                            <div class="h-11 w-11 rounded-xl bg-[#0071BA] text-white flex items-center justify-center mb-3 shadow-sm">
+                            <div class="h-11 w-11 rounded-xl bg-[#EEF4FE] text-[#598FEF] flex items-center justify-center mb-3">
                                 <BarChart3 class="w-5 h-5" :stroke-width="1.9" />
                             </div>
                             <p class="text-sm font-semibold text-[#211B35]">Sin movimientos registrados en este periodo</p>
@@ -926,7 +926,7 @@ const quickActions = [
                             </div>
                             <Link
                                 :href="route('admin.orders.index')"
-                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] hover:bg-[#DBEAFE] text-xs font-semibold text-[#2563EB] transition shrink-0"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EEF4FE] hover:bg-[#DCE9FD] text-xs font-semibold text-[#3B76DF] transition shrink-0"
                             >
                                 <span>Ver todos</span>
                                 <ArrowRight class="w-3.5 h-3.5" :stroke-width="2" />
@@ -974,8 +974,8 @@ const quickActions = [
                             </Link>
                         </div>
 
-                        <div v-else class="flex-1 flex flex-col items-center justify-center py-10 px-4 text-center rounded-2xl bg-[#EFF6FF]/60 border border-dashed border-[#BFDBFE]">
-                            <div class="h-11 w-11 rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#2563EB] text-white flex items-center justify-center mb-3 shadow-sm">
+                        <div v-else class="flex-1 flex flex-col items-center justify-center py-10 px-4 text-center rounded-2xl bg-[#F5F8FF] border border-dashed border-[#C5DAFC]">
+                            <div class="h-11 w-11 rounded-xl bg-[#EEF4FE] text-[#598FEF] flex items-center justify-center mb-3">
                                 <PackageOpen class="w-5 h-5" :stroke-width="1.9" />
                             </div>
                             <p class="text-sm font-semibold text-[#1E1545]">Sin pedidos registrados</p>
@@ -995,7 +995,7 @@ const quickActions = [
                                     <h2 class="text-base font-bold text-[#1E1545] tracking-tight">Canales de Garrafón 20L</h2>
                                     <p class="text-xs text-[#777386] mt-0.5">{{ meta.month_label }}</p>
                                 </div>
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ECECFB] text-[#4F4DB2] border border-[#C9C8EC]">
                                     Único 20L
                                 </span>
                             </div>
@@ -1032,7 +1032,7 @@ const quickActions = [
                         <div class="mt-6 pt-4 border-t border-[#E7E4ED]">
                             <div class="flex items-center justify-between mb-2.5">
                                 <span class="text-[11px] font-semibold uppercase tracking-wider text-[#777386]">Cobertura por zona</span>
-                                <Link :href="route('admin.customers.index')" class="text-[11px] font-semibold text-[#2563EB] hover:text-[#1E1545] transition">
+                                <Link :href="route('admin.customers.index')" class="text-[11px] font-semibold text-[#598FEF] hover:text-[#1E1545] transition">
                                     Ver clientes →
                                 </Link>
                             </div>
@@ -1067,8 +1067,8 @@ const quickActions = [
                                         v-if="monthlyFinance.growth_pct !== null"
                                         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border tabular-nums"
                                         :class="monthlyFinance.growth_pct >= 0
-                                            ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
-                                            : 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]'"
+                                            ? 'bg-[#EEF8EF] text-[#358840] border-[#BCE3C1]'
+                                            : 'bg-[#FDECF2] text-[#C93266] border-[#F9C4D6]'"
                                     >
                                         <TrendingUp v-if="monthlyFinance.growth_pct >= 0" class="w-3 h-3" :stroke-width="2.2" />
                                         <TrendingDown v-else class="w-3 h-3" :stroke-width="2.2" />
@@ -1097,7 +1097,7 @@ const quickActions = [
                                             cy="50"
                                             r="42"
                                             fill="none"
-                                            stroke="#4F46E5"
+                                            stroke="#5F5DC4"
                                             stroke-width="12"
                                             stroke-linecap="butt"
                                             :stroke-dasharray="`${donutMetrics.routeDash} ${donutMetrics.circumference}`"
@@ -1108,7 +1108,7 @@ const quickActions = [
                                             cy="50"
                                             r="42"
                                             fill="none"
-                                            stroke="#10B981"
+                                            stroke="#4BAF58"
                                             stroke-width="12"
                                             stroke-linecap="butt"
                                             :stroke-dasharray="`${donutMetrics.counterDash} ${donutMetrics.circumference}`"
@@ -1120,7 +1120,7 @@ const quickActions = [
                                             cy="50"
                                             r="42"
                                             fill="none"
-                                            stroke="#F59E0B"
+                                            stroke="#FA9B13"
                                             stroke-width="12"
                                             stroke-linecap="butt"
                                             :stroke-dasharray="`${donutMetrics.pendingDash} ${donutMetrics.circumference}`"
@@ -1138,29 +1138,29 @@ const quickActions = [
                                 </div>
 
                                 <div class="w-full flex-1 space-y-2.5 text-xs">
-                                    <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EEF2FF]/60">
-                                        <span class="flex items-center gap-2 text-[#4338CA] font-semibold">
-                                            <span class="h-2.5 w-2.5 rounded-full bg-[#4F46E5] shrink-0"></span>
+                                    <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#ECECFB]/65">
+                                        <span class="flex items-center gap-2 text-[#4F4DB2] font-semibold">
+                                            <span class="h-2.5 w-2.5 rounded-full bg-[#5F5DC4] shrink-0"></span>
                                             Reparto
                                         </span>
                                         <span class="font-bold text-[#1E1545] tabular-nums">{{ formatCurrency(monthlyFinance.route_revenue) }}</span>
                                     </div>
-                                    <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#ECFDF5]/70">
-                                        <span class="flex items-center gap-2 text-[#047857] font-semibold">
-                                            <span class="h-2.5 w-2.5 rounded-full bg-[#10B981] shrink-0"></span>
+                                    <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EEF8EF]/80">
+                                        <span class="flex items-center gap-2 text-[#358840] font-semibold">
+                                            <span class="h-2.5 w-2.5 rounded-full bg-[#4BAF58] shrink-0"></span>
                                             Mostrador
                                         </span>
                                         <span class="font-bold text-[#1E1545] tabular-nums">{{ formatCurrency(monthlyFinance.counter_revenue) }}</span>
                                     </div>
                                     <Link
                                         :href="route('admin.debt.index')"
-                                        class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#FFFBEB] hover:bg-[#FEF3C7] transition"
+                                        class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#FFF6E5] hover:bg-[#FFEED1] transition"
                                     >
-                                        <span class="flex items-center gap-2 text-[#B45309] font-semibold">
-                                            <span class="h-2.5 w-2.5 rounded-full bg-[#F59E0B] shrink-0"></span>
+                                        <span class="flex items-center gap-2 text-[#B85C00] font-semibold">
+                                            <span class="h-2.5 w-2.5 rounded-full bg-[#FA9B13] shrink-0"></span>
                                             Por cobrar
                                         </span>
-                                        <span class="font-bold text-[#B45309] tabular-nums">{{ formatCurrency(monthlyFinance.pending_receivable) }}</span>
+                                        <span class="font-bold text-[#B85C00] tabular-nums">{{ formatCurrency(monthlyFinance.pending_receivable) }}</span>
                                     </Link>
                                 </div>
                             </div>
@@ -1168,16 +1168,16 @@ const quickActions = [
 
                         <Link
                             :href="route('admin.debt.index')"
-                            class="mt-6 p-3 rounded-xl bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7]/75 hover:from-[#FEF3C7] hover:to-[#FDE68A]/70 border border-[#FDE68A] flex items-center justify-between gap-3 text-xs transition-colors group"
+                            class="mt-6 p-3 rounded-xl bg-[#FFF6E5] hover:bg-[#FFEED1] border border-[#F6D38C] flex items-center justify-between gap-3 text-xs transition-colors group"
                         >
-                            <span class="flex items-center gap-2 text-[#92400E] min-w-0">
-                                <HandCoins class="w-4 h-4 text-[#D97706] shrink-0" :stroke-width="2" />
+                            <span class="flex items-center gap-2 text-[#9A4E00] min-w-0">
+                                <HandCoins class="w-4 h-4 text-[#E88300] shrink-0" :stroke-width="2" />
                                 <span class="truncate font-semibold">
                                     <strong class="tabular-nums">{{ monthlyFinance.debtors_count }}</strong>
                                     {{ monthlyFinance.debtors_count === 1 ? 'cliente con saldo' : 'clientes con saldo' }}
                                 </span>
                             </span>
-                            <span class="text-[11px] font-bold text-[#B45309] group-hover:translate-x-0.5 transition-transform shrink-0">
+                            <span class="text-[11px] font-bold text-[#B85C00] group-hover:translate-x-0.5 transition-transform shrink-0">
                                 Ver cartera →
                             </span>
                         </Link>
@@ -1193,54 +1193,54 @@ const quickActions = [
                                 </div>
                                 <Link
                                     :href="route('admin.exchange-inventory.index')"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#ECFDF5] hover:bg-[#D1FAE5] text-xs font-semibold text-[#047857] transition shrink-0"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#DCF6F6] hover:bg-[#C3EFEF] text-xs font-semibold text-[#077B79] transition shrink-0"
                                 >
                                     <span>Supervisar</span>
                                     <ArrowRight class="w-3.5 h-3.5" :stroke-width="2" />
                                 </Link>
                             </div>
 
-                            <!-- Diferenciación visual clara: Llenos / Lavado / Vacíos -->
+                            <!-- Diferenciación visual suave sin saturar: Llenos / Lavado / Vacíos -->
                             <div class="grid grid-cols-3 gap-2.5">
-                                <div class="p-3 rounded-xl bg-gradient-to-br from-[#ECFDF5] via-white to-[#D1FAE5]/70 border border-[#A7F3D0]">
+                                <div class="p-3 rounded-xl bg-[#F5FBF6] border border-[#BCE3C1]">
                                     <div class="flex items-center justify-between">
-                                        <span class="text-[10px] font-bold text-[#047857] uppercase tracking-wide">Llenos</span>
-                                        <span class="h-6 w-6 rounded-lg bg-gradient-to-br from-[#10B981] to-[#047857] text-white flex items-center justify-center shadow-sm">
+                                        <span class="text-[10px] font-bold text-[#358840] uppercase tracking-wide">Llenos</span>
+                                        <span class="h-6 w-6 rounded-lg bg-[#EEF8EF] text-[#4BAF58] flex items-center justify-center">
                                             <CheckCircle2 class="w-3.5 h-3.5" :stroke-width="2.2" />
                                         </span>
                                     </div>
                                     <p class="text-xl font-bold text-[#1E1545] mt-1.5 tabular-nums">
                                         {{ operations.inventory.available_full_total }}
                                     </p>
-                                    <span class="text-[10px] font-semibold text-[#059669] tabular-nums block mt-0.5">
+                                    <span class="text-[10px] font-semibold text-[#3D9B4A] tabular-nums block mt-0.5">
                                         {{ operations.inventory.plant_full_available }}P / {{ operations.inventory.truck_full_available }}C
                                     </span>
                                 </div>
 
-                                <div class="p-3 rounded-xl bg-gradient-to-br from-[#EFF6FF] via-white to-[#DBEAFE]/70 border border-[#BFDBFE]">
+                                <div class="p-3 rounded-xl bg-[#F5F8FF] border border-[#C5DAFC]">
                                     <div class="flex items-center justify-between">
-                                        <span class="text-[10px] font-bold text-[#1D4ED8] uppercase tracking-wide">Lavado</span>
-                                        <span class="h-6 w-6 rounded-lg bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white flex items-center justify-center shadow-sm">
+                                        <span class="text-[10px] font-bold text-[#3B76DF] uppercase tracking-wide">Lavado</span>
+                                        <span class="h-6 w-6 rounded-lg bg-[#EEF4FE] text-[#598FEF] flex items-center justify-center">
                                             <Droplets class="w-3.5 h-3.5" :stroke-width="2.2" />
                                         </span>
                                     </div>
                                     <p class="text-xl font-bold text-[#1E1545] mt-1.5 tabular-nums">
                                         {{ operations.inventory.plant_in_preparation }}
                                     </p>
-                                    <span class="text-[10px] font-semibold text-[#2563EB] block mt-0.5">En planta</span>
+                                    <span class="text-[10px] font-semibold text-[#3B76DF] block mt-0.5">En planta</span>
                                 </div>
 
-                                <div class="p-3 rounded-xl bg-gradient-to-br from-[#FFF7ED] via-white to-[#FFEDD5]/75 border border-[#FED7AA]">
+                                <div class="p-3 rounded-xl bg-[#FFF8EB] border border-[#F5D399]">
                                     <div class="flex items-center justify-between">
-                                        <span class="text-[10px] font-bold text-[#C2410C] uppercase tracking-wide">Vacíos</span>
-                                        <span class="h-6 w-6 rounded-lg bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-white flex items-center justify-center shadow-sm">
+                                        <span class="text-[10px] font-bold text-[#B85C00] uppercase tracking-wide">Vacíos</span>
+                                        <span class="h-6 w-6 rounded-lg bg-[#FFEED1] text-[#E88300] flex items-center justify-center">
                                             <RefreshCw class="w-3.5 h-3.5" :stroke-width="2.2" />
                                         </span>
                                     </div>
                                     <p class="text-xl font-bold text-[#1E1545] mt-1.5 tabular-nums">
                                         {{ operations.inventory.plant_empty_available }}
                                     </p>
-                                    <span class="text-[10px] font-semibold text-[#EA580C] block mt-0.5">Disponibles</span>
+                                    <span class="text-[10px] font-semibold text-[#C77605] block mt-0.5">Disponibles</span>
                                 </div>
                             </div>
 
@@ -1253,19 +1253,19 @@ const quickActions = [
                                     <Link
                                         v-if="operations.inventory.pending_incidents_count > 0"
                                         :href="route('admin.exchange-inventory.index', { tab: 'incidencias' })"
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3] tabular-nums hover:bg-[#FFE4E6] transition"
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FDECF2] text-[#C93266] border border-[#F9C4D6] tabular-nums hover:bg-[#FADBE6] transition"
                                     >
-                                        <AlertTriangle class="w-3 h-3" :stroke-width="2" />
+                                        <AlertTriangle class="w-3 h-3 text-[#F45288]" :stroke-width="2" />
                                         {{ operations.inventory.pending_incidents_count }} incidencias
                                     </Link>
-                                    <span v-else class="text-[11px] font-bold text-[#059669] tabular-nums">
+                                    <span v-else class="text-[11px] font-bold text-[#089D9B] tabular-nums">
                                         {{ targetCoveragePct }}%
                                     </span>
                                 </div>
                                 <div class="h-2.5 w-full rounded-full bg-[#F3F2F7] overflow-hidden">
                                     <div
                                         class="h-full rounded-full transition-all duration-500"
-                                        :class="operations.inventory.diff_status === 'below' ? 'bg-gradient-to-r from-[#F59E0B] to-[#F97316]' : 'bg-gradient-to-r from-[#4F46E5] via-[#2563EB] to-[#10B981]'"
+                                        :class="operations.inventory.diff_status === 'below' ? 'bg-[#FA9B13]' : 'bg-[#089D9B]'"
                                         :style="{ width: `${targetCoveragePct}%` }"
                                     ></div>
                                 </div>
@@ -1276,7 +1276,7 @@ const quickActions = [
                         <div class="mt-5 pt-4 border-t border-[#E7E4ED] grid grid-cols-2 gap-2.5">
                             <div class="p-3 rounded-xl bg-[#F8F7FB] border border-[#E7E4ED] flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 min-w-0">
-                                    <span class="h-7 w-7 rounded-lg bg-gradient-to-br from-[#6366F1] to-[#4338CA] text-white flex items-center justify-center shrink-0 shadow-sm">
+                                    <span class="h-7 w-7 rounded-lg bg-[#ECECFB] text-[#5F5DC4] flex items-center justify-center shrink-0">
                                         <Truck class="w-3.5 h-3.5" :stroke-width="2" />
                                     </span>
                                     <span class="text-xs font-medium text-[#5B566B] truncate">Vacíos camión</span>
@@ -1288,24 +1288,24 @@ const quickActions = [
                                 :href="route('admin.exchange-inventory.index', { tab: 'incidencias' })"
                                 class="p-3 rounded-xl border flex items-center justify-between gap-2 transition-colors"
                                 :class="operations.inventory.in_review_total > 0
-                                    ? 'bg-[#FFF1F2] border-[#FECDD3] hover:border-[#F43F5E]'
+                                    ? 'bg-[#FDECF2] border-[#F9C4D6] hover:border-[#F45288]'
                                     : 'bg-[#F8F7FB] border-[#E7E4ED] hover:border-[#CBC5D6]'"
                             >
                                 <div class="flex items-center gap-2 min-w-0">
                                     <span
-                                        class="h-7 w-7 rounded-lg text-white flex items-center justify-center shrink-0 shadow-sm"
-                                        :class="operations.inventory.in_review_total > 0 ? 'bg-gradient-to-br from-[#F43F5E] to-[#E11D48]' : 'bg-[#64748B]'"
+                                        class="h-7 w-7 rounded-lg flex items-center justify-center shrink-0"
+                                        :class="operations.inventory.in_review_total > 0 ? 'bg-[#FDECF2] text-[#F45288]' : 'bg-[#EEF0F4] text-[#64748B]'"
                                     >
                                         <AlertTriangle class="w-3.5 h-3.5" :stroke-width="2" />
                                     </span>
                                     <span
                                         class="text-xs font-medium truncate"
-                                        :class="operations.inventory.in_review_total > 0 ? 'text-[#BE123C]' : 'text-[#5B566B]'"
+                                        :class="operations.inventory.in_review_total > 0 ? 'text-[#C93266]' : 'text-[#5B566B]'"
                                     >En revisión</span>
                                 </div>
                                 <span
                                     class="text-sm font-bold tabular-nums shrink-0"
-                                    :class="operations.inventory.in_review_total > 0 ? 'text-[#BE123C]' : 'text-[#1E1545]'"
+                                    :class="operations.inventory.in_review_total > 0 ? 'text-[#C93266]' : 'text-[#1E1545]'"
                                 >{{ operations.inventory.in_review_total }}</span>
                             </Link>
                         </div>
@@ -1319,7 +1319,7 @@ const quickActions = [
                     <div class="lg:col-span-5 bg-white rounded-2xl border border-[#E7E4ED] shadow-[0_2px_10px_rgba(30,21,69,0.04)] p-5 sm:p-6 flex flex-col">
                         <div class="flex items-center justify-between gap-2 mb-4">
                             <div class="flex items-center gap-2.5">
-                                <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shrink-0 shadow-sm shadow-[#F59E0B]/25">
+                                <div class="h-9 w-9 rounded-xl bg-[#FFEED1] text-[#E88300] flex items-center justify-center shrink-0">
                                     <Award class="w-4 h-4" :stroke-width="2" />
                                 </div>
                                 <div>
@@ -1329,7 +1329,7 @@ const quickActions = [
                             </div>
                             <Link
                                 :href="route('admin.customers.index')"
-                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F5F3FF] hover:bg-[#EDE9FE] text-xs font-semibold text-[#6D28D9] transition shrink-0"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#ECECFB] hover:bg-[#DFDEF8] text-xs font-semibold text-[#4F4DB2] transition shrink-0"
                             >
                                 <span>Directorio</span>
                                 <ArrowRight class="w-3.5 h-3.5" :stroke-width="2" />
@@ -1347,12 +1347,12 @@ const quickActions = [
                                     <span
                                         class="h-7 w-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 tabular-nums"
                                         :class="idx === 0
-                                            ? 'bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white shadow-sm'
+                                            ? 'bg-[#FA9B13] text-white'
                                             : idx === 1
-                                                ? 'bg-gradient-to-br from-[#6366F1] to-[#4338CA] text-white shadow-sm'
+                                                ? 'bg-[#5F5DC4] text-white'
                                                 : idx === 2
-                                                    ? 'bg-gradient-to-br from-[#3B82F6] to-[#2563EB] text-white shadow-sm'
-                                                    : 'bg-[#EEF2FF] text-[#4338CA]'"
+                                                    ? 'bg-[#598FEF] text-white'
+                                                    : 'bg-[#ECECFB] text-[#4F4DB2]'"
                                     >
                                         {{ idx + 1 }}
                                     </span>
@@ -1362,7 +1362,7 @@ const quickActions = [
                                     </p>
                                 </div>
                                 <div class="flex items-center gap-2.5 shrink-0 tabular-nums">
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ECFEFF] text-[#0E7490]">
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#DCF6F6] text-[#077B79]">
                                         {{ cust.total_bottles }} u.
                                     </span>
                                     <span class="text-xs font-bold text-[#1E1545] min-w-[66px] text-right">
@@ -1372,7 +1372,7 @@ const quickActions = [
                             </Link>
                         </div>
 
-                        <div v-else class="flex-1 flex flex-col items-center justify-center py-8 px-4 text-center rounded-2xl bg-[#F5F3FF]/60 border border-dashed border-[#DDD6FE]">
+                        <div v-else class="flex-1 flex flex-col items-center justify-center py-8 px-4 text-center rounded-2xl bg-[#F6F6FD] border border-dashed border-[#D2D1F2]">
                             <p class="text-xs font-semibold text-[#1E1545]">Sin consumo registrado este mes</p>
                             <p class="text-[11px] text-[#777386] mt-1">Los clientes destacados aparecerán cuando se completen entregas.</p>
                         </div>
@@ -1388,7 +1388,7 @@ const quickActions = [
                                 </div>
                                 <span
                                     v-if="operations.pipeline.cancelled_today > 0"
-                                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3] tabular-nums"
+                                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FDECF2] text-[#C93266] border border-[#F9C4D6] tabular-nums"
                                 >
                                     {{ operations.pipeline.cancelled_today }} cancelados hoy
                                 </span>
@@ -1399,7 +1399,7 @@ const quickActions = [
                                     v-for="stage in pipelineStages"
                                     :key="stage.key"
                                     :href="route('admin.orders.index', { status: stage.statusParam })"
-                                    class="p-3 rounded-xl border transition-all hover:-translate-y-0.5 hover:shadow-md"
+                                    class="p-3 rounded-xl border transition-all hover:-translate-y-0.5"
                                     :class="stage.bg"
                                 >
                                     <div class="flex items-center justify-between gap-1.5">
@@ -1419,7 +1419,7 @@ const quickActions = [
                                 <h3 class="text-xs font-semibold uppercase tracking-wider text-[#777386]">
                                     Accesos directos de gestión
                                 </h3>
-                                <ArrowUpRight class="w-3.5 h-3.5 text-[#4F46E5]" :stroke-width="2" />
+                                <ArrowUpRight class="w-3.5 h-3.5 text-[#5F5DC4]" :stroke-width="2" />
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
@@ -1427,7 +1427,7 @@ const quickActions = [
                                     v-for="act in quickActions"
                                     :key="act.label"
                                     :href="act.href"
-                                    class="group flex items-center justify-between gap-2.5 p-3 rounded-xl bg-[#F8F7FB] border border-[#E7E4ED] hover:shadow-sm transition-all"
+                                    class="group flex items-center justify-between gap-2.5 p-3 rounded-xl bg-[#F8F7FB] border border-[#E7E4ED] transition-all"
                                     :class="act.hoverBorder"
                                 >
                                     <div class="flex items-center gap-3 min-w-0">

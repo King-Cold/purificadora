@@ -8,6 +8,7 @@ use App\Models\BottleCustodyMovement;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\DeliveryRoute;
+use App\Models\OfflineSyncOperation;
 use App\Models\Order;
 use App\Models\OrderCharge;
 use App\Models\OrderItem;
@@ -26,8 +27,13 @@ use App\Services\TruckInventoryService;
 use App\Services\WeeklyPromotionService;
 use App\Support\BusinessDate;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -780,44 +786,88 @@ class RouteExecutionController extends Controller
      */
     public function collectFixed(Order $order, Request $request): RedirectResponse
     {
-        $user = $request->user();
-        if ($order->isCancelled() || $order->isDelivered()) {
-            return back()->withErrors(['collect' => "El pedido {$order->folio} ya se encuentra cerrado o cancelado."]);
+        $operationUuid = $request->filled('client_operation_id')
+            ? trim((string) $request->input('client_operation_id'))
+            : null;
+
+        try {
+            $result = $this->executeCollectFixed($order, $request->all(), $request->user(), $operationUuid);
+
+            return back()->with('success', $result['message']);
+        } catch (OrderBusinessRuleException $e) {
+            $errorKey = $e->getErrorKey() === 'order' ? 'order' : 'collect';
+
+            return back()->withErrors([$errorKey => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Ejecuta la recolección física de envases fijos de forma atómica e idempotente.
+     */
+    protected function executeCollectFixed(Order $order, array $rawInput, User $user, ?string $operationUuid = null): array
+    {
+        if (!array_key_exists('quantity', $rawInput) && array_key_exists('collected_quantity', $rawInput)) {
+            $rawInput['quantity'] = $rawInput['collected_quantity'];
         }
 
-        if ($this->settingService->requiresConfirmedOrderForRoute() && $order->isPending()) {
-            return back()->withErrors(['order' => "El pedido {$order->folio} requiere confirmación administrativa antes de recolectar."]);
-        }
-
-        $fixedItem = $order->items()->where('type', OrderItem::TYPE_FIXED)->firstOrFail();
-        $pendingToCollect = max(0, (int) $fixedItem->quantity - (int) $fixedItem->collected_quantity - (int) $fixedItem->cancelled_quantity);
-        if ($pendingToCollect <= 0) {
-            return back()->withErrors(['collect' => 'Este pedido no tiene envases fijos pendientes por recoger.']);
-        }
-
-        if (!$request->has('quantity') && $request->has('collected_quantity')) {
-            $request->merge(['quantity' => $request->input('collected_quantity')]);
-        }
-
-        $validated = $request->validate([
-            'quantity' => ['required', 'integer', 'min:1', "max:{$pendingToCollect}"],
+        $validated = Validator::make($rawInput, [
+            'quantity' => ['required', 'integer', 'min:1'],
             'is_advance_payment' => ['nullable', 'boolean'],
             'cash_tendered' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
             'collection_notes' => ['nullable', 'string', 'max:500'],
-        ]);
+        ])->validate();
 
         $quantity = (int) $validated['quantity'];
         $isAdvance = !empty($validated['is_advance_payment']);
         $notes = $validated['notes'] ?? $validated['collection_notes'] ?? null;
-
         $refillPrice = $this->settingService->getCurrentRefillPrice();
 
-        try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($order, $fixedItem, $quantity, $isAdvance, $validated, $refillPrice, $user, $notes) {
+        return $this->runIdempotentOfflineOperation(
+            $operationUuid,
+            OfflineSyncOperation::ACTION_COLLECT_FIXED,
+            $order->id,
+            $user,
+            $validated,
+            function () use ($order, $quantity, $isAdvance, $validated, $refillPrice, $user, $notes) {
+                $lockedOrder = Order::with('customer')->lockForUpdate()->findOrFail($order->id);
+
+                if ($lockedOrder->isCancelled() || $lockedOrder->isDelivered()) {
+                    throw new OrderBusinessRuleException(
+                        "El pedido {$lockedOrder->folio} ya se encuentra cerrado o cancelado.",
+                        'collect',
+                        422
+                    );
+                }
+
+                if ($this->settingService->requiresConfirmedOrderForRoute() && $lockedOrder->isPending()) {
+                    throw new OrderBusinessRuleException(
+                        "El pedido {$lockedOrder->folio} requiere confirmación administrativa antes de recolectar.",
+                        'order',
+                        422
+                    );
+                }
+
+                $fixedItem = $lockedOrder->items()->where('type', OrderItem::TYPE_FIXED)->lockForUpdate()->firstOrFail();
+                $pendingToCollect = max(0, (int) $fixedItem->quantity - (int) $fixedItem->collected_quantity - (int) $fixedItem->cancelled_quantity);
+
+                if ($pendingToCollect <= 0) {
+                    throw new OrderBusinessRuleException(
+                        'Este pedido no tiene envases fijos pendientes por recoger.',
+                        'collect',
+                        422
+                    );
+                }
+
+                if ($quantity > $pendingToCollect) {
+                    throw ValidationException::withMessages([
+                        'quantity' => ["No se pueden recoger {$quantity} botellón(es). Pendientes por recoger: {$pendingToCollect}."],
+                    ]);
+                }
+
                 // 1. Recolección física en custodia (sin cerrar la parada de ruta para no ocultar el pedido de Por subir / Por entregar)
                 $this->custodyService->recordFixedBottlesCollected(
-                    $order,
+                    $lockedOrder,
                     $quantity,
                     $user,
                     $notes ?: ($isAdvance ? 'Recolección física con pago anticipado' : 'Recolección física en domicilio - Llevando a planta')
@@ -829,13 +879,17 @@ class RouteExecutionController extends Controller
                     $cashTendered = isset($validated['cash_tendered']) ? (float) $validated['cash_tendered'] : $exactAmount;
 
                     if ($cashTendered < $exactAmount) {
-                        throw new OrderBusinessRuleException("El efectivo recibido (\${$cashTendered}) es menor al total requerido (\${$exactAmount}).", 'cash_tendered', 422);
+                        throw new OrderBusinessRuleException(
+                            "El efectivo recibido (\${$cashTendered}) es menor al total requerido (\${$exactAmount}).",
+                            'cash_tendered',
+                            422
+                        );
                     }
 
                     OrderCharge::create([
-                        'order_id' => $order->id,
+                        'order_id' => $lockedOrder->id,
                         'order_item_id' => $fixedItem->id,
-                        'customer_id' => $order->customer_id,
+                        'customer_id' => $lockedOrder->customer_id,
                         'bottle_type' => OrderItem::TYPE_FIXED,
                         'quantity_delivered' => $quantity,
                         'unit_price' => $refillPrice,
@@ -845,25 +899,22 @@ class RouteExecutionController extends Controller
                     ]);
 
                     $this->debtService->recordPayment(
-                        $order->customer,
+                        $lockedOrder->customer,
                         $cashTendered,
                         $user,
-                        $order,
+                        $lockedOrder,
                         "Pago anticipado por {$quantity} botellones fijos de 20 L",
                         $quantity
                     );
+
+                    $totalPaid = round($quantity * $refillPrice, 2);
+
+                    return "Se recolectaron exitosamente {$quantity} botellón(es) fijos con pago anticipado (\${$totalPaid}). En camión rumbo a Planta.";
                 }
-            });
 
-            if ($isAdvance) {
-                $totalPaid = round($quantity * $refillPrice, 2);
-                return back()->with('success', "Se recolectaron exitosamente {$quantity} botellón(es) fijos con pago anticipado (\${$totalPaid}). En camión rumbo a Planta.");
+                return "Se recolectaron exitosamente {$quantity} botellón(es) fijos. En camión rumbo a Planta.";
             }
-
-            return back()->with('success', "Se recolectaron exitosamente {$quantity} botellón(es) fijos. En camión rumbo a Planta.");
-        } catch (OrderBusinessRuleException $e) {
-            return back()->withErrors(['collect' => $e->getMessage()]);
-        }
+        );
     }
 
     /**
@@ -1124,13 +1175,35 @@ class RouteExecutionController extends Controller
      */
     public function deliverFixed(Order $order, Request $request): RedirectResponse
     {
-        $user = $request->user();
-        $validated = $this->validateRepartoDelivery($request);
+        $operationUuid = $request->filled('client_operation_id')
+            ? trim((string) $request->input('client_operation_id'))
+            : null;
+
+        try {
+            $result = $this->executeDeliverFixed($order, $request->all(), $request->user(), $operationUuid);
+
+            return back()->with('success', $result['message']);
+        } catch (OrderBusinessRuleException $e) {
+            return back()->withErrors(['deliver' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Ejecuta la entrega física de botellones fijos de forma atómica e idempotente.
+     */
+    protected function executeDeliverFixed(Order $order, array $rawInput, User $user, ?string $operationUuid = null): array
+    {
+        $validated = $this->validateRepartoDeliveryData($rawInput);
         $delivered = (int) $validated['quantity_delivered'];
         $refillPrice = $this->settingService->getCurrentRefillPrice();
 
-        try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($order, $delivered, $validated, $refillPrice, $user) {
+        return $this->runIdempotentOfflineOperation(
+            $operationUuid,
+            OfflineSyncOperation::ACTION_DELIVER_FIXED,
+            $order->id,
+            $user,
+            $validated,
+            function () use ($order, $delivered, $validated, $refillPrice, $user) {
                 $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
                 if ($lockedOrder->isCancelled() || $lockedOrder->isDelivered()) {
                     throw new OrderBusinessRuleException("El pedido {$lockedOrder->folio} ya fue entregado o cancelado.", 'deliver', 422);
@@ -1175,12 +1248,10 @@ class RouteExecutionController extends Controller
                     $user,
                     false
                 );
-            });
 
-            return back()->with('success', "{$delivered} botellón(es) fijos entregados exitosamente al cliente.");
-        } catch (OrderBusinessRuleException $e) {
-            return back()->withErrors(['deliver' => $e->getMessage()]);
-        }
+                return "{$delivered} botellón(es) fijos entregados exitosamente al cliente.";
+            }
+        );
     }
 
     /**
@@ -1189,13 +1260,35 @@ class RouteExecutionController extends Controller
      */
     public function deliverExchange(Order $order, Request $request): RedirectResponse
     {
-        $user = $request->user();
-        $validated = $this->validateRepartoDelivery($request);
+        $operationUuid = $request->filled('client_operation_id')
+            ? trim((string) $request->input('client_operation_id'))
+            : null;
+
+        try {
+            $result = $this->executeDeliverExchange($order, $request->all(), $request->user(), $operationUuid);
+
+            return back()->with('success', $result['message']);
+        } catch (OrderBusinessRuleException $e) {
+            return back()->withErrors(['deliver' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Ejecuta la entrega física de botellones de cambio 1:1 de forma atómica e idempotente.
+     */
+    protected function executeDeliverExchange(Order $order, array $rawInput, User $user, ?string $operationUuid = null): array
+    {
+        $validated = $this->validateRepartoDeliveryData($rawInput);
         $delivered = (int) $validated['quantity_delivered'];
         $refillPrice = $this->settingService->getCurrentRefillPrice();
 
-        try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($order, $delivered, $validated, $refillPrice, $user) {
+        return $this->runIdempotentOfflineOperation(
+            $operationUuid,
+            OfflineSyncOperation::ACTION_DELIVER_EXCHANGE,
+            $order->id,
+            $user,
+            $validated,
+            function () use ($order, $delivered, $validated, $refillPrice, $user) {
                 $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
                 if ($lockedOrder->isCancelled() || $lockedOrder->isDelivered()) {
                     throw new OrderBusinessRuleException("El pedido {$lockedOrder->folio} ya fue entregado o cancelado.", 'deliver', 422);
@@ -1261,26 +1354,89 @@ class RouteExecutionController extends Controller
                     $user,
                     true
                 );
-            });
 
-            return back()->with('success', "{$delivered} botellón(es) de cambio entregados exitosamente al cliente.");
-        } catch (OrderBusinessRuleException $e) {
-            return back()->withErrors(['deliver' => $e->getMessage()]);
-        }
+                return "{$delivered} botellón(es) de cambio entregados exitosamente al cliente.";
+            }
+        );
     }
 
     /**
      * Valida la carga útil común de entrega y cobro desde Reparto.
      */
-    protected function validateRepartoDelivery(Request $request): array
+    protected function validateRepartoDeliveryData(array $data): array
     {
-        return $request->validate([
+        return Validator::make($data, [
             'quantity_delivered' => ['required', 'integer', 'min:1'],
             'payment_action' => ['required', 'string', 'in:already_paid,full_cash,partial_cash,defer'],
             'cash_tendered' => ['nullable', 'numeric', 'min:0'],
             'units_paid_cash' => ['nullable', 'integer', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
-        ]);
+        ])->validate();
+    }
+
+    /**
+     * Garantiza ejecución atómica e idempotente para operaciones online y offline.
+     */
+    protected function runIdempotentOfflineOperation(
+        ?string $operationUuid,
+        string $actionType,
+        int $orderId,
+        User $user,
+        array $payload,
+        callable $callback
+    ): array {
+        $normalizedUuid = ($operationUuid !== null && $operationUuid !== '') ? $operationUuid : null;
+
+        try {
+            return \Illuminate\Support\Facades\DB::transaction(function () use ($normalizedUuid, $actionType, $orderId, $user, $payload, $callback) {
+                if ($normalizedUuid !== null) {
+                    $existing = OfflineSyncOperation::where('operation_uuid', $normalizedUuid)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($existing) {
+                        return [
+                            'message' => $existing->result_message ?: 'Operación ya sincronizada previamente.',
+                            'idempotent_replay' => true,
+                        ];
+                    }
+                }
+
+                $message = $callback();
+
+                if ($normalizedUuid !== null) {
+                    $driver = $this->routeService->resolveActiveDriver($user->hasRole('Repartidor') ? $user : null);
+
+                    OfflineSyncOperation::create([
+                        'operation_uuid' => $normalizedUuid,
+                        'driver_user_id' => $driver->id,
+                        'action_type' => $actionType,
+                        'order_id' => $orderId,
+                        'payload' => $payload,
+                        'status' => OfflineSyncOperation::STATUS_COMPLETED,
+                        'result_message' => mb_substr((string) $message, 0, 500),
+                        'processed_at' => now(),
+                    ]);
+                }
+
+                return [
+                    'message' => $message,
+                    'idempotent_replay' => false,
+                ];
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            if ($normalizedUuid !== null) {
+                $existing = OfflineSyncOperation::where('operation_uuid', $normalizedUuid)->first();
+                if ($existing) {
+                    return [
+                        'message' => $existing->result_message ?: 'Operación ya sincronizada previamente.',
+                        'idempotent_replay' => true,
+                    ];
+                }
+            }
+
+            throw $e;
+        }
     }
 
     /**
@@ -1697,6 +1853,121 @@ class RouteExecutionController extends Controller
                 (string) $request->query('zone', 'all')
             )
         );
+    }
+
+    /**
+     * Renueva token CSRF y entrega el último snapshot operativo de Reparto para modo offline.
+     */
+    public function offlineSyncState(Request $request): JsonResponse
+    {
+        $board = $this->repartoBoardService->buildRepartoProps(
+            $request->user(),
+            'por_recoger',
+            'all'
+        );
+
+        return response()->json([
+            'csrf_token' => csrf_token(),
+            'offlineSnapshot' => $board['offlineSnapshot'],
+            'tabCounts' => $board['tabCounts'],
+            'truckState' => $board['truckState'],
+        ]);
+    }
+
+    /**
+     * Sincroniza en orden FIFO operaciones de recogida y entrega realizadas sin internet.
+     */
+    public function syncOfflineOperations(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'operations' => ['required', 'array', 'min:1', 'max:50'],
+            'operations.*.operation_uuid' => ['required', 'string', 'max:64'],
+            'operations.*.action_type' => ['required', 'string', 'in:collect_fixed,deliver_fixed,deliver_exchange'],
+            'operations.*.order_id' => ['required', 'integer'],
+            'operations.*.payload' => ['required', 'array'],
+        ]);
+
+        $user = $request->user();
+        $results = [];
+
+        foreach ($validated['operations'] as $op) {
+            $uuid = trim((string) $op['operation_uuid']);
+            $actionType = (string) $op['action_type'];
+            $orderId = (int) $op['order_id'];
+            $payload = (array) $op['payload'];
+
+            $order = Order::find($orderId);
+            if (!$order) {
+                $results[] = [
+                    'operation_uuid' => $uuid,
+                    'order_id' => $orderId,
+                    'action_type' => $actionType,
+                    'status' => 'conflict',
+                    'idempotent_replay' => false,
+                    'message' => null,
+                    'error_message' => 'El pedido ya no existe en el sistema.',
+                ];
+                continue;
+            }
+
+            try {
+                $execResult = match ($actionType) {
+                    OfflineSyncOperation::ACTION_COLLECT_FIXED => $this->executeCollectFixed($order, $payload, $user, $uuid),
+                    OfflineSyncOperation::ACTION_DELIVER_FIXED => $this->executeDeliverFixed($order, $payload, $user, $uuid),
+                    OfflineSyncOperation::ACTION_DELIVER_EXCHANGE => $this->executeDeliverExchange($order, $payload, $user, $uuid),
+                };
+
+                $results[] = [
+                    'operation_uuid' => $uuid,
+                    'order_id' => $orderId,
+                    'action_type' => $actionType,
+                    'status' => 'synced',
+                    'idempotent_replay' => (bool) ($execResult['idempotent_replay'] ?? false),
+                    'message' => $execResult['message'] ?? 'Operación sincronizada.',
+                    'error_message' => null,
+                ];
+            } catch (OrderBusinessRuleException $e) {
+                $results[] = [
+                    'operation_uuid' => $uuid,
+                    'order_id' => $orderId,
+                    'action_type' => $actionType,
+                    'status' => 'conflict',
+                    'idempotent_replay' => false,
+                    'message' => null,
+                    'error_message' => $e->getMessage(),
+                ];
+            } catch (ValidationException $e) {
+                $firstError = collect($e->errors())->flatten()->first() ?: 'Datos inválidos para sincronizar este pedido.';
+                $results[] = [
+                    'operation_uuid' => $uuid,
+                    'order_id' => $orderId,
+                    'action_type' => $actionType,
+                    'status' => 'conflict',
+                    'idempotent_replay' => false,
+                    'message' => null,
+                    'error_message' => $firstError,
+                ];
+            } catch (ModelNotFoundException $e) {
+                $results[] = [
+                    'operation_uuid' => $uuid,
+                    'order_id' => $orderId,
+                    'action_type' => $actionType,
+                    'status' => 'conflict',
+                    'idempotent_replay' => false,
+                    'message' => null,
+                    'error_message' => 'El pedido no tiene registros válidos para completar esta operación.',
+                ];
+            }
+        }
+
+        $board = $this->repartoBoardService->buildRepartoProps($user, 'por_recoger', 'all');
+
+        return response()->json([
+            'results' => $results,
+            'offlineSnapshot' => $board['offlineSnapshot'],
+            'tabCounts' => $board['tabCounts'],
+            'truckState' => $board['truckState'],
+        ]);
     }
 
     /**

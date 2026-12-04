@@ -5,6 +5,7 @@ import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
+import { Truck, Droplets, RefreshCw, CheckCircle2, Tag, AlertTriangle, ArrowUpFromLine, ArrowDownToLine, RotateCcw, History, Users, ChevronDown } from 'lucide-vue-next';
 
 const props = defineProps({
     driver: {
@@ -195,53 +196,109 @@ const formatDateTime = (dateStr) => {
     });
 };
 
-const getMovementBadgeClass = (type) => {
-    switch (type) {
-        case 'truck_load_exchange':
-        case 'truck_load_fixed':
-            return 'bg-blue-100 text-blue-800 border-blue-200';
-        case 'delivery_refill_to_customer':
-            return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-        case 'collection_exchange_empty':
-        case 'collection_fixed_from_customer':
-            return 'bg-amber-100 text-amber-800 border-amber-200';
-        case 'truck_unload_exchange':
-        case 'plant_reception_fixed':
-            return 'bg-purple-100 text-purple-800 border-purple-200';
-        case 'return_empty_fixed_to_customer':
-            return 'bg-rose-100 text-rose-800 border-rose-200';
-        default:
-            return 'bg-gray-100 text-gray-800 border-gray-200';
-    }
+const formatCompactDateTime = (dateStr) => {
+    if (!dateStr) return '-';
+    const d = new Date(dateStr);
+    const now = new Date();
+    const isToday =
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate();
+    const time = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    if (isToday) return `Hoy, ${time}`;
+    const day = d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }).replace('.', '');
+    return `${day}, ${time}`;
 };
 
-const getMovementLabel = (type) => {
-    const labels = {
-        'truck_load_exchange': 'Carga de Cambio Lleno',
-        'truck_load_fixed': 'Carga de Fijo Lleno',
-        'delivery_refill_to_customer': 'Entrega en Domicilio',
-        'collection_exchange_empty': 'Recolección Vacío Cambio',
-        'collection_fixed_from_customer': 'Recolección Fijo Vacío',
-        'truck_unload_exchange': 'Descarga Vacíos a Planta',
-        'plant_reception_fixed': 'Entrega de Fijos a Planta',
-        'return_empty_fixed_to_customer': 'Devolución de Vacíos (Incidencia)',
-    };
-    return labels[type] || type;
+const MOVEMENT_TONES = {
+    blue: {
+        iconClass: 'bg-[#EEF4FE] text-[#3B76DF] border-[#D5E3FC]',
+        qtyClass: 'bg-[#F4F8FF] text-[#1E3F7A] border-[#D5E3FC]',
+    },
+    green: {
+        iconClass: 'bg-[#EEF8EF] text-[#2F7D39] border-[#CBE6CF]',
+        qtyClass: 'bg-[#F3FAF4] text-[#1E5625] border-[#CBE6CF]',
+    },
+    amber: {
+        iconClass: 'bg-[#FFF8EB] text-[#B85C00] border-[#F3DFC2]',
+        qtyClass: 'bg-[#FFF9F0] text-[#784205] border-[#F3DFC2]',
+    },
+    purple: {
+        iconClass: 'bg-[#F3F2FC] text-[#5F5DC4] border-[#DCD9F4]',
+        qtyClass: 'bg-[#F5F5FC] text-[#38367A] border-[#DCD9F4]',
+    },
+    rose: {
+        iconClass: 'bg-[#FCECEF] text-[#C81E42] border-[#F6C8D2]',
+        qtyClass: 'bg-[#FCECEF] text-[#9F1239] border-[#F6C8D2]',
+    },
+    neutral: {
+        iconClass: 'bg-[#F4F3F8] text-[#5E5A70] border-[#E6E4F0]',
+        qtyClass: 'bg-[#F8F7FC] text-[#1E1545] border-[#E6E4F0]',
+    },
 };
 
-// Mapeo amigable para origen y destino (Camión, Planta, Cliente)
-const getLocationLabel = (loc) => {
-    const map = {
-        'truck': 'Camión',
-        'plant': 'Planta',
-        'customer': 'Cliente',
-        'storage': 'Planta',
-    };
-    return map[loc] || loc;
+const MOVEMENT_META = {
+    truck_load_exchange: { label: 'Carga de Planta', icon: ArrowUpFromLine, tone: 'blue' },
+    truck_load_fixed: { label: 'Carga de Planta', icon: ArrowUpFromLine, tone: 'blue' },
+    delivery_refill_to_customer: { label: 'Entrega a domicilio', icon: CheckCircle2, tone: 'green' },
+    collection_exchange_empty: { label: 'Recolección en ruta', icon: RotateCcw, tone: 'amber' },
+    collection_fixed_from_customer: { label: 'Recolección de cliente', icon: RotateCcw, tone: 'amber' },
+    truck_unload_exchange: { label: 'Descarga en Planta', icon: ArrowDownToLine, tone: 'purple' },
+    plant_reception_fixed: { label: 'Entrega a Planta', icon: ArrowDownToLine, tone: 'purple' },
+    return_empty_fixed_to_customer: { label: 'Devolución a cliente', icon: AlertTriangle, tone: 'rose' },
+    exchange_inconvenience_reported: { label: 'Incidencia reportada', icon: AlertTriangle, tone: 'rose' },
+    bottle_incident: { label: 'Incidencia reportada', icon: AlertTriangle, tone: 'rose' },
 };
+
+const MOVEMENT_STATUS_META = {
+    proposed: { label: 'Pendiente', cls: 'bg-[#FFF8EB] text-[#9A5508] border-[#F3DFC2]' },
+    accepted_with_discrepancy: { label: 'Con diferencia', cls: 'bg-[#FFF8EB] text-[#9A5508] border-[#F3DFC2]' },
+    rejected: { label: 'Rechazado', cls: 'bg-[#FCECEF] text-[#B91C3C] border-[#F6C8D2]' },
+    cancelled: { label: 'Cancelado', cls: 'bg-[#F4F3F8] text-[#5E5A70] border-[#E6E4F0]' },
+};
+
+const formattedMovements = computed(() =>
+    props.recentMovements.map((mov) => {
+        const entry = MOVEMENT_META[mov.movement_type] || { label: mov.movement_type, icon: History, tone: 'neutral' };
+        const tones = MOVEMENT_TONES[entry.tone] || MOVEMENT_TONES.neutral;
+        const bottleLabel = mov.bottle_type === 'cambio' ? 'Cambio' : 'Fijo';
+        const conditionLabel = mov.bottle_condition === 'full' ? 'lleno' : 'vacío';
+        return {
+            ...mov,
+            meta: { ...entry, ...tones },
+            bottleSpec: `${bottleLabel} ${conditionLabel}`,
+            compactTime: formatCompactDateTime(mov.created_at),
+            statusMeta: mov.status !== 'accepted'
+                ? (MOVEMENT_STATUS_META[mov.status] || { label: mov.status, cls: 'bg-[#FFF8EB] text-[#9A5508] border-[#F3DFC2]' })
+                : null,
+        };
+    })
+);
 
 const activeSectionTab = ref('camion'); // 'camion' | 'movimientos'
 const showFixedCustomers = ref(false);
+
+const getFixedCustomerDisplayName = (item) => {
+    if (item?.customer_nickname) return item.customer_nickname;
+    if (item?.customer_name && item.customer_name !== 'Cliente sin nombre') return item.customer_name;
+    return 'Cliente';
+};
+
+const getFixedCustomerSubName = (item) => {
+    if (!item?.customer_nickname) return '';
+    if (!item?.customer_name || item.customer_name === 'Cliente sin nombre') return '';
+    if (item.customer_name === item.customer_nickname) return '';
+    return item.customer_name;
+};
+
+const getFixedCustomerInitials = (item) => {
+    const clean = getFixedCustomerDisplayName(item).replace(/["']/g, '').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return (clean.slice(0, 2) || 'CL').toUpperCase();
+};
 
 const handleModalEscape = (e) => {
     if (e.key !== 'Escape') return;
@@ -414,55 +471,90 @@ useAutoRefreshOnFocus(
             <!-- ========================================================================= -->
             <!-- 2. RESUMEN COMPACTO 2x2 EN CAMIÓN (LECTURA EN 2 SEGUNDOS)                 -->
             <!-- ========================================================================= -->
-            <div class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_2px_12px_-6px_rgba(30,21,69,0.06)] p-4 sm:p-5 space-y-3.5">
-                <div class="flex items-center justify-between gap-2">
-                    <h3 class="text-sm font-extrabold text-[#1E1545]">Existencias de 20L en camión</h3>
-                    <span class="text-xs font-bold text-[#4B475C] tabular-nums">
+            <div class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] p-4 sm:p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-[#F1F0FA] text-[#5F5DC4] flex items-center justify-center shrink-0">
+                            <Truck class="w-4 h-4" aria-hidden="true" />
+                        </div>
+                        <h3 class="text-sm sm:text-[15px] font-extrabold text-[#1E1545] truncate">
+                            Existencias de 20L en camión
+                        </h3>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-[#F4F3F8] border border-[#E6E4F0] text-xs font-bold text-[#1E1545] tabular-nums shrink-0">
                         {{ truckInventory.exchange_full_available + truckInventory.exchange_empty_collected + truckInventory.fixed_full_to_deliver_total + truckInventory.fixed_empty_collected_total }} u. totales
                     </span>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div class="bg-[#F8F7FC] p-3.5 rounded-xl border border-[#E9E7F0] space-y-0.5">
-                        <span class="text-xs font-semibold text-[#4B475C] block">Cambios llenos</span>
-                        <div class="text-2xl sm:text-3xl font-black text-[#0071BA] tabular-nums leading-tight">
-                            {{ truckInventory.exchange_full_available }}
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                    <div class="bg-[#598FEF] p-3.5 sm:p-4 rounded-xl text-white shadow-sm flex flex-col justify-between gap-2.5">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="text-xs font-bold text-white/95">Cambios llenos</span>
+                            <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                                <Droplets class="w-3.5 h-3.5" aria-hidden="true" />
+                            </span>
                         </div>
-                        <span class="text-[11px] text-[#747181] block">Para entregar</span>
+                        <div>
+                            <div class="text-2xl sm:text-[28px] font-extrabold text-white tabular-nums leading-none">
+                                {{ truckInventory.exchange_full_available }}
+                            </div>
+                            <span class="text-[11px] font-medium text-white/85 block mt-1">Para entregar</span>
+                        </div>
                     </div>
 
-                    <div class="bg-[#F8F7FC] p-3.5 rounded-xl border border-[#E9E7F0] space-y-0.5">
-                        <span class="text-xs font-semibold text-[#4B475C] block">Cambios vacíos</span>
-                        <div class="text-2xl sm:text-3xl font-black text-[#1E1545] tabular-nums leading-tight">
-                            {{ truckInventory.exchange_empty_collected }}
+                    <div class="bg-[#E5850B] p-3.5 sm:p-4 rounded-xl text-white shadow-sm flex flex-col justify-between gap-2.5">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="text-xs font-bold text-white/95">Cambios vacíos</span>
+                            <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                                <RefreshCw class="w-3.5 h-3.5" aria-hidden="true" />
+                            </span>
                         </div>
-                        <span class="text-[11px] text-[#747181] block">Para Planta</span>
+                        <div>
+                            <div class="text-2xl sm:text-[28px] font-extrabold text-white tabular-nums leading-none">
+                                {{ truckInventory.exchange_empty_collected }}
+                            </div>
+                            <span class="text-[11px] font-medium text-white/85 block mt-1">Para Planta</span>
+                        </div>
                     </div>
 
-                    <div class="bg-[#F8F7FC] p-3.5 rounded-xl border border-[#E9E7F0] space-y-0.5">
-                        <span class="text-xs font-semibold text-[#4B475C] block">Fijos llenos</span>
-                        <div class="text-2xl sm:text-3xl font-black text-[#26845B] tabular-nums leading-tight">
-                            {{ truckInventory.fixed_full_to_deliver_total }}
+                    <div class="bg-[#4BAF58] p-3.5 sm:p-4 rounded-xl text-white shadow-sm flex flex-col justify-between gap-2.5">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="text-xs font-bold text-white/95">Fijos llenos</span>
+                            <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                                <CheckCircle2 class="w-3.5 h-3.5" aria-hidden="true" />
+                            </span>
                         </div>
-                        <span class="text-[11px] text-[#747181] block">Para devolver</span>
+                        <div>
+                            <div class="text-2xl sm:text-[28px] font-extrabold text-white tabular-nums leading-none">
+                                {{ truckInventory.fixed_full_to_deliver_total }}
+                            </div>
+                            <span class="text-[11px] font-medium text-white/85 block mt-1">Para devolver</span>
+                        </div>
                     </div>
 
-                    <div class="bg-[#F8F7FC] p-3.5 rounded-xl border border-[#E9E7F0] space-y-0.5">
-                        <span class="text-xs font-semibold text-[#4B475C] block">Fijos vacíos</span>
-                        <div class="text-2xl sm:text-3xl font-black text-[#1E1545] tabular-nums leading-tight">
-                            {{ truckInventory.fixed_empty_collected_total }}
+                    <div class="bg-[#5F5DC4] p-3.5 sm:p-4 rounded-xl text-white shadow-sm flex flex-col justify-between gap-2.5">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="text-xs font-bold text-white/95">Fijos vacíos</span>
+                            <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                                <Tag class="w-3.5 h-3.5" aria-hidden="true" />
+                            </span>
                         </div>
-                        <span class="text-[11px] text-[#747181] block">Para Planta</span>
+                        <div>
+                            <div class="text-2xl sm:text-[28px] font-extrabold text-white tabular-nums leading-none">
+                                {{ truckInventory.fixed_empty_collected_total }}
+                            </div>
+                            <span class="text-[11px] font-medium text-white/85 block mt-1">Para Planta</span>
+                        </div>
                     </div>
                 </div>
 
-                <div v-if="canManage" class="pt-1 flex justify-end">
+                <div v-if="canManage" class="pt-3 border-t border-[#F0EEF7] flex justify-end">
                     <button
                         @click="openInconvenienceModal"
                         type="button"
-                        class="inline-flex items-center gap-1.5 text-xs font-bold text-[#9A670E] hover:text-[#7C5107] py-1 cursor-pointer"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF9F0] hover:bg-[#FCEFD9] border border-[#F3DFC2] text-xs font-bold text-[#9A5508] transition-colors cursor-pointer"
                     >
-                        <i class="fa-solid fa-triangle-exclamation text-xs"></i>
+                        <AlertTriangle class="w-3.5 h-3.5 text-[#D98218] shrink-0" aria-hidden="true" />
                         <span>Reportar botellón dañado o perdido</span>
                     </button>
                 </div>
@@ -471,65 +563,71 @@ useAutoRefreshOnFocus(
             <!-- ========================================================================= -->
             <!-- 3. FIJOS POR CLIENTE (COLAPSABLE PARA NO SATURAR)                         -->
             <!-- ========================================================================= -->
-            <div class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_2px_12px_-6px_rgba(30,21,69,0.06)] overflow-hidden">
+            <div class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] overflow-hidden">
                 <button
                     type="button"
                     @click="showFixedCustomers = !showFixedCustomers"
-                    class="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#F8F7FC] transition cursor-pointer"
+                    class="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2.5 text-left hover:bg-[#F8F7FC] transition cursor-pointer"
                 >
-                    <div class="flex items-center gap-2 min-w-0">
-                        <i class="fa-solid fa-users text-[#1E1545] text-xs shrink-0"></i>
-                        <span class="font-bold text-[#1E1545] text-sm truncate">Fijos por cliente en camión</span>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F4F3F8] text-[#1E1545] tabular-nums shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-[#F1F0FA] text-[#5F5DC4] flex items-center justify-center shrink-0">
+                            <Users class="w-4 h-4" aria-hidden="true" />
+                        </div>
+                        <span class="font-extrabold text-[#1E1545] text-sm sm:text-[15px] truncate">
+                            Fijos por cliente en camión
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#ECECFB] border border-[#DCD9F4] text-[#5F5DC4] tabular-nums shrink-0">
                             {{ fixedByCustomer.length }}
                         </span>
                     </div>
-                    <i
-                        class="fa-solid fa-chevron-down text-xs text-[#747181] transition-transform shrink-0"
+                    <ChevronDown
+                        class="w-4 h-4 text-[#747181] transition-transform shrink-0"
                         :class="{ 'rotate-180': showFixedCustomers }"
-                    ></i>
+                    />
                 </button>
 
                 <template v-if="showFixedCustomers">
-                    <div v-if="fixedByCustomer.length === 0" class="px-5 py-4 border-t border-[#E9E7F0] text-center">
+                    <div v-if="fixedByCustomer.length === 0" class="px-5 py-6 border-t border-[#F0EEF7] text-center">
                         <p class="text-xs font-medium text-[#747181]">No hay envases fijos en el camión</p>
                     </div>
 
-                    <div v-else class="divide-y divide-[#E9E7F0]/75 border-t border-[#E9E7F0]">
+                    <div v-else class="p-3 sm:p-4 space-y-2 border-t border-[#F0EEF7]">
                         <div
                             v-for="item in fixedByCustomer"
                             :key="item.customer_id"
-                            class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[#F4F3F8]/60 transition-colors"
+                            class="p-3 sm:p-3.5 rounded-xl border border-[#E6E4F0] bg-[#FCFBFD] flex items-center justify-between gap-3"
                         >
-                            <div class="space-y-0.5">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-bold text-[#292638] text-sm">
-                                        {{ item.customer_nickname || item.customer_name }}
-                                    </span>
+                            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                <div class="w-9 h-9 rounded-xl bg-[#F1F0FA] border border-[#DCD9F4] text-[#5F5DC4] text-xs font-extrabold flex items-center justify-center shrink-0">
+                                    {{ getFixedCustomerInitials(item) }}
                                 </div>
-                                <p v-if="item.customer_nickname && item.customer_name && item.customer_name !== item.customer_nickname" class="text-xs text-[#747181]">
-                                    {{ item.customer_name }}
-                                </p>
+
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-bold text-[#1E1545] text-sm truncate leading-snug">
+                                        {{ getFixedCustomerDisplayName(item) }}
+                                    </p>
+                                    <p v-if="getFixedCustomerSubName(item)" class="text-[11px] text-[#7A758E] truncate mt-0.5">
+                                        {{ getFixedCustomerSubName(item) }}
+                                    </p>
+                                </div>
                             </div>
 
-                            <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                                <div
+                            <div class="flex flex-col items-end sm:flex-row sm:items-center gap-1.5 shrink-0">
+                                <span
                                     v-if="item.fixed_full_to_deliver > 0"
-                                    class="px-3 py-1.5 rounded-xl bg-[#E8F2EC] border border-[#34785A]/20 text-[#34785A] text-xs font-semibold flex items-center gap-1.5 tabular-nums"
+                                    class="px-2.5 py-1 rounded-xl bg-[#EEF8EF] border border-[#C3E5C7] text-[#236B2C] text-xs font-bold inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap"
                                 >
-                                    <i class="fa-solid fa-circle-check"></i>
-                                    <span>Llenos:</span>
-                                    <span class="text-sm font-bold">{{ item.fixed_full_to_deliver }}</span>
-                                </div>
+                                    <CheckCircle2 class="w-3.5 h-3.5 text-[#4BAF58] shrink-0" aria-hidden="true" />
+                                    <span>Llenos: <strong class="font-extrabold">{{ item.fixed_full_to_deliver }}</strong></span>
+                                </span>
 
-                                <div
+                                <span
                                     v-if="item.fixed_empty_collected > 0"
-                                    class="px-3 py-1.5 rounded-xl bg-[#F4F3F8] border border-[#E9E7F0] text-[#292638] text-xs font-semibold flex items-center gap-1.5 tabular-nums"
+                                    class="px-2.5 py-1 rounded-xl bg-[#F3F2FC] border border-[#DCD9F4] text-[#4947A6] text-xs font-bold inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap"
                                 >
-                                    <i class="fa-solid fa-arrow-down text-[#747181]"></i>
-                                    <span>Vacíos:</span>
-                                    <span class="text-sm font-bold">{{ item.fixed_empty_collected }}</span>
-                                </div>
+                                    <ArrowDownToLine class="w-3.5 h-3.5 text-[#5F5DC4] shrink-0" aria-hidden="true" />
+                                    <span>Vacíos: <strong class="font-extrabold">{{ item.fixed_empty_collected }}</strong></span>
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -541,68 +639,88 @@ useAutoRefreshOnFocus(
             <!-- ========================================================================= -->
             <!-- 4. MOVIMIENTOS RECIENTES                                                  -->
             <!-- ========================================================================= -->
-            <div v-else class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_2px_12px_-6px_rgba(30,21,69,0.06)] overflow-hidden">
-                <div class="px-5 py-3.5 border-b border-[#E9E7F0] flex items-center justify-between">
-                    <div>
-                        <h3 class="font-bold text-[#292638] text-sm flex items-center gap-2">
-                            <i class="fa-solid fa-clock-rotate-left text-[#747181] text-xs"></i> Movimientos recientes
+            <div v-else class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] overflow-hidden">
+                <div class="px-4 sm:px-5 py-3.5 border-b border-[#F0EEF7] flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-[#F1F0FA] text-[#5F5DC4] flex items-center justify-center shrink-0">
+                            <History class="w-4 h-4" aria-hidden="true" />
+                        </div>
+                        <h3 class="font-extrabold text-[#1E1545] text-sm sm:text-[15px] truncate">
+                            Movimientos recientes
                         </h3>
-                        <p class="text-xs text-[#747181] mt-0.5">
-                            Historial continuo de custodia en el camión
-                        </p>
                     </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#F4F3F8] border border-[#E6E4F0] text-xs font-bold text-[#1E1545] tabular-nums shrink-0">
+                        {{ formattedMovements.length }}
+                    </span>
                 </div>
 
-                <div v-if="recentMovements.length === 0" class="p-5 text-center text-xs font-medium text-[#747181]">
-                    No se registran movimientos recientes de custodia.
+                <div v-if="formattedMovements.length === 0" class="py-10 px-5 text-center space-y-2">
+                    <div class="w-10 h-10 rounded-2xl bg-[#F4F3F8] text-[#8E8A9E] flex items-center justify-center mx-auto">
+                        <History class="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <p class="text-xs font-medium text-[#747181]">
+                        No se registran movimientos recientes.
+                    </p>
                 </div>
 
-                <div v-else class="divide-y divide-[#E9E7F0]/75 max-h-96 overflow-y-auto">
+                <div v-else class="p-3.5 sm:p-4 space-y-2.5">
                     <div
-                        v-for="mov in recentMovements"
+                        v-for="mov in formattedMovements"
                         :key="mov.id"
-                        class="p-4 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#F4F3F8]/60 transition-colors"
+                        class="p-3.5 rounded-2xl border border-[#E6E4F0] bg-[#FCFBFD] flex items-start justify-between gap-3"
                     >
-                        <div class="space-y-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span
-                                    class="px-2 py-0.5 rounded-md font-bold uppercase tracking-wider text-[10px] border"
-                                    :class="getMovementBadgeClass(mov.movement_type)"
-                                >
-                                    {{ getMovementLabel(mov.movement_type) }}
-                                </span>
-                                <span class="font-black text-slate-900 text-sm">
-                                    {{ mov.quantity }} u.
-                                </span>
-                                <span class="text-slate-500 font-medium">
-                                    ({{ mov.bottle_type }} {{ mov.bottle_condition === 'full' ? 'lleno' : 'vacío' }})
-                                </span>
-                                <span
-                                    v-if="mov.status !== 'accepted'"
-                                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800"
-                                >
-                                    {{ mov.status }}
-                                </span>
+                        <div class="flex items-start gap-3 min-w-0 flex-1">
+                            <div
+                                class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5"
+                                :class="mov.meta.iconClass"
+                            >
+                                <component :is="mov.meta.icon" class="w-4 h-4" aria-hidden="true" />
                             </div>
 
-                            <p class="text-slate-700 font-medium">
-                                <span class="text-slate-400 font-normal">Flujo:</span>
-                                <span class="font-bold text-slate-900 mx-1">{{ getLocationLabel(mov.origin) }} → {{ getLocationLabel(mov.destination) }}</span>
-                                <template v-if="mov.customer">
-                                    · <span class="text-slate-500">Cliente: {{ mov.customer.nickname || mov.customer.name }}</span>
-                                </template>
-                            </p>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <p class="text-[13px] sm:text-sm font-bold text-[#1E1545] leading-snug">
+                                        {{ mov.meta.label }}
+                                    </p>
+                                    <span
+                                        v-if="mov.statusMeta"
+                                        class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border"
+                                        :class="mov.statusMeta.cls"
+                                    >
+                                        {{ mov.statusMeta.label }}
+                                    </span>
+                                </div>
 
-                            <p v-if="mov.difference_reason" class="text-amber-800 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200 flex items-center gap-1.5 font-medium">
-                                <i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Motivo: {{ mov.difference_reason }}
-                            </p>
+                                <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px]">
+                                    <span v-if="mov.customer" class="font-semibold text-[#4B475C] truncate">
+                                        {{ mov.customer.nickname || mov.customer.name }}
+                                    </span>
+                                    <span v-if="mov.customer" class="text-[#C8C2D6]">·</span>
+                                    <span class="font-medium text-[#747181]">
+                                        {{ mov.bottleSpec }}
+                                    </span>
+                                </div>
+
+                                <p
+                                    v-if="mov.difference_reason"
+                                    class="mt-2 text-[11px] text-[#9A5508] bg-[#FFF8EB] px-2.5 py-1.5 rounded-lg border border-[#F3DFC2] inline-flex items-center gap-1.5 font-medium"
+                                >
+                                    <AlertTriangle class="w-3.5 h-3.5 text-[#D98218] shrink-0" aria-hidden="true" />
+                                    <span>{{ mov.difference_reason }}</span>
+                                </p>
+                            </div>
                         </div>
 
-                        <div class="text-right text-slate-400 shrink-0">
-                            <div class="font-medium text-slate-600">{{ formatDateTime(mov.created_at) }}</div>
-                            <div v-if="mov.confirmed_by_user" class="text-[11px] text-slate-500">
-                                Conf: {{ mov.confirmed_by_user.name }}
-                            </div>
+                        <div class="text-right shrink-0 flex flex-col items-end gap-1">
+                            <span
+                                class="px-2.5 py-0.5 rounded-lg border text-xs font-extrabold tabular-nums"
+                                :class="mov.meta.qtyClass"
+                            >
+                                {{ mov.quantity }} u.
+                            </span>
+                            <span class="text-[10px] font-medium text-[#8E8A9E] whitespace-nowrap">
+                                {{ mov.compactTime }}
+                            </span>
                         </div>
                     </div>
                 </div>

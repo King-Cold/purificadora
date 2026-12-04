@@ -14,7 +14,6 @@ import {
     MoreHorizontal,
     PackageCheck,
     SlidersHorizontal,
-    Sparkles,
     X,
 } from 'lucide-vue-next';
 
@@ -384,6 +383,7 @@ useAutoRefreshOnFocus(
         <template #header>
             <AdminPageHeader
                 title="Fijos en Planta"
+                mobile-title="Fijos"
                 :icon-component="Factory"
                 accent="purple"
                 compact-mobile
@@ -404,22 +404,22 @@ useAutoRefreshOnFocus(
                 <div class="font-semibold">{{ formError }}</div>
             </div>
 
-            <!-- 2 pestañas claras -->
-            <div class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_2px_rgba(30,21,69,0.04)] p-3 sm:p-4">
-                <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
+            <!-- 2 pestañas minimalistas (Turquesa | Azul) -->
+            <div class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] p-1.5">
+                <div class="grid grid-cols-2 sm:inline-grid gap-1.5">
                     <button
                         @click="setTab('por-recibir')"
                         type="button"
-                        class="px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition min-h-[42px] inline-flex items-center justify-center gap-2 border cursor-pointer"
+                        class="px-3.5 sm:px-5 py-2.5 rounded-xl text-xs font-bold transition-colors min-h-[42px] inline-flex items-center justify-center gap-2 cursor-pointer"
                         :class="currentTab === 'por-recibir'
-                            ? 'bg-[#1E1545] text-white border-[#1E1545]'
-                            : 'bg-[#F4F3F8] text-[#292638] border-[#E9E7F0] hover:bg-[#EEEAF7]'"
+                            ? 'bg-[#089D9B] text-white shadow-sm'
+                            : 'bg-transparent text-[#5E5A70] hover:bg-[#DCF6F6] hover:text-[#077B79]'"
                     >
                         <PackageCheck class="w-4 h-4 shrink-0" />
                         <span>Por recibir</span>
                         <span
                             class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
-                            :class="currentTab === 'por-recibir' ? 'bg-white/20 text-white' : 'bg-white text-[#1E1545]'"
+                            :class="currentTab === 'por-recibir' ? 'bg-white/25 text-white' : 'bg-[#DCF6F6] text-[#077B79]'"
                         >
                             {{ fixedPendingCount }}
                         </span>
@@ -428,16 +428,16 @@ useAutoRefreshOnFocus(
                     <button
                         @click="setTab('por-llenar')"
                         type="button"
-                        class="px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition min-h-[42px] inline-flex items-center justify-center gap-2 border cursor-pointer"
+                        class="px-3.5 sm:px-5 py-2.5 rounded-xl text-xs font-bold transition-colors min-h-[42px] inline-flex items-center justify-center gap-2 cursor-pointer"
                         :class="currentTab === 'por-llenar'
-                            ? 'bg-[#0071BA] text-white border-[#0071BA]'
-                            : 'bg-[#F4F3F8] text-[#292638] border-[#E9E7F0] hover:bg-[#E9F3F8]'"
+                            ? 'bg-[#598FEF] text-white shadow-sm'
+                            : 'bg-transparent text-[#5E5A70] hover:bg-[#EEF4FE] hover:text-[#3B76DF]'"
                     >
                         <Droplets class="w-4 h-4 shrink-0" />
                         <span>Por llenar</span>
                         <span
                             class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
-                            :class="currentTab === 'por-llenar' ? 'bg-white/20 text-white' : 'bg-white text-[#0071BA]'"
+                            :class="currentTab === 'por-llenar' ? 'bg-white/25 text-white' : 'bg-[#EEF4FE] text-[#3B76DF]'"
                         >
                             {{ fixedToFillCount }}
                         </span>
@@ -451,21 +451,22 @@ useAutoRefreshOnFocus(
             <div v-if="currentTab === 'por-recibir'" class="space-y-3">
                 <div
                     v-if="fixedPending.length > 0"
-                    class="flex flex-wrap items-center justify-between gap-2.5 bg-white px-4 py-3 rounded-2xl border border-[#E9E7F0] shadow-sm"
+                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#F7F6FB] p-3.5 sm:px-4 sm:py-3 rounded-2xl border border-[#E6E4F0]"
                 >
-                    <span class="text-xs font-semibold text-[#747181] tabular-nums">
-                        {{ fixedPending.length }} {{ fixedPending.length === 1 ? 'pedido' : 'pedidos' }} · {{ totalPendingBottles }} envases por recibir
+                    <span class="text-xs font-semibold text-[#5E5A70] tabular-nums">
+                        <strong class="font-extrabold text-[#1E1545]">{{ fixedPending.length }} {{ fixedPending.length === 1 ? 'pedido' : 'pedidos' }}</strong>
+                        · {{ totalPendingBottles }} envases por recibir
                     </span>
 
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
                         <button
                             @click="handleReceiveOnlyAll"
                             :disabled="batchProcessing || eligibleForBatch.length === 0"
                             type="button"
-                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[#E9E7F0] bg-white hover:bg-[#F4F3F8] text-[#292638] transition min-h-[40px] cursor-pointer disabled:opacity-50"
+                            class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold border border-[#76DCDC] bg-white hover:bg-[#DCF6F6] text-[#077B79] transition-colors min-h-[40px] cursor-pointer disabled:opacity-50 whitespace-nowrap"
                             title="Recibir en Planta para lavar después"
                         >
-                            <Check class="w-3.5 h-3.5 text-[#0071BA]" />
+                            <Check class="w-3.5 h-3.5 text-[#089D9B] shrink-0" />
                             <span>Solo recibir todos</span>
                         </button>
 
@@ -473,90 +474,95 @@ useAutoRefreshOnFocus(
                             @click="handleReceiveAndFillAll"
                             :disabled="batchProcessing || eligibleForBatch.length === 0"
                             type="button"
-                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#1E1545] hover:bg-[#2B1F60] text-white transition min-h-[40px] cursor-pointer disabled:opacity-50"
+                            class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-[#5F5DC4] hover:bg-[#4E4CB0] text-white transition-colors min-h-[40px] cursor-pointer disabled:opacity-50 whitespace-nowrap"
                         >
-                            <CheckCheck class="w-4 h-4" />
+                            <CheckCheck class="w-3.5 h-3.5 shrink-0" />
                             <span>Recibir y llenar todos</span>
                         </button>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_2px_rgba(30,21,69,0.04)] overflow-hidden">
-                    <div v-if="fixedPending.length === 0" class="p-10 text-center space-y-2">
-                        <div class="w-11 h-11 rounded-2xl bg-[#E9F3F8] text-[#0071BA] mx-auto flex items-center justify-center">
-                            <PackageCheck class="w-5 h-5" />
-                        </div>
-                        <p class="text-sm font-bold text-[#292638]">No hay fijos pendientes de recibir</p>
-                        <p class="text-xs text-[#747181]">Cuando el repartidor recoja fijos de clientes, aparecerán aquí.</p>
+                <div
+                    v-if="fixedPending.length === 0"
+                    class="bg-white rounded-2xl border border-[#E6E4F0] p-10 text-center space-y-2"
+                >
+                    <div class="w-11 h-11 rounded-2xl bg-[#DCF6F6] text-[#089D9B] mx-auto flex items-center justify-center">
+                        <PackageCheck class="w-5 h-5" />
                     </div>
+                    <p class="text-sm font-bold text-[#1E1545]">No hay fijos pendientes de recibir</p>
+                    <p class="text-xs text-[#6E6A80]">Cuando el repartidor recoja fijos de clientes, aparecerán aquí.</p>
+                </div>
 
-                    <div v-else class="divide-y divide-[#E9E7F0]">
-                        <div
-                            v-for="item in fixedPending"
-                            :key="item.order_item_id"
-                            class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F4F3F8]/50 transition"
-                        >
-                            <!-- Cliente + cantidad -->
-                            <div class="flex items-center justify-between sm:justify-start gap-3 min-w-0">
-                                <div class="min-w-0">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="font-bold text-[#292638] text-sm sm:text-base truncate">
-                                            {{ item.customer_nickname || item.customer_name || 'Cliente' }}
-                                        </span>
-                                        <span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[#EEEAF7] text-[#1E1545] tabular-nums shrink-0">
-                                            {{ item.expected_quantity }} {{ item.expected_quantity === 1 ? 'fijo' : 'fijos' }}
-                                        </span>
-                                    </div>
-                                    <p class="text-xs text-[#747181] truncate mt-0.5">
-                                        <span v-if="item.customer_nickname && item.customer_name">{{ item.customer_name }} · </span>
-                                        <span class="font-mono">{{ item.order_folio }}</span>
-                                    </p>
-                                </div>
+                <div v-else class="space-y-2.5">
+                    <div
+                        v-for="item in fixedPending"
+                        :key="item.order_item_id"
+                        class="bg-white rounded-2xl border border-[#E6E4F0] p-4 sm:px-5 shadow-[0_1px_2px_rgba(30,21,69,0.03)] hover:border-[#B6B5EA] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+                    >
+                        <!-- Cliente + folio + cantidad en naranja -->
+                        <div class="flex items-start justify-between gap-3 min-w-0 flex-1">
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-[#1E1545] text-[15px] sm:text-base leading-snug">
+                                    {{ item.customer_nickname || item.customer_name || 'Cliente' }}
+                                </h3>
+                                <p class="flex items-center flex-wrap gap-1.5 text-xs text-[#6E6A80] mt-1">
+                                    <span class="font-mono text-[11px] font-bold text-[#4B475C] bg-[#F4F3F8] px-2 py-0.5 rounded-md">
+                                        {{ item.order_folio }}
+                                    </span>
+                                    <span v-if="item.customer_nickname && item.customer_name" class="truncate">
+                                        {{ item.customer_name }}
+                                    </span>
+                                </p>
                             </div>
 
-                            <!-- Acciones: 1 acción principal + menú secundario limpio en móvil -->
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button
-                                    @click="openReceptionIncidentModal(item)"
-                                    type="button"
-                                    class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-semibold text-[#9A670E] bg-[#FEF5E6] hover:bg-[#FDEBC8] border border-[#F5DFB5] transition cursor-pointer"
-                                    title="Reportar faltantes o envase dañado"
-                                >
-                                    <AlertTriangle class="w-3.5 h-3.5" />
-                                    <span>Incidencia</span>
-                                </button>
+                            <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FFEED1] border border-[#F5B84E] text-[#B85C00] text-xs font-extrabold tabular-nums whitespace-nowrap">
+                                <PackageCheck class="w-3.5 h-3.5 text-[#E88300] shrink-0" />
+                                <span>{{ item.expected_quantity }} {{ item.expected_quantity === 1 ? 'fijo' : 'fijos' }}</span>
+                            </span>
+                        </div>
 
-                                <button
-                                    @click="handleReceiveOnlySingle(item)"
-                                    :disabled="Boolean(submittingItem[item.order_item_id])"
-                                    type="button"
-                                    class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-semibold text-[#0071BA] bg-[#E9F3F8] hover:bg-[#D5EAF5] border border-[#BDDDF0] transition cursor-pointer disabled:opacity-50"
-                                    title="Recibir y dejar en 'Por llenar'"
-                                >
-                                    <Check class="w-3.5 h-3.5" />
-                                    <span>Solo recibir</span>
-                                </button>
+                        <!-- Acciones: acción principal en morado #5F5DC4 + menú secundario en móvil -->
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button
+                                @click="openReceptionIncidentModal(item)"
+                                type="button"
+                                class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-bold text-[#C77605] bg-[#FEF6E6] hover:bg-[#FDEBC8] border border-[#FAD698] transition-colors cursor-pointer"
+                                title="Reportar faltantes o envase dañado"
+                            >
+                                <AlertTriangle class="w-3.5 h-3.5 text-[#FA9B13]" />
+                                <span>Incidencia</span>
+                            </button>
 
-                                <button
-                                    @click="handleReceiveAndFillSingle(item)"
-                                    :disabled="Boolean(submittingItem[item.order_item_id])"
-                                    type="button"
-                                    class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer disabled:opacity-50 shadow-sm"
-                                    title="Recibir y marcar llenados en un paso"
-                                >
-                                    <Sparkles class="w-3.5 h-3.5" />
-                                    <span>{{ submittingItem[item.order_item_id] === 'both' ? 'Guardando...' : 'Recibir y llenar' }}</span>
-                                </button>
+                            <button
+                                @click="handleReceiveOnlySingle(item)"
+                                :disabled="Boolean(submittingItem[item.order_item_id])"
+                                type="button"
+                                class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-bold text-[#077B79] bg-[#DCF6F6] hover:bg-[#C3EFEF] border border-[#76DCDC] transition-colors cursor-pointer disabled:opacity-50"
+                                title="Recibir y dejar en 'Por llenar'"
+                            >
+                                <Check class="w-3.5 h-3.5 text-[#089D9B]" />
+                                <span>Solo recibir</span>
+                            </button>
 
-                                <button
-                                    type="button"
-                                    @click="openRowSheet(item, 'por-recibir')"
-                                    class="sm:hidden h-10 w-10 rounded-xl flex items-center justify-center text-[#4B475C] bg-[#F4F3F8] hover:bg-[#E9E7F0] border border-[#E9E7F0] transition cursor-pointer shrink-0"
-                                    aria-label="Más opciones"
-                                >
-                                    <MoreHorizontal class="w-4 h-4" />
-                                </button>
-                            </div>
+                            <button
+                                @click="handleReceiveAndFillSingle(item)"
+                                :disabled="Boolean(submittingItem[item.order_item_id])"
+                                type="button"
+                                class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#5F5DC4] hover:bg-[#4E4CB0] transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
+                                title="Recibir y marcar llenados en un paso"
+                            >
+                                <CheckCheck class="w-3.5 h-3.5 shrink-0" />
+                                <span>{{ submittingItem[item.order_item_id] === 'both' ? 'Guardando...' : 'Recibir y llenar' }}</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                @click="openRowSheet(item, 'por-recibir')"
+                                class="sm:hidden h-10 w-10 rounded-xl flex items-center justify-center text-[#077B79] bg-[#DCF6F6] hover:bg-[#C3EFEF] border border-[#76DCDC] transition-colors cursor-pointer shrink-0"
+                                aria-label="Más opciones"
+                            >
+                                <MoreHorizontal class="w-4 h-4" />
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -568,94 +574,102 @@ useAutoRefreshOnFocus(
             <div v-if="currentTab === 'por-llenar'" class="space-y-3">
                 <div
                     v-if="fixedToFill.length > 0"
-                    class="flex items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-[#E9E7F0] shadow-sm"
+                    class="flex items-center justify-between gap-3 bg-[#F7F6FB] p-3.5 sm:px-4 sm:py-3 rounded-2xl border border-[#E6E4F0]"
                 >
-                    <span class="text-xs font-semibold text-[#747181] tabular-nums">
-                        {{ fixedToFill.length }} {{ fixedToFill.length === 1 ? 'pedido' : 'pedidos' }} · {{ totalFillBottles }} envases en planta
+                    <span class="text-xs font-semibold text-[#5E5A70] tabular-nums">
+                        <strong class="font-extrabold text-[#1E1545]">{{ fixedToFill.length }} {{ fixedToFill.length === 1 ? 'pedido' : 'pedidos' }}</strong>
+                        · {{ totalFillBottles }} envases en planta
                     </span>
 
                     <button
                         @click="handleFillAllDirect"
                         :disabled="batchProcessing"
                         type="button"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#0071BA] hover:bg-[#005E9B] text-white transition min-h-[40px] cursor-pointer disabled:opacity-50"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#4BAF58] hover:bg-[#3D9B4A] text-white transition-colors min-h-[40px] cursor-pointer disabled:opacity-50 shrink-0"
                     >
                         <CheckCheck class="w-4 h-4" />
                         <span>Llenar todos ({{ totalFillBottles }})</span>
                     </button>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_2px_rgba(30,21,69,0.04)] overflow-hidden">
-                    <div v-if="fixedToFill.length === 0" class="p-10 text-center space-y-2">
-                        <div class="w-11 h-11 rounded-2xl bg-[#E8F2EC] text-[#26845B] mx-auto flex items-center justify-center">
-                            <Droplets class="w-5 h-5" />
-                        </div>
-                        <p class="text-sm font-bold text-[#292638]">No hay fijos pendientes por llenar</p>
-                        <p class="text-xs text-[#747181]">Todo envase marcado como lleno pasa directo a Reparto.</p>
+                <div
+                    v-if="fixedToFill.length === 0"
+                    class="bg-white rounded-2xl border border-[#E6E4F0] p-10 text-center space-y-2"
+                >
+                    <div class="w-11 h-11 rounded-2xl bg-[#EEF4FE] text-[#598FEF] mx-auto flex items-center justify-center">
+                        <Droplets class="w-5 h-5" />
                     </div>
+                    <p class="text-sm font-bold text-[#1E1545]">No hay fijos pendientes por llenar</p>
+                    <p class="text-xs text-[#6E6A80]">Todo envase marcado como lleno pasa directo a Reparto.</p>
+                </div>
 
-                    <div v-else class="divide-y divide-[#E9E7F0]">
-                        <div
-                            v-for="item in fixedToFill"
-                            :key="item.order_item_id"
-                            class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F4F3F8]/50 transition"
-                        >
+                <div v-else class="space-y-2.5">
+                    <div
+                        v-for="item in fixedToFill"
+                        :key="item.order_item_id"
+                        class="bg-white rounded-2xl border border-[#E6E4F0] p-4 sm:px-5 shadow-[0_1px_2px_rgba(30,21,69,0.03)] hover:border-[#BCE3C1] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+                    >
+                        <div class="flex items-start justify-between gap-3 min-w-0 flex-1">
                             <div class="min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-bold text-[#292638] text-sm sm:text-base truncate">
-                                        {{ item.customer_nickname || item.customer_name || 'Cliente' }}
+                                <h3 class="font-bold text-[#1E1545] text-[15px] sm:text-base leading-snug">
+                                    {{ item.customer_nickname || item.customer_name || 'Cliente' }}
+                                </h3>
+                                <p class="flex items-center flex-wrap gap-1.5 text-xs text-[#6E6A80] mt-1">
+                                    <span class="font-mono text-[11px] font-bold text-[#4B475C] bg-[#F4F3F8] px-2 py-0.5 rounded-md">
+                                        {{ item.order_folio }}
                                     </span>
-                                    <span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[#E9F3F8] text-[#0071BA] tabular-nums shrink-0">
-                                        {{ item.pending_quantity }} {{ item.pending_quantity === 1 ? 'fijo' : 'fijos' }}
+                                    <span v-if="item.customer_nickname && item.customer_name" class="truncate">
+                                        {{ item.customer_name }}
                                     </span>
-                                </div>
-                                <p class="text-xs text-[#747181] truncate mt-0.5">
-                                    <span v-if="item.customer_nickname && item.customer_name">{{ item.customer_name }} · </span>
-                                    <span class="font-mono">{{ item.order_folio }}</span>
                                 </p>
                             </div>
 
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button
-                                    @click="openFillIncidentModal(item)"
-                                    type="button"
-                                    class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-semibold text-[#9A670E] bg-[#FEF5E6] hover:bg-[#FDEBC8] border border-[#F5DFB5] transition cursor-pointer"
-                                    title="Reportar envase dañado en lavado/llenado"
-                                >
-                                    <AlertTriangle class="w-3.5 h-3.5" />
-                                    <span>Incidencia</span>
-                                </button>
+                            <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#FFEED1] border border-[#F5B84E] text-[#B85C00] text-xs font-extrabold tabular-nums whitespace-nowrap">
+                                <Droplets class="w-3.5 h-3.5 text-[#E88300] shrink-0" />
+                                <span>{{ item.pending_quantity }} {{ item.pending_quantity === 1 ? 'fijo' : 'fijos' }}</span>
+                            </span>
+                        </div>
 
-                                <button
-                                    v-if="item.pending_quantity > 1"
-                                    @click="openFillModal(item)"
-                                    type="button"
-                                    class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-semibold text-[#292638] bg-[#F4F3F8] hover:bg-[#E9E7F0] border border-[#E9E7F0] transition cursor-pointer"
-                                    title="Llenar cantidad parcial"
-                                >
-                                    <SlidersHorizontal class="w-3.5 h-3.5" />
-                                    <span>Parcial</span>
-                                </button>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button
+                                @click="openFillIncidentModal(item)"
+                                type="button"
+                                class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-bold text-[#C77605] bg-[#FEF6E6] hover:bg-[#FDEBC8] border border-[#FAD698] transition-colors cursor-pointer"
+                                title="Reportar envase dañado en lavado/llenado"
+                            >
+                                <AlertTriangle class="w-3.5 h-3.5 text-[#FA9B13]" />
+                                <span>Incidencia</span>
+                            </button>
 
-                                <button
-                                    @click="handleFillSingleDirect(item)"
-                                    :disabled="Boolean(submittingItem[item.order_item_id])"
-                                    type="button"
-                                    class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#26845B] hover:bg-[#1F6D4B] transition cursor-pointer disabled:opacity-50 shadow-sm"
-                                >
-                                    <Check class="w-3.5 h-3.5" />
-                                    <span>{{ submittingItem[item.order_item_id] === 'fill' ? 'Guardando...' : `Llenar (${item.pending_quantity})` }}</span>
-                                </button>
+                            <button
+                                v-if="item.pending_quantity > 1"
+                                @click="openFillModal(item)"
+                                type="button"
+                                class="hidden sm:inline-flex h-10 px-3 rounded-xl items-center gap-1.5 text-xs font-bold text-[#4F4DB2] bg-[#ECECFB] hover:bg-[#DFDEF8] border border-[#B6B5EA] transition-colors cursor-pointer"
+                                title="Llenar cantidad parcial"
+                            >
+                                <SlidersHorizontal class="w-3.5 h-3.5 text-[#5F5DC4]" />
+                                <span>Parcial</span>
+                            </button>
 
-                                <button
-                                    type="button"
-                                    @click="openRowSheet(item, 'por-llenar')"
-                                    class="sm:hidden h-10 w-10 rounded-xl flex items-center justify-center text-[#4B475C] bg-[#F4F3F8] hover:bg-[#E9E7F0] border border-[#E9E7F0] transition cursor-pointer shrink-0"
-                                    aria-label="Más opciones"
-                                >
-                                    <MoreHorizontal class="w-4 h-4" />
-                                </button>
-                            </div>
+                            <button
+                                @click="handleFillSingleDirect(item)"
+                                :disabled="Boolean(submittingItem[item.order_item_id])"
+                                type="button"
+                                class="flex-1 sm:flex-initial h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[#4BAF58] hover:bg-[#3D9B4A] transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
+                            >
+                                <Check class="w-3.5 h-3.5 shrink-0" />
+                                <span>{{ submittingItem[item.order_item_id] === 'fill' ? 'Guardando...' : `Llenar (${item.pending_quantity})` }}</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                @click="openRowSheet(item, 'por-llenar')"
+                                class="sm:hidden h-10 w-10 rounded-xl flex items-center justify-center text-[#4F4DB2] bg-[#ECECFB] hover:bg-[#DFDEF8] border border-[#B6B5EA] transition-colors cursor-pointer shrink-0"
+                                aria-label="Más opciones"
+                            >
+                                <MoreHorizontal class="w-4 h-4" />
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -688,14 +702,14 @@ useAutoRefreshOnFocus(
 
                 <div class="space-y-3 text-xs">
                     <div class="grid grid-cols-2 gap-3">
-                        <div class="p-3 bg-[#E8F2EC] rounded-xl border border-[#BBE4CE] space-y-1">
-                            <label class="font-bold text-[#26845B] block">Aptos recibidos</label>
+                        <div class="p-3 bg-[#EEF8EF] rounded-xl border border-[#BCE3C1] space-y-1">
+                            <label class="font-bold text-[#358840] block">Aptos recibidos</label>
                             <input
                                 v-model.number="receptionIncidentForm.received_quantity"
                                 type="number"
                                 min="0"
                                 :max="itemForReceptionIncident.expected_quantity"
-                                class="w-full text-base font-bold text-[#292638] tabular-nums rounded-xl border-[#BBE4CE] bg-white"
+                                class="w-full text-base font-bold text-[#292638] tabular-nums rounded-xl border-[#BCE3C1] bg-white"
                             />
                         </div>
 
@@ -776,7 +790,7 @@ useAutoRefreshOnFocus(
             <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-[#E9E7F0] space-y-4">
                 <div class="flex items-start justify-between gap-3 border-b border-[#E9E7F0] pb-3">
                     <div>
-                        <span class="text-[11px] font-bold text-[#0071BA] uppercase tracking-wider block">Llenado parcial</span>
+                        <span class="text-[11px] font-bold text-[#5F5DC4] uppercase tracking-wider block">Llenado parcial</span>
                         <h3 class="text-base font-bold text-[#292638]">
                             {{ itemToFill.customer_nickname || itemToFill.customer_name || 'Cliente' }}
                         </h3>
@@ -829,7 +843,7 @@ useAutoRefreshOnFocus(
                         @click="submitFill"
                         :disabled="fillForm.processing"
                         type="button"
-                        class="px-4 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
+                        class="px-4 py-2 rounded-xl bg-[#5F5DC4] hover:bg-[#4E4CB0] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
                     >
                         {{ fillForm.processing ? 'Guardando...' : `Confirmar (${fillForm.quantity})` }}
                     </button>
@@ -949,7 +963,7 @@ useAutoRefreshOnFocus(
                         <button
                             type="button"
                             @click="() => { const it = actionSheetState.item; closeRowSheet(); handleReceiveOnlySingle(it); }"
-                            class="w-full h-11 px-4 rounded-xl bg-[#E9F3F8] border border-[#BDDDF0] text-[#0071BA] text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                            class="w-full h-11 px-4 rounded-xl bg-[#DCF6F6] border border-[#76DCDC] text-[#077B79] text-xs font-bold flex items-center gap-2.5 cursor-pointer"
                         >
                             <Check class="w-4 h-4" />
                             <span>Solo recibir (lavar después)</span>
