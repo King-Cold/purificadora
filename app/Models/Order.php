@@ -67,6 +67,7 @@ class Order extends Model
         'address_snapshot',
         'status',
         'notes',
+        'review_prompt_dismissed_at',
     ];
 
     /**
@@ -78,6 +79,7 @@ class Order extends Model
     {
         return [
             'address_snapshot' => 'array',
+            'review_prompt_dismissed_at' => 'datetime',
         ];
     }
 

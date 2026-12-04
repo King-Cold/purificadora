@@ -12,8 +12,8 @@ class OrderPolicy
      */
     public function before(User $user, string $ability): ?bool
     {
-        // La regla de custodia de fijos aplica incluso para Super Admin en cancelaciones
-        if ($ability === 'cancel') {
+        // Administración y Super Admin no confirman ni cancelan pedidos
+        if (in_array($ability, ['confirm', 'cancel'], true)) {
             return null;
         }
 
@@ -78,32 +78,21 @@ class OrderPolicy
 
     /**
      * Determina si el usuario puede confirmar un pedido.
-     * Administrador: permitido únicamente si el pedido está en estado Pendiente.
-     * Cliente: no puede confirmar pedidos bajo ninguna circunstancia.
-     * Repartidor y Operador Planta: sin acceso en este bloque.
+     * Deshabilitado: los pedidos se autorizan automáticamente y Administración solo supervisa.
      */
     public function confirm(User $user, Order $order): bool
     {
-        if ($user->hasRole('Repartidor') || $user->hasRole('Operador Planta') || $user->hasRole('Cliente')) {
-            return false;
-        }
-
-        if (!$order->canBeConfirmed()) {
-            return false;
-        }
-
-        return $user->hasRole('Administrador') || $user->can('orders.confirm') || $user->can('orders.update');
+        return false;
     }
 
     /**
      * Determina si el usuario puede cancelar un pedido.
-     * Administrador: permitido para pedidos Pendientes, Confirmados o En ruta sin atención física.
      * Cliente: permitido si el pedido es de su propiedad y no ha comenzado la atención física.
-     * Repartidor y Operador Planta: sin acceso a cancelación ordinaria.
+     * Administrador, Super Admin, Repartidor y Operador Planta: sin acceso mediante esta política.
      */
     public function cancel(User $user, Order $order): bool
     {
-        if ($user->hasRole('Repartidor') || $user->hasRole('Operador Planta')) {
+        if (!$user->hasRole('Cliente')) {
             return false;
         }
 
@@ -112,24 +101,14 @@ class OrderPolicy
             return false;
         }
 
-        // Si ya comenzó la atención física o se recogieron botellones fijos, se bloquea la cancelación ordinaria para todos
+        // Si ya comenzó la atención física o se recogieron botellones fijos, se bloquea la cancelación ordinaria
         if ($order->hasCollectedFixedCustody() || $order->hasStartedPhysicalAttention()) {
             return false;
         }
 
-        // Si el usuario es Administrador o Super Admin
-        if ($user->hasRole(['Administrador', 'Super Admin']) || $user->can('orders.cancel')) {
-            return in_array($order->status, [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_ROUTE], true);
-        }
+        $customer = $user->customer;
+        $isOwner = $customer && (int) $order->customer_id === (int) $customer->id;
 
-        // Si el usuario es Cliente: puede cancelar su pedido antes de que inicie atención física o custodia
-        if ($user->hasRole('Cliente')) {
-            $customer = $user->customer;
-            $isOwner = $customer && (int) $order->customer_id === (int) $customer->id;
-
-            return $isOwner && in_array($order->status, [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_ROUTE], true);
-        }
-
-        return false;
+        return $isOwner && in_array($order->status, [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_ROUTE], true);
     }
 }

@@ -141,47 +141,11 @@ class OrderService
      */
     public function confirmOrder(Order $order, User $user, ?string $comment = null): Order
     {
-        // 1. Autorización: El cliente no puede confirmar pedidos
         if ($user->hasRole('Cliente')) {
             throw new OrderBusinessRuleException('El cliente no tiene autorización para confirmar pedidos.', 'authorization', 403);
         }
 
-        if (!$user->hasRole('Administrador') && !$user->hasRole('Super Admin') && !$user->can('orders.confirm') && !$user->can('orders.update')) {
-            throw new OrderBusinessRuleException('No tienes permisos para confirmar pedidos.', 'authorization', 403);
-        }
-
-        // 2. Transacción y bloqueo pesimista contra concurrencia
-        return DB::transaction(function () use ($order, $user, $comment) {
-            $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
-
-            // Validar estado previo
-            if ($lockedOrder->isConfirmed()) {
-                throw new InvalidOrderTransitionException('El pedido ya se encuentra confirmado.');
-            }
-
-            if ($lockedOrder->isCancelled()) {
-                throw new InvalidOrderTransitionException('No se puede confirmar un pedido que ha sido cancelado.');
-            }
-
-            if (!$lockedOrder->isPending()) {
-                throw new InvalidOrderTransitionException("Transición inválida: no se puede confirmar un pedido en estado '{$lockedOrder->status}'.");
-            }
-
-            // Transición a Confirmado
-            $lockedOrder->update(['status' => Order::STATUS_CONFIRMED]);
-
-            // Registro en historial
-            OrderStatusHistory::create([
-                'order_id' => $lockedOrder->id,
-                'previous_status' => Order::STATUS_PENDING,
-                'new_status' => Order::STATUS_CONFIRMED,
-                'user_id' => $user->id,
-                'reason' => !empty($comment) ? trim($comment) : 'Pedido confirmado por el administrador',
-                'created_at' => now(),
-            ]);
-
-            return $lockedOrder->fresh(['items', 'customer', 'creator', 'statusHistories']);
-        });
+        throw new OrderBusinessRuleException('La confirmación manual de pedidos está deshabilitada para Administración.', 'authorization', 403);
     }
 
     /**
@@ -200,9 +164,9 @@ class OrderService
             throw new OrderBusinessRuleException('El motivo de cancelación es obligatorio.', 'reason', 422);
         }
 
-        // Restricción a roles operativos ajenos
-        if ($user->hasRole('Operador Planta')) {
-            throw new OrderBusinessRuleException('El Operador de Planta no tiene permisos para cancelar pedidos.', 'authorization', 403);
+        // Restricción a roles sin facultad de cancelación en plataforma
+        if ($user->hasRole('Operador Planta') || $user->hasRole('Administrador') || $user->hasRole('Super Admin')) {
+            throw new OrderBusinessRuleException('Este rol no tiene permisos para cancelar pedidos.', 'authorization', 403);
         }
 
         // El Repartidor solo puede cancelar pedidos en visita si no se han recogido botellones aún
@@ -227,16 +191,16 @@ class OrderService
         return DB::transaction(function () use ($order, $user, $trimmedReason) {
             $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
 
+            // El estado cancelado es terminal (se evalúa antes que estado operativo tras verificar pertenencia)
+            if ($lockedOrder->isCancelled()) {
+                throw new InvalidOrderTransitionException('El pedido ya se encuentra cancelado (estado terminal).');
+            }
+
             // Validar pertenencia y estado si quien cancela es Cliente
             if ($user->hasRole('Cliente')) {
                 if (!in_array($lockedOrder->status, [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_IN_ROUTE], true)) {
                     throw new OrderBusinessRuleException("No se puede cancelar un pedido en estado '{$lockedOrder->status}'.", 'status', 403);
                 }
-            }
-
-            // El estado cancelado es terminal
-            if ($lockedOrder->isCancelled()) {
-                throw new InvalidOrderTransitionException('El pedido ya se encuentra cancelado (estado terminal).');
             }
 
             // Regla Sprint 3: Si ya comenzó la atención física (entregas, fijos bajo custodia o pagos), se bloquea la cancelación ordinaria

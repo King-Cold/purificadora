@@ -51,7 +51,7 @@ const submit = () => {
                 ]"
             >
                 <template #badges>
-                    <span class="text-[11px] sm:text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#F5F4F8] text-[#211B35] border border-[#E7E4ED]">
+                    <span class="text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#ECECFB] text-[#5F5DC4] border border-[#DCD9F4]">
                         {{ customer.name || customer.nickname || customer.code }}
                     </span>
                 </template>
@@ -60,7 +60,7 @@ const submit = () => {
                     <div class="hidden md:flex items-center gap-2.5">
                         <Link
                             :href="route('admin.customers.show', customer.id)"
-                            class="inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-[#F5F4F8] hover:bg-[#EEEAF7] border border-[#E7E4ED] rounded-xl transition"
+                            class="inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-semibold text-[#6B677C] hover:text-[#1E1545] bg-[#F4F3F8] hover:bg-[#ECEAF3] border border-[#E4E1EE] rounded-xl transition"
                         >
                             Cancelar
                         </Link>
@@ -69,7 +69,7 @@ const submit = () => {
                             type="button"
                             @click="submit"
                             :disabled="form.processing"
-                            class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#26845B] hover:bg-[#1F6D4B] rounded-xl font-semibold text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#26845B]/30 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#4BAF58] hover:bg-[#3D9B4A] rounded-xl font-semibold text-xs sm:text-sm text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#4BAF58]/30 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                         >
                             <Save v-if="!form.processing" class="w-4 h-4" />
                             <span>{{ form.processing ? 'Guardando...' : 'Guardar cambios' }}</span>

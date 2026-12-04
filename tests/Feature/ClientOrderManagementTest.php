@@ -127,7 +127,7 @@ class ClientOrderManagementTest extends TestCase
     {
         // 1. Pedido 1 de María (cancelado para permitir crear más)
         $order1 = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1]);
-        $this->orderService->cancelOrder($order1, $this->adminUser, 'Completado');
+        $this->orderService->cancelOrder($order1, $this->clientUser, 'Completado');
 
         // 2. Pedido de José (no debe aparecer en el listado de María)
         $otherOrder = $this->orderService->createOrder($this->otherClientUser, ['fixed_quantity' => 1]);

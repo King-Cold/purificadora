@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CancelOrderRequest;
 use App\Http\Requests\Admin\ConfirmOrderRequest;
 use App\Models\Order;
+use App\Services\DebtAndCreditService;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,8 @@ use Inertia\Response;
 class OrderController extends Controller
 {
     public function __construct(
-        protected OrderService $orderService
+        protected OrderService $orderService,
+        protected DebtAndCreditService $debtService
     ) {}
 
     /**
@@ -49,7 +51,6 @@ class OrderController extends Controller
         }
 
         $allowedStatuses = [
-            Order::STATUS_PENDING,
             Order::STATUS_CONFIRMED,
             Order::STATUS_IN_ROUTE,
             Order::STATUS_IN_PROCESS,
@@ -230,56 +231,8 @@ class OrderController extends Controller
             },
         ]);
 
-        // Pagos aplicados a este pedido (distinguiendo abonos a adeudos previos por regla FIFO)
-        $orderChargeIds = $order->charges->pluck('id');
-        $allOrderPayments = $order->payments
-            ->concat(
-                $order->charges
-                    ->flatMap(fn ($c) => $c->allocations->map(fn ($a) => $a->payment))
-                    ->filter()
-            )
-            ->unique('id')
-            ->sortBy('id')
-            ->values();
-
-        $payments = $allOrderPayments->map(function ($p) use ($orderChargeIds) {
-            $hasAllocations = $p->allocations->isNotEmpty();
-            $allocationsForOrder = $p->allocations->whereIn('order_charge_id', $orderChargeIds);
-            $otherAllocations = $p->allocations->whereNotIn('order_charge_id', $orderChargeIds);
-
-            $amountForOrder = $hasAllocations
-                ? round((float) $allocationsForOrder->sum('amount_applied'), 2)
-                : (float) $p->amount;
-            $bottlesForOrder = $hasAllocations
-                ? (int) $allocationsForOrder->sum('bottles_count')
-                : (int) $p->bottles_covered_count;
-
-            $otherAmount = $hasAllocations
-                ? round(max(0, (float) $p->amount - $amountForOrder), 2)
-                : 0.0;
-            $otherFolios = $otherAllocations
-                ->map(fn ($a) => $a->charge?->order?->folio)
-                ->filter()
-                ->unique()
-                ->values()
-                ->all();
-
-            return [
-                'id' => $p->id,
-                'amount' => $amountForOrder,
-                'total_payment_amount' => (float) $p->amount,
-                'other_orders_amount' => $otherAmount,
-                'other_folios' => $otherFolios,
-                'cash_tendered' => (float) $p->cash_tendered,
-                'change_returned' => (float) $p->change_returned,
-                'bottles_count' => $bottlesForOrder,
-                'total_bottles_count' => (int) $p->bottles_covered_count,
-                'payment_method' => $p->payment_method,
-                'received_by' => $p->receivedBy?->name ?? 'Repartidor',
-                'notes' => $p->notes,
-                'date' => $p->created_at?->setTimezone('America/Merida')->format('d/m/Y H:i'),
-            ];
-        });
+        // Pagos aplicados a este pedido (distinguiendo abonos a adeudos previos)
+        $payments = $this->debtService->getOrderPaymentsBreakdown($order);
 
         $hasCollectedFixedCustody = $order->hasCollectedFixedCustody();
 

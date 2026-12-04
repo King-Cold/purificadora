@@ -185,6 +185,8 @@ Route::middleware(['auth', 'verified', 'role:Cliente'])
 
         Route::post('/pedidos/{order}/calificar', [ClientOrderReviewController::class, 'store'])
             ->name('cliente.orders.review.store');
+        Route::post('/pedidos/{order}/calificar/omitir', [ClientOrderReviewController::class, 'dismiss'])
+            ->name('cliente.orders.review.dismiss');
 
         // Perfil, estado de cuenta y botellones
         Route::get('/perfil', [ProfileController::class, 'edit'])->name('cliente.profile.index');

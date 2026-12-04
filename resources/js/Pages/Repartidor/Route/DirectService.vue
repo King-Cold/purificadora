@@ -9,20 +9,25 @@ import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { alertWarning } from '@/utils/swal';
 import { buildWhatsappUrl } from '@/utils/whatsapp';
 import {
+    AlertTriangle,
     ArrowLeft,
-    Search,
-    UserPlus,
-    Phone,
+    Check,
+    ChevronDown,
+    ChevronRight,
     MapPin,
     MessageCircle,
-    Package,
-    RefreshCw,
-    AlertTriangle,
-    Truck,
-    Check,
     Minus,
+    Package,
+    Phone,
     Plus,
+    RefreshCw,
+    Search,
+    Truck,
+    UserPlus,
     UserRound,
+    Wallet,
+    X,
+    Zap,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -81,15 +86,25 @@ const formatCurrency = (val) => {
     }).format(Number(val || 0));
 };
 
+const getInitials = (text) => {
+    const clean = String(text || '').trim();
+    if (!clean) return 'CL';
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
+};
+
 // -------------------------------------------------------------------------
 // 1. CLIENTE: BÚSQUEDA O NUEVO RÁPIDO
 // -------------------------------------------------------------------------
-const clientMode = ref('search'); // 'search' o 'new'
+const clientMode = ref('search'); // 'search' | 'new'
 
 const searchQuery = ref(props.initialCustomer?.nickname || '');
 const searchResults = ref([]);
+const hasSearched = ref(false);
 const isSearching = ref(false);
 const selectedCustomer = ref(props.initialCustomer || null);
+const showOptionalFields = ref(false);
 
 const selectedService = ref(
     props.initialCustomer?.has_account && props.initialCustomer?.bottle_type === 'fixed'
@@ -160,28 +175,38 @@ const onSearchInput = () => {
     clearTimeout(searchTimeout);
     if (!searchQuery.value || searchQuery.value.trim().length < 2) {
         searchResults.value = [];
+        hasSearched.value = false;
         return;
     }
 
     isSearching.value = true;
     searchTimeout = setTimeout(async () => {
         try {
-            const res = await fetch(route('repartidor.customers.search', { q: searchQuery.value }));
+            const res = await fetch(route('repartidor.customers.search', { q: searchQuery.value.trim() }));
             if (res.ok) {
                 searchResults.value = await res.json();
+                hasSearched.value = true;
             }
         } catch (e) {
             console.error('Error buscando clientes:', e);
         } finally {
             isSearching.value = false;
         }
-    }, 300);
+    }, 280);
+};
+
+const clearSearchQuery = () => {
+    clearTimeout(searchTimeout);
+    searchQuery.value = '';
+    searchResults.value = [];
+    hasSearched.value = false;
 };
 
 const selectCustomer = (cust) => {
     selectedCustomer.value = cust;
     searchQuery.value = cust.nickname;
     searchResults.value = [];
+    hasSearched.value = false;
     if (cust.has_account && cust.bottle_type === 'fixed') {
         selectedService.value = 'fijos';
     } else if (cust.has_account && cust.bottle_type === 'exchange') {
@@ -196,6 +221,7 @@ const clearSelectedCustomer = () => {
     selectedCustomer.value = null;
     searchQuery.value = '';
     searchResults.value = [];
+    hasSearched.value = false;
     selectedService.value = null;
     quantity.value = 1;
 };
@@ -218,6 +244,14 @@ const setClientMode = (mode) => {
             selectedService.value = null;
         }
         quantity.value = 1;
+    }
+};
+
+const switchToNewFromSearch = () => {
+    const prefill = searchQuery.value.trim();
+    setClientMode('new');
+    if (prefill && !newCustomer.value.nickname.trim()) {
+        newCustomer.value.nickname = prefill;
     }
 };
 
@@ -244,6 +278,15 @@ const newCustomer = ref({
     google_maps_url: '',
 });
 
+const hasOptionalDetails = computed(() => {
+    return Boolean(
+        newCustomer.value.name.trim() ||
+        newCustomer.value.phone.trim() ||
+        form.errors.name ||
+        form.errors.phone
+    );
+});
+
 const hasActiveOrder = computed(() => {
     return clientMode.value === 'search' && !!selectedCustomer.value?.active_order;
 });
@@ -259,11 +302,28 @@ watch(exchangeTotalAmount, (newTotal) => {
     exchangeCashTendered.value = newTotal;
 });
 
+watch(
+    () => [form.errors.name, form.errors.phone],
+    ([nameErr, phoneErr]) => {
+        if (nameErr || phoneErr) {
+            showOptionalFields.value = true;
+        }
+    }
+);
+
 const isExchangeCashInsufficient = computed(() => {
     return selectedService.value === 'cambios' && Number(exchangeCashTendered.value || 0) < exchangeTotalAmount.value;
 });
 
 const formValidationErrors = computed(() => Object.values(form.errors || {}).filter(Boolean));
+
+const canSubmitOrder = computed(() => {
+    if (form.processing || hasActiveOrder.value || !selectedService.value) return false;
+    if (clientMode.value === 'search' && !selectedCustomer.value) return false;
+    if (clientMode.value === 'new' && (!newCustomer.value.nickname.trim() || !newCustomer.value.delivery_zone)) return false;
+    if (selectedService.value === 'cambios' && Number(props.truck?.exchange_full_available || 0) <= 0) return false;
+    return true;
+});
 
 // -------------------------------------------------------------------------
 // 2. ENVÍO DEL PEDIDO AL PASO
@@ -357,14 +417,14 @@ const submitDirectOrder = () => {
 </script>
 
 <template>
-    <Head title="Al paso" />
+    <Head title="Pedido al paso" />
 
     <AuthenticatedLayout>
         <template #header>
             <AdminPageHeader
                 title="Pedido al Paso"
-                subtitle="Registro y entrega directa en ruta sin pedido previo."
-                icon="fa-solid fa-bolt"
+                subtitle="Atención rápida en ruta sin pedido previo."
+                :icon-component="Zap"
                 accent="purple"
                 compact-mobile
                 :breadcrumbs="[
@@ -375,7 +435,7 @@ const submitDirectOrder = () => {
                 <template #actions>
                     <Link
                         :href="route('repartidor.reparto')"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#4B475C] hover:text-[#1E1545] bg-[#F8F7FC] hover:bg-[#F4F3F8] border border-[#E7E4ED] transition"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold sm:font-semibold bg-white/15 text-white hover:bg-white/25 border border-white/25 sm:bg-[#F8F8FC] sm:hover:bg-[#ECECFB] sm:text-[#4B475C] sm:hover:text-[#5F5DC4] sm:border-[#E6E4F0] transition min-h-[38px]"
                     >
                         <ArrowLeft class="w-4 h-4" aria-hidden="true" />
                         <span>Reparto</span>
@@ -384,163 +444,259 @@ const submitDirectOrder = () => {
             </AdminPageHeader>
         </template>
 
-        <div class="bg-[#F4F3F8] py-4 sm:py-6 pb-24">
-            <div class="max-w-2xl mx-auto px-3.5 sm:px-6 space-y-4">
+        <div class="bg-[#F6F6FA] min-h-full py-3.5 sm:py-6 pb-28 sm:pb-12">
+            <div class="max-w-2xl mx-auto px-3.5 sm:px-6 space-y-3.5">
 
                 <!-- Alerta flash de error -->
                 <div
                     v-if="flashError"
                     role="alert"
-                    class="p-3.5 rounded-2xl bg-[#FCECEF] border border-[#F6C8D2] text-[#E82147] text-xs font-bold flex items-center gap-2"
+                    class="p-3.5 rounded-2xl bg-[#FDECF2] border border-[#F9C4D6] text-[#C93266] text-xs font-bold flex items-center gap-2.5"
                 >
-                    <AlertTriangle class="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <AlertTriangle class="w-4 h-4 text-[#F45288] shrink-0" aria-hidden="true" />
                     <span>{{ flashError }}</span>
                 </div>
 
-                <!-- Stock visible en camión desde el arranque -->
-                <div
-                    class="px-4 py-2.5 rounded-2xl border flex items-center justify-between gap-2 text-xs font-bold"
-                    :class="truck.exchange_full_available > 0 ? 'bg-[#E8F2EC] border-[#BBE4CE] text-[#26845B]' : 'bg-[#FEF5E6] border-[#F5DFB5] text-[#9A670E]'"
-                >
-                    <span class="inline-flex items-center gap-2">
-                        <Truck class="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>Cambios llenos disponibles en camión:</span>
+                <!-- Indicador compacto de carga disponible en camión -->
+                <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div
+                            class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                            :class="truck.exchange_full_available > 0 ? 'bg-[#DCF6F6] text-[#089D9B]' : 'bg-[#FFEED1] text-[#E88300]'"
+                        >
+                            <Truck class="w-4 h-4" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-xs font-bold text-[#1E1545] block truncate">Stock en camión</span>
+                            <span class="text-[11px] text-[#7A758E] block truncate">Cambios llenos listos para entregar</span>
+                        </div>
+                    </div>
+
+                    <span
+                        class="px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums border shrink-0"
+                        :class="truck.exchange_full_available > 0
+                            ? 'bg-[#EEF8EF] border-[#BCE3C1] text-[#358840]'
+                            : 'bg-[#FFEED1] border-[#F5B84E] text-[#B85C00]'"
+                    >
+                        {{ truck.exchange_full_available }} u.
                     </span>
-                    <span class="text-sm font-black tabular-nums">{{ truck.exchange_full_available }} u.</span>
                 </div>
 
                 <!-- ========================================================================= -->
                 <!-- 1. SELECCIÓN DE CLIENTE (BUSCAR O ALTA RÁPIDA)                            -->
                 <!-- ========================================================================= -->
-                <section class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E9E7F0] shadow-sm space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E7F0] pb-3">
-                        <div>
-                            <h2 class="text-sm sm:text-base font-extrabold text-[#1E1545]">1. Cliente</h2>
-                            <p class="text-xs text-[#747181]">Busca un cliente o regístralo rápidamente</p>
+                <section class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-lg bg-[#5F5DC4] text-white text-xs font-black flex items-center justify-center shrink-0 tabular-nums">
+                                1
+                            </span>
+                            <div class="min-w-0">
+                                <h2 class="text-sm sm:text-base font-extrabold text-[#1E1545] leading-tight">Cliente</h2>
+                                <p class="text-[11px] sm:text-xs text-[#7A758E] leading-snug">Elige uno existente o da de alta al paso</p>
+                            </div>
                         </div>
 
-                        <div class="inline-flex p-1 bg-[#F4F3F8] rounded-xl border border-[#E9E7F0] gap-1">
+                        <!-- Selector segmented 100% ancho en móvil -->
+                        <div class="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 bg-[#F4F3FA] rounded-xl border border-[#E6E4F0] gap-1 shrink-0">
                             <button
                                 type="button"
                                 @click="setClientMode('search')"
-                                class="px-3 py-1.5 min-h-[36px] text-xs font-bold rounded-lg transition inline-flex items-center gap-1.5 cursor-pointer"
-                                :class="clientMode === 'search' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
+                                class="px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[36px] text-xs font-bold rounded-lg transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                :class="clientMode === 'search'
+                                    ? 'bg-[#5F5DC4] text-white shadow-sm'
+                                    : 'text-[#5E5A70] hover:text-[#1E1545] hover:bg-white/60'"
                             >
-                                <Search class="w-3.5 h-3.5" aria-hidden="true" />
+                                <Search class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                 <span>Buscar</span>
                             </button>
                             <button
                                 type="button"
                                 @click="setClientMode('new')"
-                                class="px-3 py-1.5 min-h-[36px] text-xs font-bold rounded-lg transition inline-flex items-center gap-1.5 cursor-pointer"
-                                :class="clientMode === 'new' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
+                                class="px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[36px] text-xs font-bold rounded-lg transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                :class="clientMode === 'new'
+                                    ? 'bg-[#5F5DC4] text-white shadow-sm'
+                                    : 'text-[#5E5A70] hover:text-[#1E1545] hover:bg-white/60'"
                             >
-                                <UserPlus class="w-3.5 h-3.5" aria-hidden="true" />
+                                <UserPlus class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                 <span>Nuevo rápido</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- MODO A: BUSCADOR -->
-                    <div v-if="clientMode === 'search'" class="space-y-3">
-                        <div v-if="!selectedCustomer" class="space-y-2">
-                            <label class="block text-xs font-bold text-[#292638]">
-                                Buscar por apodo, nombre o teléfono:
+                    <div v-if="clientMode === 'search'" class="space-y-3 pt-1 border-t border-[#F1F0F7]">
+                        <div v-if="!selectedCustomer" class="space-y-2.5 pt-1">
+                            <label for="direct-customer-search" class="block text-xs font-bold text-[#292638]">
+                                Buscar por apodo, nombre o teléfono
                             </label>
                             <div class="relative">
+                                <Search class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7A758E] pointer-events-none" aria-hidden="true" />
                                 <input
+                                    id="direct-customer-search"
                                     v-model="searchQuery"
                                     @input="onSearchInput"
                                     type="text"
-                                    placeholder="Ej. Don Pancho, Doña Mari..."
-                                    class="w-full text-base sm:text-sm py-2.5 pl-9 pr-3 rounded-xl border border-[#E9E7F0] bg-white text-[#1E1545] focus:border-[#1E1545] focus:ring-1 focus:ring-[#1E1545] transition"
+                                    placeholder="Ej. Don Pancho, Doña Mary..."
+                                    class="w-full h-11 text-base sm:text-sm pl-10 pr-10 rounded-xl border border-[#E6E4F0] bg-[#F8F8FC] focus:bg-white text-[#1E1545] placeholder:text-[#9A96AB] focus:border-[#598FEF] focus:ring-2 focus:ring-[#598FEF]/20 transition"
                                 />
-                                <Search class="w-4 h-4 absolute left-3 top-3 text-[#747181]" aria-hidden="true" />
+                                <button
+                                    v-if="searchQuery"
+                                    type="button"
+                                    @click="clearSearchQuery"
+                                    aria-label="Limpiar búsqueda"
+                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-[#7A758E] hover:text-[#1E1545] hover:bg-[#ECECFB] flex items-center justify-center transition cursor-pointer"
+                                >
+                                    <X class="w-4 h-4" aria-hidden="true" />
+                                </button>
                             </div>
 
-                            <div v-if="isSearching" class="text-xs text-[#747181] py-2 text-center">Buscando clientes...</div>
-                            <div v-else-if="searchResults.length > 0" class="divide-y divide-[#E9E7F0] border border-[#E9E7F0] rounded-xl max-h-52 overflow-y-auto">
+                            <div v-if="isSearching" class="text-xs font-medium text-[#7A758E] py-3 text-center">
+                                Buscando clientes...
+                            </div>
+
+                            <div
+                                v-else-if="searchResults.length > 0"
+                                class="divide-y divide-[#F1F0F7] border border-[#E6E4F0] rounded-2xl max-h-60 overflow-y-auto bg-white shadow-sm"
+                            >
                                 <button
                                     v-for="c in searchResults"
                                     :key="c.id"
                                     @click="selectCustomer(c)"
                                     type="button"
-                                    class="w-full p-3 text-left hover:bg-[#F4F3F8] flex items-center justify-between text-xs transition cursor-pointer"
+                                    class="w-full p-3 text-left hover:bg-[#F6F6FA] active:bg-[#EEF4FE]/60 flex items-center justify-between gap-2.5 transition cursor-pointer"
                                 >
-                                    <div class="min-w-0">
-                                        <span class="font-bold text-[#1E1545] text-sm block truncate">{{ c.nickname }}</span>
-                                        <span v-if="c.name" class="text-[#747181] text-[11px] block truncate">{{ c.name }}</span>
-                                        <span v-if="c.bottle_type_label" class="text-[#0071BA] text-[11px] font-semibold block mt-0.5">
-                                            {{ c.bottle_type_label }} ({{ c.assigned_bottles_count }})
-                                        </span>
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <div class="w-9 h-9 rounded-xl bg-[#EEF4FE] text-[#3B76DF] text-xs font-extrabold flex items-center justify-center shrink-0">
+                                            {{ getInitials(c.nickname || c.name) }}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <span class="font-extrabold text-[#1E1545] text-sm block truncate">{{ c.nickname }}</span>
+                                            <span v-if="c.name" class="text-[#7A758E] text-[11px] block truncate">{{ c.name }}</span>
+                                            <div class="flex flex-wrap items-center gap-1 mt-1">
+                                                <span
+                                                    v-if="c.bottle_type === 'fixed'"
+                                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#ECECFB] text-[#5F5DC4]"
+                                                >
+                                                    Fijos ({{ c.assigned_bottles_count }})
+                                                </span>
+                                                <span
+                                                    v-else-if="c.bottle_type === 'exchange'"
+                                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#DCF6F6] text-[#077B79]"
+                                                >
+                                                    Cambios ({{ c.assigned_bottles_count }})
+                                                </span>
+                                                <span
+                                                    v-else-if="c.bottle_type_label"
+                                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#F4F3FA] text-[#5E5A70]"
+                                                >
+                                                    {{ c.bottle_type_label }}
+                                                </span>
+                                                <span
+                                                    v-if="c.active_order"
+                                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#FFEED1] text-[#9A5508]"
+                                                >
+                                                    Pedido activo
+                                                </span>
+                                            </div>
+                                        </div>
                                     </div>
+                                    <ChevronRight class="w-4 h-4 text-[#A6A3B2] shrink-0" aria-hidden="true" />
+                                </button>
+                            </div>
+
+                            <!-- Estado vacío con acceso directo a alta rápida prellenada -->
+                            <div
+                                v-else-if="hasSearched && searchQuery.trim().length >= 2"
+                                class="p-3.5 rounded-2xl bg-[#F8F8FC] border border-dashed border-[#DAD6E8] text-center space-y-2"
+                            >
+                                <p class="text-xs text-[#5E5A70]">
+                                    No encontramos a <strong class="text-[#1E1545]">"{{ searchQuery.trim() }}"</strong>.
+                                </p>
+                                <button
+                                    type="button"
+                                    @click="switchToNewFromSearch"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#ECECFB] hover:bg-[#DFDDF8] text-[#5F5DC4] transition cursor-pointer"
+                                >
+                                    <UserPlus class="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Registrar "{{ searchQuery.trim() }}" como nuevo</span>
                                 </button>
                             </div>
                         </div>
 
                         <!-- Cliente seleccionado -->
-                        <div v-else class="space-y-3">
-                            <div class="p-3.5 rounded-xl bg-[#F4F3F8]/75 border border-[#E9E7F0] text-xs flex items-start justify-between gap-3">
-                                <div class="space-y-1 min-w-0">
-                                    <span class="text-base font-extrabold text-[#1E1545] block break-words">
-                                        {{ selectedCustomer.nickname }}
-                                    </span>
-                                    <span v-if="selectedCustomer.name" class="text-[#747181] text-[11px] block truncate">
-                                        {{ selectedCustomer.name }}
-                                    </span>
-                                    <div v-if="selectedCustomer.phone" class="flex items-center gap-1.5 pt-1">
-                                        <a
-                                            :href="`tel:${selectedCustomer.phone}`"
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#E9E7F0] text-xs font-bold text-[#0071BA]"
-                                        >
-                                            <Phone class="w-3.5 h-3.5" aria-hidden="true" />
-                                            <span>{{ selectedCustomer.phone }}</span>
-                                        </a>
-                                        <a
-                                            v-if="buildWhatsappUrl(selectedCustomer.phone)"
-                                            :href="buildWhatsappUrl(selectedCustomer.phone)"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            aria-label="Enviar WhatsApp"
-                                            title="WhatsApp"
-                                            class="h-7 w-7 rounded-lg bg-[#E8F2EC] border border-[#C5E4D3] text-[#26845B] inline-flex items-center justify-center"
-                                        >
-                                            <MessageCircle class="w-3.5 h-3.5" aria-hidden="true" />
-                                        </a>
+                        <div v-else class="space-y-3 pt-1">
+                            <div class="p-3.5 rounded-2xl bg-[#F8F8FC] border border-[#E6E4F0] flex items-start justify-between gap-3">
+                                <div class="flex items-start gap-3 min-w-0">
+                                    <div class="w-10 h-10 rounded-xl bg-[#ECECFB] border border-[#D7D5F4] text-[#5F5DC4] font-black text-xs flex items-center justify-center shrink-0">
+                                        {{ getInitials(selectedCustomer.nickname || selectedCustomer.name) }}
                                     </div>
-
-                                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                                        <span v-if="selectedCustomer.address?.zone_label" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0071BA] bg-[#E9F3F8] px-2 py-0.5 rounded-full">
-                                            <MapPin class="w-3 h-3" aria-hidden="true" />
-                                            {{ selectedCustomer.address.zone_label }}
+                                    <div class="space-y-1 min-w-0">
+                                        <span class="text-base font-extrabold text-[#1E1545] block leading-snug break-words">
+                                            {{ selectedCustomer.nickname }}
+                                        </span>
+                                        <span v-if="selectedCustomer.name" class="text-[#7A758E] text-xs block truncate">
+                                            {{ selectedCustomer.name }}
                                         </span>
 
-                                        <span
-                                            v-if="selectedCustomer.bottle_type === 'fixed'"
-                                            class="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E1545] bg-[#EEEAF7] px-2 py-0.5 rounded-full"
-                                        >
-                                            <Package class="w-3 h-3" aria-hidden="true" />
-                                            Fijos ({{ selectedCustomer.assigned_bottles_count }})
-                                        </span>
-                                        <span
-                                            v-else-if="selectedCustomer.bottle_type === 'exchange'"
-                                            class="inline-flex items-center gap-1 text-[11px] font-bold text-[#26845B] bg-[#E8F2EC] px-2 py-0.5 rounded-full"
-                                        >
-                                            <RefreshCw class="w-3 h-3" aria-hidden="true" />
-                                            Cambios ({{ selectedCustomer.assigned_bottles_count }})
-                                        </span>
-                                        <span
-                                            v-else
-                                            class="inline-flex items-center gap-1 text-[11px] font-bold text-[#747181] bg-white border border-[#E9E7F0] px-2 py-0.5 rounded-full"
-                                        >
-                                            Sin botellones asignados
-                                        </span>
+                                        <div v-if="selectedCustomer.phone" class="flex items-center gap-1.5 pt-1">
+                                            <a
+                                                :href="`tel:${selectedCustomer.phone}`"
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#E6E4F0] text-xs font-bold text-[#3B76DF] hover:border-[#598FEF] transition"
+                                            >
+                                                <Phone class="w-3.5 h-3.5 text-[#598FEF]" aria-hidden="true" />
+                                                <span>{{ selectedCustomer.phone }}</span>
+                                            </a>
+                                            <a
+                                                v-if="buildWhatsappUrl(selectedCustomer.phone)"
+                                                :href="buildWhatsappUrl(selectedCustomer.phone)"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                aria-label="Enviar WhatsApp"
+                                                title="WhatsApp"
+                                                class="h-7 w-7 rounded-lg bg-[#EEF8EF] border border-[#BCE3C1] text-[#358840] hover:bg-[#DCF2DF] inline-flex items-center justify-center transition"
+                                            >
+                                                <MessageCircle class="w-3.5 h-3.5" aria-hidden="true" />
+                                            </a>
+                                        </div>
+
+                                        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                                            <span
+                                                v-if="selectedCustomer.address?.zone_label"
+                                                class="inline-flex items-center gap-1 text-[11px] font-bold text-[#3B76DF] bg-[#EEF4FE] border border-[#C5DAFC] px-2.5 py-0.5 rounded-lg"
+                                            >
+                                                <MapPin class="w-3 h-3 text-[#598FEF]" aria-hidden="true" />
+                                                {{ selectedCustomer.address.zone_label }}
+                                            </span>
+
+                                            <span
+                                                v-if="selectedCustomer.bottle_type === 'fixed'"
+                                                class="inline-flex items-center gap-1 text-[11px] font-bold text-[#5F5DC4] bg-[#ECECFB] border border-[#D7D5F4] px-2.5 py-0.5 rounded-lg"
+                                            >
+                                                <Package class="w-3 h-3" aria-hidden="true" />
+                                                Fijos ({{ selectedCustomer.assigned_bottles_count }})
+                                            </span>
+                                            <span
+                                                v-else-if="selectedCustomer.bottle_type === 'exchange'"
+                                                class="inline-flex items-center gap-1 text-[11px] font-bold text-[#077B79] bg-[#DCF6F6] border border-[#AEEAEA] px-2.5 py-0.5 rounded-lg"
+                                            >
+                                                <RefreshCw class="w-3 h-3" aria-hidden="true" />
+                                                Cambios ({{ selectedCustomer.assigned_bottles_count }})
+                                            </span>
+                                            <span
+                                                v-else
+                                                class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5E5A70] bg-white border border-[#E6E4F0] px-2.5 py-0.5 rounded-lg"
+                                            >
+                                                Sin botellones asignados
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
+
                                 <button
                                     @click="clearSelectedCustomer"
                                     type="button"
-                                    class="px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-[#1E1545] bg-white border border-[#E9E7F0] hover:bg-[#F4F3F8] active:scale-95 transition shrink-0 cursor-pointer"
+                                    class="px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-[#4B475C] hover:text-[#5F5DC4] bg-white border border-[#E6E4F0] hover:border-[#5F5DC4] active:scale-95 transition shrink-0 cursor-pointer"
                                 >
                                     Cambiar
                                 </button>
@@ -549,89 +705,145 @@ const submitDirectOrder = () => {
                             <!-- ALERTA SI TIENE PEDIDO ACTIVO -->
                             <div
                                 v-if="hasActiveOrder"
-                                class="p-3.5 rounded-xl bg-[#FEF5E6] border border-[#F5DFB5] text-[#9A670E] text-xs space-y-1.5"
+                                class="p-3.5 rounded-2xl bg-[#FFF8EB] border border-[#F5B84E] text-[#9A5508] text-xs space-y-1"
                             >
                                 <div class="flex items-center gap-2 font-extrabold">
-                                    <AlertTriangle class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    <AlertTriangle class="w-4 h-4 text-[#E88300] shrink-0" aria-hidden="true" />
                                     <span>El cliente ya cuenta con un pedido activo</span>
                                 </div>
                                 <p class="leading-relaxed">
-                                    Pedido <strong>{{ selectedCustomer.active_order.folio }}</strong> en estado <strong>{{ selectedCustomer.active_order.status_label }}</strong>.
-                                    Cada cliente solo puede tener un pedido activo a la vez.
+                                    Pedido <strong>{{ selectedCustomer.active_order.folio }}</strong> ({{ selectedCustomer.active_order.status_label }}).
+                                    Debe concluir antes de registrar otro servicio.
                                 </p>
                             </div>
                         </div>
                     </div>
 
-                    <!-- MODO B: ALTA RÁPIDA -->
-                    <div v-else class="space-y-3 text-xs">
+                    <!-- MODO B: ALTA RÁPIDA (PRIORIZA LO ESENCIAL PARA CAMPO) -->
+                    <div v-else class="space-y-3.5 pt-2 border-t border-[#F1F0F7]">
+                        <!-- Apodo obligatorio -->
                         <div>
-                            <label class="block font-bold text-[#292638] mb-1">
-                                Apodo del cliente <span class="text-[#E82147]">*</span>
+                            <label for="quick-nickname" class="block text-xs font-bold text-[#292638] mb-1.5">
+                                Apodo o referencia <span class="text-[#F45288]">*</span>
                             </label>
-                            <input
-                                v-model="newCustomer.nickname"
-                                type="text"
-                                placeholder="Ej. Tienda Doña Mary, Taller Mecánico..."
-                                class="w-full text-base sm:text-sm py-2.5 px-3 rounded-xl border border-[#E9E7F0] bg-white text-[#1E1545] focus:border-[#1E1545] focus:ring-1 focus:ring-[#1E1545]"
-                            />
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block font-bold text-[#292638] mb-1">Nombre (opcional)</label>
+                            <div class="relative">
+                                <UserRound class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5F5DC4] pointer-events-none" aria-hidden="true" />
                                 <input
-                                    v-model="newCustomer.name"
+                                    id="quick-nickname"
+                                    v-model="newCustomer.nickname"
                                     type="text"
-                                    placeholder="Nombre completo"
-                                    class="w-full text-base sm:text-xs py-2.5 px-3 rounded-xl border border-[#E9E7F0] bg-white text-[#1E1545] focus:border-[#1E1545] focus:ring-1 focus:ring-[#1E1545]"
+                                    placeholder="Ej. Tienda Doña Mary, Don Beto..."
+                                    class="w-full h-11 text-base sm:text-sm pl-10 pr-3.5 rounded-xl border bg-[#F8F8FC] focus:bg-white text-[#1E1545] placeholder:text-[#9A96AB] focus:border-[#598FEF] focus:ring-2 focus:ring-[#598FEF]/20 transition"
+                                    :class="form.errors.nickname ? 'border-[#F45288]' : 'border-[#E6E4F0]'"
                                 />
                             </div>
-                            <div>
-                                <label class="block font-bold text-[#292638] mb-1">Teléfono (opcional)</label>
-                                <input
-                                    v-model="newCustomer.phone"
-                                    type="text"
-                                    placeholder="10 dígitos"
-                                    class="w-full text-base sm:text-xs py-2.5 px-3 rounded-xl border border-[#E9E7F0] bg-white text-[#1E1545] focus:border-[#1E1545] focus:ring-1 focus:ring-[#1E1545]"
-                                />
-                            </div>
+                            <p v-if="form.errors.nickname" class="mt-1 text-xs font-semibold text-[#C93266]">
+                                {{ form.errors.nickname }}
+                            </p>
                         </div>
 
+                        <!-- Zona de reparto obligatoria (grid 2x2 táctil en móvil) -->
                         <div>
-                            <label class="block font-bold text-[#292638] mb-1.5">
-                                Zona de reparto <span class="text-[#E82147]">*</span>
-                            </label>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-bold text-[#292638]">
+                                    Zona de reparto <span class="text-[#F45288]">*</span>
+                                </label>
+                                <span
+                                    v-if="newCustomer.delivery_zone"
+                                    class="text-[11px] font-bold text-[#3B76DF]"
+                                >
+                                    Seleccionada
+                                </span>
+                            </div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                 <button
                                     v-for="zone in availableZones"
                                     :key="zone.id"
                                     type="button"
                                     @click="newCustomer.delivery_zone = zone.id"
-                                    class="py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 min-h-[44px] select-none cursor-pointer"
+                                    class="px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 min-h-[44px] select-none cursor-pointer active:scale-[0.98]"
                                     :class="newCustomer.delivery_zone === zone.id
-                                        ? 'bg-[#1E1545] text-white border-[#1E1545]'
-                                        : 'bg-[#F4F3F8]/60 text-[#292638] border-[#E9E7F0] hover:bg-[#F4F3F8]'"
+                                        ? 'bg-[#598FEF] text-white border-[#598FEF] shadow-sm'
+                                        : 'bg-[#F8F8FC] text-[#292638] border-[#E6E4F0] hover:border-[#A8C6FA] hover:bg-[#EEF4FE]/50'"
                                 >
-                                    <MapPin class="w-3.5 h-3.5" :class="newCustomer.delivery_zone === zone.id ? 'text-white' : 'text-[#747181]'" aria-hidden="true" />
+                                    <Check v-if="newCustomer.delivery_zone === zone.id" class="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
+                                    <MapPin v-else class="w-3.5 h-3.5 text-[#598FEF] shrink-0" aria-hidden="true" />
                                     <span>{{ zone.label }}</span>
                                 </button>
                             </div>
+                            <p v-if="form.errors.delivery_zone" class="mt-1 text-xs font-semibold text-[#C93266]">
+                                {{ form.errors.delivery_zone }}
+                            </p>
                         </div>
 
+                        <!-- Ubicación GPS opcional compacta -->
                         <LocationCaptureField
                             v-model:latitude="newCustomer.latitude"
                             v-model:longitude="newCustomer.longitude"
                             v-model:google-maps-url="newCustomer.google_maps_url"
                             compact
-                            title="Ubicación del cliente (Google Maps)"
-                            subtitle="Opcional: captura el punto GPS actual donde estás atendiendo. La zona de reparto sigue siendo obligatoria."
+                            title="Ubicación en Google Maps (opcional)"
+                            subtitle="Captura el punto GPS si quieres ubicarlo fácil en futuras entregas."
                             :error="form.errors.latitude || form.errors.longitude || form.errors.google_maps_url"
                         />
 
-                        <p class="text-[11px] text-[#747181]">
-                            No se exige correo, contraseña ni domicilio detallado para registrarlo en el momento.
-                        </p>
+                        <!-- Datos adicionales opcionales desplegables para no saturar móvil -->
+                        <div class="rounded-2xl border border-[#EAE8F2] bg-[#F8F8FC] overflow-hidden">
+                            <button
+                                type="button"
+                                @click="showOptionalFields = !showOptionalFields"
+                                class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-[#4B475C] hover:text-[#1E1545] transition cursor-pointer"
+                            >
+                                <span class="flex items-center gap-2 min-w-0">
+                                    <Phone class="w-3.5 h-3.5 text-[#5F5DC4] shrink-0" aria-hidden="true" />
+                                    <span class="truncate">Agregar nombre o teléfono (opcional)</span>
+                                </span>
+                                <span class="flex items-center gap-1.5 shrink-0">
+                                    <span
+                                        v-if="hasOptionalDetails && !showOptionalFields"
+                                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ECECFB] text-[#5F5DC4]"
+                                    >
+                                        Capturado
+                                    </span>
+                                    <ChevronDown
+                                        class="w-4 h-4 text-[#7A758E] transition-transform"
+                                        :class="{ 'rotate-180': showOptionalFields }"
+                                        aria-hidden="true"
+                                    />
+                                </span>
+                            </button>
+
+                            <div
+                                v-if="showOptionalFields || hasOptionalDetails"
+                                class="px-3.5 pb-3.5 pt-1 border-t border-[#EAE8F2] grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-white/70"
+                            >
+                                <div>
+                                    <label for="quick-name" class="block text-[11px] font-bold text-[#4B475C] mb-1">Nombre completo</label>
+                                    <input
+                                        id="quick-name"
+                                        v-model="newCustomer.name"
+                                        type="text"
+                                        placeholder="Ej. María López"
+                                        class="w-full h-10 text-base sm:text-xs px-3 rounded-xl border bg-white text-[#1E1545] placeholder:text-[#9A96AB] focus:border-[#598FEF] focus:ring-2 focus:ring-[#598FEF]/20"
+                                        :class="form.errors.name ? 'border-[#F45288]' : 'border-[#E6E4F0]'"
+                                    />
+                                    <p v-if="form.errors.name" class="mt-1 text-[11px] font-semibold text-[#C93266]">{{ form.errors.name }}</p>
+                                </div>
+                                <div>
+                                    <label for="quick-phone" class="block text-[11px] font-bold text-[#4B475C] mb-1">Teléfono</label>
+                                    <input
+                                        id="quick-phone"
+                                        v-model="newCustomer.phone"
+                                        type="tel"
+                                        inputmode="tel"
+                                        placeholder="10 dígitos"
+                                        class="w-full h-10 text-base sm:text-xs px-3 rounded-xl border bg-white text-[#1E1545] placeholder:text-[#9A96AB] focus:border-[#598FEF] focus:ring-2 focus:ring-[#598FEF]/20"
+                                        :class="form.errors.phone ? 'border-[#F45288]' : 'border-[#E6E4F0]'"
+                                    />
+                                    <p v-if="form.errors.phone" class="mt-1 text-[11px] font-semibold text-[#C93266]">{{ form.errors.phone }}</p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -640,50 +852,56 @@ const submitDirectOrder = () => {
                 <!-- ========================================================================= -->
                 <div
                     v-if="clientMode === 'search' && !selectedCustomer"
-                    class="bg-white rounded-2xl p-6 border border-[#E9E7F0] shadow-sm text-center space-y-2"
+                    class="bg-white/80 rounded-2xl p-5 border border-dashed border-[#D6D2E6] text-center space-y-2"
                 >
-                    <div class="w-11 h-11 rounded-2xl bg-[#F4F3F8] text-[#747181] mx-auto flex items-center justify-center">
+                    <div class="w-10 h-10 rounded-xl bg-[#ECECFB] text-[#5F5DC4] mx-auto flex items-center justify-center">
                         <UserRound class="w-5 h-5" aria-hidden="true" />
                     </div>
-                    <p class="text-xs font-bold text-[#747181]">
-                        Busca un cliente o elige "Nuevo rápido" para continuar con la entrega.
+                    <p class="text-xs font-bold text-[#5E5A70]">
+                        Selecciona un cliente o cambia a <span class="text-[#5F5DC4]">Nuevo rápido</span> para elegir el servicio.
                     </p>
                 </div>
 
-                <div v-else class="space-y-4">
+                <div v-else class="space-y-3.5">
 
-                    <!-- Selector de servicio (si el cliente es nuevo o sin asignación) -->
+                    <!-- Selector de servicio (cliente nuevo o modalidad libre) -->
                     <section
                         v-if="isCustomerUnassigned"
-                        class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E9E7F0] shadow-sm space-y-3"
+                        class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] space-y-3.5"
                     >
-                        <div>
-                            <h2 class="text-sm sm:text-base font-extrabold text-[#1E1545]">2. Tipo de servicio</h2>
-                            <p class="text-xs text-[#747181]">Define la modalidad de botellones para esta atención</p>
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-[#089D9B] text-white text-xs font-black flex items-center justify-center shrink-0 tabular-nums">
+                                2
+                            </span>
+                            <div>
+                                <h2 class="text-sm sm:text-base font-extrabold text-[#1E1545] leading-tight">Tipo de servicio</h2>
+                                <p class="text-[11px] sm:text-xs text-[#7A758E]">¿Qué modalidad estás atendiendo?</p>
+                            </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Cards lado a lado también en móvil para comparar rápido -->
+                        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
                             <button
                                 type="button"
                                 @click="selectService('fijos')"
-                                class="p-3.5 rounded-2xl border-2 text-left transition flex items-center gap-3 relative cursor-pointer"
+                                class="p-3 sm:p-3.5 rounded-2xl border-2 text-left transition-all flex flex-col sm:flex-row sm:items-center gap-2.5 relative cursor-pointer active:scale-[0.99]"
                                 :class="selectedService === 'fijos'
-                                    ? 'border-[#1E1545] bg-[#EEEAF7]/60'
-                                    : 'border-[#E9E7F0] bg-white hover:bg-[#F4F3F8]/60'"
+                                    ? 'border-[#5F5DC4] bg-[#ECECFB]/65 shadow-sm'
+                                    : 'border-[#E6E4F0] bg-[#F8F8FC]/60 hover:bg-white hover:border-[#C9C7EE]'"
                             >
                                 <div
-                                    class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-                                    :class="selectedService === 'fijos' ? 'bg-[#1E1545] text-white' : 'bg-[#F4F3F8] text-[#747181]'"
+                                    class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                                    :class="selectedService === 'fijos' ? 'bg-[#5F5DC4] text-white' : 'bg-[#ECECFB] text-[#5F5DC4]'"
                                 >
                                     <Package class="w-5 h-5" aria-hidden="true" />
                                 </div>
-                                <div class="min-w-0 pr-6">
+                                <div class="min-w-0">
                                     <div class="text-sm font-extrabold text-[#1E1545]">Fijos</div>
-                                    <p class="text-xs text-[#747181] mt-0.5">Recoger vacíos para Planta</p>
+                                    <p class="text-[11px] text-[#5E5A70] leading-snug mt-0.5">Recoger vacíos a Planta</p>
                                 </div>
                                 <span
                                     v-if="selectedService === 'fijos'"
-                                    class="absolute top-3 right-3 w-5 h-5 rounded-full bg-[#1E1545] text-white flex items-center justify-center"
+                                    class="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-[#5F5DC4] text-white flex items-center justify-center"
                                 >
                                     <Check class="w-3 h-3" />
                                 </span>
@@ -692,24 +910,32 @@ const submitDirectOrder = () => {
                             <button
                                 type="button"
                                 @click="selectService('cambios')"
-                                class="p-3.5 rounded-2xl border-2 text-left transition flex items-center gap-3 relative cursor-pointer"
+                                class="p-3 sm:p-3.5 rounded-2xl border-2 text-left transition-all flex flex-col sm:flex-row sm:items-center gap-2.5 relative cursor-pointer active:scale-[0.99]"
                                 :class="selectedService === 'cambios'
-                                    ? 'border-[#0071BA] bg-[#E9F3F8]/70'
-                                    : 'border-[#E9E7F0] bg-white hover:bg-[#F4F3F8]/60'"
+                                    ? 'border-[#598FEF] bg-[#EEF4FE]/80 shadow-sm'
+                                    : 'border-[#E6E4F0] bg-[#F8F8FC]/60 hover:bg-white hover:border-[#C5DAFC]'"
                             >
                                 <div
-                                    class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-                                    :class="selectedService === 'cambios' ? 'bg-[#0071BA] text-white' : 'bg-[#E9F3F8] text-[#0071BA]'"
+                                    class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                                    :class="selectedService === 'cambios' ? 'bg-[#598FEF] text-white' : 'bg-[#EEF4FE] text-[#3B76DF]'"
                                 >
                                     <RefreshCw class="w-5 h-5" aria-hidden="true" />
                                 </div>
-                                <div class="min-w-0 pr-6">
-                                    <div class="text-sm font-extrabold text-[#1E1545]">Cambios</div>
-                                    <p class="text-xs text-[#747181] mt-0.5">Intercambio lleno por vacío</p>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-sm font-extrabold text-[#1E1545]">Cambios</span>
+                                        <span
+                                            v-if="truck.exchange_full_available <= 0"
+                                            class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#FFEED1] text-[#9A5508]"
+                                        >
+                                            0 u.
+                                        </span>
+                                    </div>
+                                    <p class="text-[11px] text-[#5E5A70] leading-snug mt-0.5">Lleno por vacío al instante</p>
                                 </div>
                                 <span
                                     v-if="selectedService === 'cambios'"
-                                    class="absolute top-3 right-3 w-5 h-5 rounded-full bg-[#0071BA] text-white flex items-center justify-center"
+                                    class="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-[#598FEF] text-white flex items-center justify-center"
                                 >
                                     <Check class="w-3 h-3" />
                                 </span>
@@ -717,29 +943,34 @@ const submitDirectOrder = () => {
                         </div>
                     </section>
 
-                    <!-- Banner de modalidad exclusiva cuando el cliente ya tiene asignados -->
+                    <!-- Banner de modalidad exclusiva cuando el cliente con cuenta ya tiene asignación -->
                     <section
                         v-else-if="isCustomerLocked"
-                        class="bg-white rounded-2xl p-4 border border-[#E9E7F0] shadow-sm flex items-center justify-between gap-3"
+                        class="bg-white rounded-2xl p-4 border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] flex items-center justify-between gap-3"
                     >
-                        <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
                             <div
                                 class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                                :class="selectedService === 'fijos' ? 'bg-[#EEEAF7] text-[#1E1545]' : 'bg-[#E9F3F8] text-[#0071BA]'"
+                                :class="selectedService === 'fijos' ? 'bg-[#ECECFB] text-[#5F5DC4]' : 'bg-[#DCF6F6] text-[#089D9B]'"
                             >
                                 <Package v-if="selectedService === 'fijos'" class="w-5 h-5" aria-hidden="true" />
                                 <RefreshCw v-else class="w-5 h-5" aria-hidden="true" />
                             </div>
-                            <div>
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#747181] block">
+                            <div class="min-w-0">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-[#7A758E] block">
                                     Modalidad asignada
                                 </span>
-                                <span class="text-sm font-extrabold text-[#1E1545]">
-                                    {{ selectedService === 'fijos' ? 'Botellones Fijos' : 'Botellones de Cambio (20 L)' }}
+                                <span class="text-sm font-extrabold text-[#1E1545] block truncate">
+                                    {{ selectedService === 'fijos' ? 'Botellones Fijos (20 L)' : 'Botellones de Cambio (20 L)' }}
                                 </span>
                             </div>
                         </div>
-                        <span class="text-xs font-bold text-[#1E1545] bg-[#F4F3F8] border border-[#E9E7F0] px-3 py-1 rounded-full tabular-nums">
+                        <span
+                            class="text-xs font-extrabold px-2.5 py-1 rounded-xl border tabular-nums shrink-0"
+                            :class="selectedService === 'fijos'
+                                ? 'bg-[#ECECFB] text-[#5F5DC4] border-[#D7D5F4]'
+                                : 'bg-[#DCF6F6] text-[#077B79] border-[#AEEAEA]'"
+                        >
                             {{ selectedCustomer.assigned_bottles_count }} reg.
                         </span>
                     </section>
@@ -747,27 +978,27 @@ const submitDirectOrder = () => {
                     <!-- CASO A: FIJOS -->
                     <section
                         v-if="selectedService === 'fijos'"
-                        class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E9E7F0] shadow-sm space-y-4"
+                        class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] space-y-4"
                     >
-                        <div class="flex items-center justify-between border-b border-[#E9E7F0] pb-3">
+                        <div class="flex items-center justify-between gap-2.5 border-b border-[#F1F0F7] pb-3">
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-[#EEEAF7] text-[#1E1545] flex items-center justify-center shrink-0">
+                                <div class="w-10 h-10 rounded-xl bg-[#ECECFB] text-[#5F5DC4] flex items-center justify-center shrink-0">
                                     <Package class="w-5 h-5" aria-hidden="true" />
                                 </div>
                                 <div>
                                     <h2 class="text-sm sm:text-base font-extrabold text-[#1E1545]">Botellones Fijos (20 L)</h2>
-                                    <p class="text-[11px] text-[#747181]">¿Cuántos fijos vacíos recogiste?</p>
+                                    <p class="text-[11px] text-[#7A758E]">¿Cuántos vacíos recogiste para llenar?</p>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="space-y-3 py-1">
+                        <div class="p-4 rounded-2xl bg-[#F8F8FC] border border-[#EAE8F2] space-y-3">
                             <div class="flex items-center justify-center gap-4">
                                 <button
                                     type="button"
                                     @click="decrementQty"
                                     :disabled="quantity <= 1"
-                                    class="w-12 h-12 rounded-xl bg-[#F4F3F8] hover:bg-[#E9E7F0] border border-[#E9E7F0] text-[#1E1545] font-black disabled:opacity-35 transition flex items-center justify-center cursor-pointer"
+                                    class="w-12 h-12 rounded-2xl bg-white hover:bg-[#ECECFB] border border-[#E6E4F0] text-[#1E1545] font-black disabled:opacity-35 transition flex items-center justify-center cursor-pointer active:scale-95"
                                     aria-label="Restar botellón fijo"
                                 >
                                     <Minus class="w-5 h-5" />
@@ -779,9 +1010,10 @@ const submitDirectOrder = () => {
                                         @input="setQuantityValue($event.target.value)"
                                         type="number"
                                         min="1"
-                                        class="w-24 text-center text-2xl font-black text-[#1E1545] bg-[#F4F3F8]/60 border border-[#E9E7F0] rounded-xl py-2 tabular-nums focus:border-[#1E1545]"
+                                        inputmode="numeric"
+                                        class="no-spinners w-24 text-center text-2xl font-black text-[#1E1545] bg-white border border-[#E6E4F0] rounded-2xl py-2 tabular-nums focus:border-[#5F5DC4] focus:ring-2 focus:ring-[#5F5DC4]/20"
                                     />
-                                    <span class="block text-[11px] font-bold text-[#747181] mt-1">
+                                    <span class="block text-[11px] font-bold text-[#7A758E] mt-1">
                                         {{ quantity === 1 ? 'Botellón fijo' : 'Botellones fijos' }}
                                     </span>
                                 </div>
@@ -789,26 +1021,26 @@ const submitDirectOrder = () => {
                                 <button
                                     type="button"
                                     @click="incrementQty"
-                                    class="w-12 h-12 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-black transition flex items-center justify-center cursor-pointer"
+                                    class="w-12 h-12 rounded-2xl bg-[#5F5DC4] hover:bg-[#4E4CB0] text-white font-black transition flex items-center justify-center cursor-pointer shadow-sm active:scale-95"
                                     aria-label="Sumar botellón fijo"
                                 >
                                     <Plus class="w-5 h-5" />
                                 </button>
                             </div>
 
-                            <p class="text-[11px] text-center text-[#747181]">
-                                Se envían directo a <strong>Planta → Por recibir</strong> (sin requerir cambios llenos en camión).
+                            <p class="text-[11px] text-center text-[#5E5A70]">
+                                Pasa directo a <strong class="text-[#1E1545]">Planta → Por recibir</strong> sin consumir cambios del camión.
                             </p>
                         </div>
 
-                        <div class="p-3.5 rounded-xl bg-[#EEEAF7] border border-[#D7CEF0] text-center font-bold text-[#1E1545] text-xs sm:text-sm">
+                        <div class="p-3 rounded-xl bg-[#ECECFB]/70 border border-[#D7D5F4] text-center font-bold text-[#4F4DB2] text-xs sm:text-sm">
                             Recoges {{ quantity }} {{ quantity === 1 ? 'fijo' : 'fijos' }} para llevar a Planta
                         </div>
 
                         <div
                             v-if="formValidationErrors.length > 0"
                             role="alert"
-                            class="p-3 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
+                            class="p-3 rounded-xl bg-[#FDECF2] border border-[#F9C4D6] text-[#C93266] text-xs font-semibold space-y-1"
                         >
                             <p v-for="(err, idx) in formValidationErrors" :key="idx">{{ err }}</p>
                         </div>
@@ -817,8 +1049,8 @@ const submitDirectOrder = () => {
                             <button
                                 type="button"
                                 @click="submitDirectOrder"
-                                :disabled="form.processing || hasActiveOrder || (clientMode === 'search' && !selectedCustomer) || (clientMode === 'new' && !newCustomer.nickname.trim())"
-                                class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#1E1545] hover:bg-[#2B1F60] text-white active:scale-[0.99] transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
+                                :disabled="!canSubmitOrder"
+                                class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#5F5DC4] hover:bg-[#4E4CB0] text-white active:scale-[0.99] transition shadow-lg shadow-[#5F5DC4]/25 flex items-center justify-center gap-2 disabled:opacity-45 disabled:shadow-none cursor-pointer"
                             >
                                 <Check class="w-5 h-5" aria-hidden="true" />
                                 <span>{{ form.processing ? 'Guardando...' : `Registrar recogida de ${quantity} ${quantity === 1 ? 'fijo' : 'fijos'}` }}</span>
@@ -826,62 +1058,64 @@ const submitDirectOrder = () => {
                         </div>
                     </section>
 
-                    <!-- CASO B: CAMBIOS (DISEÑO UNIFICADO CON SERVESTOP) -->
+                    <!-- CASO B: CAMBIOS -->
                     <section
                         v-if="selectedService === 'cambios'"
-                        class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E9E7F0] shadow-sm space-y-4"
+                        class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] space-y-4"
                     >
-                        <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E9E7F0] pb-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#F1F0F7] pb-3">
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-[#E9F3F8] text-[#0071BA] flex items-center justify-center shrink-0">
+                                <div class="w-10 h-10 rounded-xl bg-[#EEF4FE] text-[#598FEF] flex items-center justify-center shrink-0">
                                     <RefreshCw class="w-5 h-5" aria-hidden="true" />
                                 </div>
                                 <div>
                                     <h2 class="font-extrabold text-[#1E1545] text-sm sm:text-base">
                                         Botellones de Cambio (20 L)
                                     </h2>
-                                    <p class="text-[11px] text-[#747181]">
-                                        Intercambio lleno por vacío en domicilio
+                                    <p class="text-[11px] text-[#7A758E]">
+                                        Intercambio lleno por vacío al momento
                                     </p>
                                 </div>
                             </div>
 
                             <span
-                                class="px-3 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1 tabular-nums"
-                                :class="truck.exchange_full_available > 0 ? 'bg-[#E8F2EC] text-[#26845B]' : 'bg-[#FCECEF] text-[#E82147]'"
+                                class="px-2.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 tabular-nums border"
+                                :class="truck.exchange_full_available > 0
+                                    ? 'bg-[#DCF6F6] border-[#AEEAEA] text-[#077B79]'
+                                    : 'bg-[#FFEED1] border-[#F5B84E] text-[#9A5508]'"
                             >
                                 <Truck class="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>{{ truck.exchange_full_available }} llenos en camión</span>
+                                <span>{{ truck.exchange_full_available }} disponibles</span>
                             </span>
                         </div>
 
                         <!-- Aviso si camión tiene 0 cambios llenos -->
                         <div
                             v-if="truck.exchange_full_available <= 0"
-                            class="p-4 rounded-xl bg-[#FEF5E6] border border-[#F5DFB5] text-[#9A670E] text-xs space-y-1.5"
+                            class="p-4 rounded-2xl bg-[#FFF8EB] border border-[#F5B84E] text-[#9A5508] text-xs space-y-1.5"
                         >
                             <div class="flex items-center gap-2 font-extrabold text-sm">
-                                <AlertTriangle class="w-4 h-4 shrink-0" aria-hidden="true" />
-                                <span>No tienes cambios llenos disponibles</span>
+                                <AlertTriangle class="w-4 h-4 text-[#E88300] shrink-0" aria-hidden="true" />
+                                <span>Sin cambios llenos en tu camión</span>
                             </div>
                             <p class="leading-relaxed">
-                                Tu camión no cuenta con botellones de cambio llenos para entregar en este momento.
+                                No cuentas con botellones de cambio llenos para entregar ahorita. Puedes recoger fijos o cargar más en Planta.
                             </p>
                         </div>
 
                         <!-- Stepper táctil y resumen unificado -->
-                        <div v-else class="space-y-4">
-                            <div class="p-4 rounded-xl bg-[#F4F3F8]/70 border border-[#E9E7F0] space-y-2.5">
-                                <label class="block text-center text-xs font-bold text-[#292638]">
-                                    Cantidad de cambios a realizar
+                        <div v-else class="space-y-3.5">
+                            <div class="p-4 rounded-2xl bg-[#F8F8FC] border border-[#EAE8F2] space-y-2.5">
+                                <label class="block text-center text-xs font-bold text-[#4B475C]">
+                                    Cantidad de cambios a entregar
                                 </label>
 
-                                <div class="flex items-center justify-center gap-3.5">
+                                <div class="flex items-center justify-center gap-4">
                                     <button
                                         type="button"
                                         @click="decrementQty"
                                         :disabled="quantity <= 1"
-                                        class="w-12 h-12 rounded-xl bg-white hover:bg-[#F4F3F8] border border-[#E9E7F0] text-[#1E1545] font-black disabled:opacity-35 transition flex items-center justify-center cursor-pointer"
+                                        class="w-12 h-12 rounded-2xl bg-white hover:bg-[#EEF4FE] border border-[#E6E4F0] text-[#1E1545] font-black disabled:opacity-35 transition flex items-center justify-center cursor-pointer active:scale-95"
                                         aria-label="Restar cambio"
                                     >
                                         <Minus class="w-5 h-5" />
@@ -894,9 +1128,10 @@ const submitDirectOrder = () => {
                                             type="number"
                                             min="1"
                                             :max="truck.exchange_full_available"
-                                            class="w-24 text-center text-2xl font-black text-[#1E1545] bg-white border border-[#E9E7F0] rounded-xl py-2 tabular-nums focus:border-[#1E1545]"
+                                            inputmode="numeric"
+                                            class="no-spinners w-24 text-center text-2xl font-black text-[#1E1545] bg-white border border-[#E6E4F0] rounded-2xl py-2 tabular-nums focus:border-[#598FEF] focus:ring-2 focus:ring-[#598FEF]/20"
                                         />
-                                        <span class="block text-[11px] font-bold text-[#747181] mt-1">
+                                        <span class="block text-[11px] font-bold text-[#7A758E] mt-1">
                                             {{ quantity === 1 ? 'Cambio' : 'Cambios' }}
                                         </span>
                                     </div>
@@ -905,47 +1140,72 @@ const submitDirectOrder = () => {
                                         type="button"
                                         @click="incrementQty"
                                         :disabled="quantity >= truck.exchange_full_available"
-                                        class="w-12 h-12 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white font-black disabled:opacity-35 transition flex items-center justify-center cursor-pointer"
+                                        class="w-12 h-12 rounded-2xl bg-[#598FEF] hover:bg-[#447AE0] text-white font-black disabled:opacity-35 transition flex items-center justify-center cursor-pointer shadow-sm active:scale-95"
                                         aria-label="Sumar cambio"
                                     >
                                         <Plus class="w-5 h-5" />
                                     </button>
                                 </div>
 
-                                <p class="text-[11px] text-center text-[#747181]">
-                                    Máximo disponible en camión: {{ truck.exchange_full_available }} unidades
+                                <p class="text-[11px] text-center text-[#7A758E]">
+                                    Máximo en camión: {{ truck.exchange_full_available }} unidades
                                 </p>
                             </div>
 
-                            <!-- Resumen de entrega y cobro unificado -->
-                            <div class="p-3.5 rounded-xl bg-[#E9F3F8]/70 border border-[#CFE4F2] space-y-1.5 text-xs">
+                            <!-- Resumen de entrega y cobro -->
+                            <div class="p-3.5 rounded-2xl bg-[#EEF4FE]/80 border border-[#C5DAFC] space-y-2 text-xs">
                                 <div class="font-bold text-[#1E1545] text-center sm:text-left">
                                     Entregas {{ quantity }} {{ quantity === 1 ? 'lleno' : 'llenos' }} · Recibes {{ quantity }} {{ quantity === 1 ? 'vacío' : 'vacíos' }}
                                 </div>
-                                <div class="flex items-center justify-between pt-1.5 border-t border-[#CFE4F2] text-sm font-extrabold text-[#1E1545]">
+                                <div class="flex items-center justify-between pt-2 border-t border-[#C5DAFC] text-sm font-extrabold text-[#1E1545]">
                                     <span>Total ({{ quantity }} × {{ formatCurrency(unit_price) }})</span>
-                                    <span class="text-base font-black text-[#0071BA] tabular-nums">{{ formatCurrency(exchangeTotalAmount) }} MXN</span>
+                                    <span class="text-base font-black text-[#3B76DF] tabular-nums">{{ formatCurrency(exchangeTotalAmount) }} MXN</span>
                                 </div>
                             </div>
 
-                            <!-- Botón de confirmación sticky al alcance del pulgar -->
-                            <div
-                            v-if="formValidationErrors.length > 0"
-                            role="alert"
-                            class="p-3 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
-                        >
-                            <p v-for="(err, idx) in formValidationErrors" :key="idx">{{ err }}</p>
-                        </div>
+                            <!-- Calculadora de cambio en efectivo opcional y compacta -->
+                            <div>
+                                <button
+                                    type="button"
+                                    @click="showExchangeCashCalculator = !showExchangeCashCalculator"
+                                    class="w-full py-2 px-3 rounded-xl text-xs font-bold text-[#5E5A70] hover:text-[#1E1545] hover:bg-[#F4F3FA] transition flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                    <Wallet class="w-3.5 h-3.5 text-[#4BAF58]" aria-hidden="true" />
+                                    <span>{{ showExchangeCashCalculator ? 'Ocultar calculadora de cambio' : 'Calcular cambio en efectivo ($)' }}</span>
+                                    <ChevronDown
+                                        class="w-3.5 h-3.5 transition-transform"
+                                        :class="{ 'rotate-180': showExchangeCashCalculator }"
+                                        aria-hidden="true"
+                                    />
+                                </button>
 
-                        <div class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
+                                <div v-if="showExchangeCashCalculator" class="mt-2">
+                                    <CashTenderControl
+                                        v-model="exchangeCashTendered"
+                                        :amount-due="exchangeTotalAmount"
+                                        compact
+                                    />
+                                </div>
+                            </div>
+
+                            <div
+                                v-if="formValidationErrors.length > 0"
+                                role="alert"
+                                class="p-3 rounded-xl bg-[#FDECF2] border border-[#F9C4D6] text-[#C93266] text-xs font-semibold space-y-1"
+                            >
+                                <p v-for="(err, idx) in formValidationErrors" :key="idx">{{ err }}</p>
+                            </div>
+
+                            <!-- Botón de confirmación sticky al alcance del pulgar -->
+                            <div class="sticky bottom-3 z-30 pt-1 pb-[env(safe-area-inset-bottom)]">
                                 <button
                                     type="button"
                                     @click="submitDirectOrder"
-                                    :disabled="form.processing || hasActiveOrder || (clientMode === 'search' && !selectedCustomer) || (clientMode === 'new' && !newCustomer.nickname.trim())"
-                                    class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#26845B] hover:bg-[#1F6D4B] text-white active:scale-[0.99] transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
+                                    :disabled="!canSubmitOrder || isExchangeCashInsufficient"
+                                    class="w-full py-4 min-h-[54px] rounded-2xl text-base font-extrabold bg-[#4BAF58] hover:bg-[#3D9B4A] text-white active:scale-[0.99] transition shadow-lg shadow-[#4BAF58]/25 flex items-center justify-center gap-2 disabled:opacity-45 disabled:shadow-none cursor-pointer"
                                 >
                                     <Check class="w-5 h-5" aria-hidden="true" />
-                                    <span>{{ form.processing ? 'Guardando...' : `Confirmar ${quantity} ${quantity === 1 ? 'cambio' : 'cambios'}` }}</span>
+                                    <span>{{ form.processing ? 'Guardando...' : `Confirmar ${quantity} ${quantity === 1 ? 'cambio' : 'cambios'} · ${formatCurrency(exchangeTotalAmount)}` }}</span>
                                 </button>
                             </div>
                         </div>
@@ -956,3 +1216,14 @@ const submitDirectOrder = () => {
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.no-spinners::-webkit-outer-spin-button,
+.no-spinners::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.no-spinners {
+    -moz-appearance: textfield;
+}
+</style>

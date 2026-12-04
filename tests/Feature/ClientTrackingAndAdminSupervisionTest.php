@@ -714,5 +714,105 @@ class ClientTrackingAndAdminSupervisionTest extends TestCase
             ->where('order.payments.0.other_orders_amount', 15)
             ->where('order.payments.0.other_folios.0', 'PED-FIFO-OLD')
         );
+
+        // El detalle del Cliente también distingue el monto aplicado al pedido actual frente a otros pedidos
+        $clientRes = $this->actingAs($this->clientUser)->get(route('cliente.orders.show', $currentOrder->id));
+
+        $clientRes->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Cliente/Orders/Show')
+            ->has('order.payments', 1)
+            ->where('order.payments.0.amount', 15)
+            ->where('order.payments.0.bottles_count', 1)
+            ->where('order.payments.0.total_payment_amount', 30)
+            ->where('order.payments.0.other_orders_amount', 15)
+            ->where('order.payments.0.other_folios.0', 'PED-FIFO-OLD')
+        );
+    }
+
+    /**
+     * Al cobrar en ruta un pedido específico, el pago cubre primero ese pedido antes que adeudos anteriores.
+     */
+    public function test_paying_new_order_upon_delivery_prioritizes_current_order_over_old_debt(): void
+    {
+        $driver = User::factory()->create(['name' => 'Repartidor Prioridad']);
+        $driver->assignRole('Repartidor');
+
+        app(\App\Services\TruckInventoryService::class)->getOrCreateTruckInventory($driver)->update([
+            'exchange_full_available' => 20,
+            'exchange_full_initial' => 20,
+        ]);
+
+        // Pedido previo con 1 botellón fiado pendiente de pago ($15.00)
+        $debtService = app(\App\Services\DebtAndCreditService::class);
+        $oldOrder = Order::create([
+            'folio' => 'PED-OLD-DEBT',
+            'customer_id' => $this->customer->id,
+            'recipient_name' => $this->customer->nickname,
+            'delivery_street' => 'Calle 18',
+            'delivery_city' => 'Hocabá',
+            'address_snapshot' => ['street' => 'Calle 18', 'city' => 'Hocabá'],
+            'status' => Order::STATUS_DELIVERED,
+        ]);
+        $oldItem = OrderItem::create([
+            'order_id' => $oldOrder->id,
+            'bottle_presentation_id' => $this->presentation->id,
+            'type' => OrderItem::TYPE_EXCHANGE,
+            'quantity' => 1,
+            'delivered_quantity' => 1,
+            'unit_price' => 15.00,
+            'subtotal' => 15.00,
+            'status' => OrderItem::STATUS_DELIVERED,
+        ]);
+        $oldCharge = $debtService->recordCharge($oldOrder, $oldItem, 1, 15.00, false);
+
+        // Nuevo pedido de 3 botellones entregado y pagado completo ($45.00)
+        $newOrder = Order::create([
+            'folio' => 'PED-NEW-PAID',
+            'customer_id' => $this->customer->id,
+            'recipient_name' => $this->customer->nickname,
+            'delivery_street' => 'Calle 18',
+            'delivery_city' => 'Hocabá',
+            'address_snapshot' => ['street' => 'Calle 18', 'city' => 'Hocabá'],
+            'status' => Order::STATUS_IN_ROUTE,
+        ]);
+        OrderItem::create([
+            'order_id' => $newOrder->id,
+            'bottle_presentation_id' => $this->presentation->id,
+            'type' => OrderItem::TYPE_EXCHANGE,
+            'quantity' => 3,
+            'unit_price' => 15.00,
+            'subtotal' => 45.00,
+            'status' => OrderItem::STATUS_PENDING,
+        ]);
+
+        $route = DeliveryRoute::create([
+            'folio' => 'RUT-PRIO-01',
+            'driver_user_id' => $driver->id,
+            'date' => Carbon::today('America/Merida')->toDateString(),
+            'status' => DeliveryRoute::STATUS_IN_PROGRESS,
+        ]);
+        $stop = RouteStop::create([
+            'delivery_route_id' => $route->id,
+            'order_id' => $newOrder->id,
+            'customer_id' => $this->customer->id,
+            'stop_number' => 1,
+            'status' => RouteStop::STATUS_PENDING,
+        ]);
+
+        app(\App\Services\DeliveryRouteService::class)->recordStopCompleted($stop, [
+            'exchange_delivered' => 3,
+            'exchange_empty_received' => 3,
+            'units_paid_cash' => 3,
+            'cash_tendered' => 45.00,
+        ], $driver);
+
+        $newCharge = $newOrder->charges()->first();
+        $this->assertNotNull($newCharge);
+        $this->assertEquals(\App\Models\OrderCharge::STATUS_PAID, $newCharge->status);
+        $this->assertEquals(45.00, (float) $newCharge->paid_amount);
+
+        // El adeudo previo sigue exactamente pendiente en su pedido original (1 u. = $15.00)
+        $this->assertEquals(\App\Models\OrderCharge::STATUS_PENDING, $oldCharge->fresh()->status);
+        $this->assertEquals(1, $debtService->getPendingDebtBottles($this->customer));
     }
 }

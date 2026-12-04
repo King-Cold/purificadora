@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Cliente\CancelClientOrderRequest;
 use App\Http\Requests\Cliente\StoreClientOrderRequest;
 use App\Models\Order;
+use App\Services\DebtAndCreditService;
 use App\Services\OrderService;
 use App\Services\StoreScheduleService;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,8 @@ class OrderController extends Controller
 {
     public function __construct(
         protected OrderService $orderService,
-        protected StoreScheduleService $scheduleService
+        protected StoreScheduleService $scheduleService,
+        protected DebtAndCreditService $debtService
     ) {}
 
     /**
@@ -243,7 +245,16 @@ class OrderController extends Controller
         // Autorización estricta por política (únicamente pedidos propios del cliente)
         Gate::authorize('view', $order);
 
-        $order->load(['items', 'statusHistories', 'charges', 'payments', 'deliveryRoute', 'review']);
+        $order->load([
+            'items',
+            'statusHistories',
+            'charges.allocations.payment.receivedBy',
+            'charges.allocations.payment.allocations.charge.order',
+            'payments.receivedBy',
+            'payments.allocations.charge.order',
+            'deliveryRoute',
+            'review',
+        ]);
 
         $addressSnapshot = $order->address_snapshot ?: [];
         $historicalAddress = [
@@ -304,17 +315,8 @@ class OrderController extends Controller
             },
         ]);
 
-        // Pagos registrados de este pedido
-        $payments = $order->payments->map(fn ($p) => [
-            'id' => $p->id,
-            'amount' => (float) $p->amount,
-            'cash_tendered' => (float) $p->cash_tendered,
-            'change_returned' => (float) $p->change_returned,
-            'bottles_count' => (int) $p->bottles_covered_count,
-            'payment_method' => $p->payment_method,
-            'notes' => $p->notes,
-            'date' => $p->created_at?->setTimezone('America/Merida')->format('d/m/Y H:i'),
-        ]);
+        // Pagos aplicados a este pedido (distinguiendo montos que cubrieron adeudos previos)
+        $payments = $this->debtService->getOrderPaymentsBreakdown($order);
 
         return Inertia::render('Cliente/Orders/Show', [
             'order' => [

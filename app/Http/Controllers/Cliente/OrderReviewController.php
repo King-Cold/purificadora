@@ -56,4 +56,25 @@ class OrderReviewController extends Controller
         return redirect()->route('cliente.orders.show', $order->id)
             ->with('success', '¡Gracias por calificar tu pedido! Tu comentario fue enviado correctamente.');
     }
+
+    /**
+     * Oculta el recordatorio de calificación del pedido en el panel principal del cliente.
+     */
+    public function dismiss(Request $request, Order $order): RedirectResponse
+    {
+        $user = $request->user();
+        $customer = $user?->customer;
+
+        if (!$customer || (int) $order->customer_id !== (int) $customer->id) {
+            abort(403, 'No tienes permiso para omitir este recordatorio.');
+        }
+
+        if ($order->review_prompt_dismissed_at === null) {
+            $order->forceFill([
+                'review_prompt_dismissed_at' => now(),
+            ])->save();
+        }
+
+        return back();
+    }
 }

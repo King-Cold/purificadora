@@ -85,7 +85,7 @@ class RolesAndPermissionsSeeder extends Seeder
         $admin = Role::firstOrCreate(['name' => 'Administrador', 'guard_name' => 'web']);
         $admin->syncPermissions([
             'customers.view', 'customers.create', 'customers.update', 'customers.delete',
-            'orders.view', 'orders.create', 'orders.update', 'orders.confirm', 'orders.cancel', 'orders.dispatch',
+            'orders.view', 'orders.create', 'orders.update', 'orders.dispatch',
             'bottles.view', 'bottles.manage', 'bottles.adjust',
             'inventory.view', 'inventory.manage', 'inventory.adjust',
             'routes.view', 'routes.assign', 'routes.deliver',

@@ -21,6 +21,7 @@ import {
     UserCog,
     Sparkles,
     Star,
+    X,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -65,6 +66,35 @@ const props = defineProps({
 const page = usePage();
 const isRefreshing = ref(false);
 const activeDrawer = ref(null); // null | 'account' | 'promo'
+const dismissedReviewIds = ref([]);
+const isDismissingReview = ref(false);
+
+const visiblePendingReviewOrder = computed(() => {
+    if (!props.pendingReviewOrder) return null;
+    if (dismissedReviewIds.value.includes(props.pendingReviewOrder.id)) return null;
+    return props.pendingReviewOrder;
+});
+
+const dismissPendingReview = () => {
+    const orderId = props.pendingReviewOrder?.id;
+    if (!orderId || isDismissingReview.value) return;
+    if (!dismissedReviewIds.value.includes(orderId)) {
+        dismissedReviewIds.value.push(orderId);
+    }
+    isDismissingReview.value = true;
+    router.post(
+        route('cliente.orders.review.dismiss', orderId),
+        {},
+        {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['pendingReviewOrder'],
+            onFinish: () => {
+                isDismissingReview.value = false;
+            },
+        }
+    );
+};
 
 const toggleDrawer = (drawer) => {
     activeDrawer.value = activeDrawer.value === drawer ? null : drawer;
@@ -333,31 +363,54 @@ const activeOrderBadge = computed(() => {
 
                 <!-- Banner discreto para calificar el último pedido si aún no tiene reseña -->
                 <section
-                    v-if="!activeOrder && pendingReviewOrder"
+                    v-if="!activeOrder && visiblePendingReviewOrder"
                     aria-label="Calificar pedido reciente"
                     class="rounded-2xl bg-white border border-[#E9E7F0] shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                    <div class="flex items-start gap-3">
+                    <div class="flex items-start gap-3 min-w-0 flex-1">
                         <div class="h-10 w-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
                             <Star class="w-5 h-5 fill-amber-400 text-amber-500" aria-hidden="true" />
                         </div>
-                        <div>
+                        <div class="min-w-0 flex-1">
                             <h2 class="text-sm font-extrabold text-[#1E1545]">
-                                ¿Cómo estuvo tu pedido {{ pendingReviewOrder.folio }}?
+                                ¿Cómo estuvo tu pedido {{ visiblePendingReviewOrder.folio }}?
                             </h2>
                             <p class="text-xs text-slate-600 mt-0.5">
-                                Puntúalo con 5 estrellas y cuéntanos tu experiencia.
+                                Opcional: puntúalo con estrellas y cuéntanos tu experiencia.
                             </p>
                         </div>
+                        <button
+                            type="button"
+                            @click="dismissPendingReview"
+                            :disabled="isDismissingReview"
+                            aria-label="Omitir calificación de este pedido"
+                            title="No volver a mostrar para este pedido"
+                            class="sm:hidden h-8 w-8 rounded-lg text-slate-400 hover:text-[#1E1545] hover:bg-[#F4F3F8] flex items-center justify-center shrink-0 transition cursor-pointer"
+                        >
+                            <X class="w-4 h-4" aria-hidden="true" />
+                        </button>
                     </div>
 
-                    <Link
-                        :href="`${route('cliente.orders.show', pendingReviewOrder.id)}#calificar`"
-                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-extrabold text-white bg-[#1E1545] hover:bg-[#2E2363] transition shrink-0"
-                    >
-                        <Star class="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-                        <span>Calificar pedido</span>
-                    </Link>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <Link
+                            :href="`${route('cliente.orders.show', visiblePendingReviewOrder.id)}#calificar`"
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-extrabold text-white bg-[#1E1545] hover:bg-[#2E2363] transition"
+                        >
+                            <Star class="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                            <span>Calificar pedido</span>
+                        </Link>
+
+                        <button
+                            type="button"
+                            @click="dismissPendingReview"
+                            :disabled="isDismissingReview"
+                            aria-label="Omitir calificación de este pedido"
+                            title="No volver a mostrar para este pedido"
+                            class="hidden sm:inline-flex h-[42px] w-[42px] rounded-xl border border-[#E9E7F0] bg-[#F8F8FC] text-slate-500 hover:text-[#1E1545] hover:bg-[#F1F0F7] items-center justify-center transition cursor-pointer"
+                        >
+                            <X class="w-4 h-4" aria-hidden="true" />
+                        </button>
+                    </div>
                 </section>
 
                 <!-- ========================================== -->

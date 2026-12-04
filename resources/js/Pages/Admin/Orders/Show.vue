@@ -2,9 +2,8 @@
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
-import InputError from '@/Components/InputError.vue';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
-import { Head, Link, useForm, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     ArrowUpRight,
@@ -46,35 +45,9 @@ const reloadData = () => {
     });
 };
 
-// Modal de Cancelación
-const showCancelModal = ref(false);
-const cancelForm = useForm({
-    reason: '',
-});
-
 useAutoRefreshOnFocus(['order', 'last_updated_at'], {
-    shouldSkip: () => isReloading.value || showCancelModal.value || cancelForm.processing,
+    shouldSkip: () => isReloading.value,
 });
-
-const openCancelModal = () => {
-    cancelForm.clearErrors();
-    cancelForm.reason = '';
-    showCancelModal.value = true;
-};
-
-const closeCancelModal = () => {
-    if (cancelForm.processing) return;
-    showCancelModal.value = false;
-};
-
-const submitCancellation = () => {
-    cancelForm.post(route('admin.orders.cancel', props.order.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            showCancelModal.value = false;
-        },
-    });
-};
 
 const getStageBadgeClass = (stageKey) => {
     switch (stageKey) {
@@ -224,16 +197,6 @@ const hasDistinctRecipient = computed(() => {
                 </template>
 
                 <template #actions>
-                    <button
-                        v-if="order.can_cancel && (order.is_pending || order.is_confirmed) && !order.has_collected_fixed_custody"
-                        type="button"
-                        @click="openCancelModal"
-                        class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#C93266] bg-[#FDECF2] hover:bg-[#FADBE6] border border-[#F9C4D6] transition cursor-pointer"
-                    >
-                        <Ban class="w-3.5 h-3.5" />
-                        <span>Cancelar</span>
-                    </button>
-
                     <button
                         type="button"
                         @click="reloadData"
@@ -794,78 +757,5 @@ const hasDistinctRecipient = computed(() => {
                 </div>
             </div>
         </div>
-
-        <!-- MODAL: CANCELAR PEDIDO (MOTIVO OBLIGATORIO) -->
-        <transition
-            enter-active-class="transition-opacity duration-200 ease-out"
-            enter-from-class="opacity-0"
-            enter-to-class="opacity-100"
-            leave-active-class="transition-opacity duration-150 ease-in"
-            leave-from-class="opacity-100"
-            leave-to-class="opacity-0"
-        >
-            <div
-                v-if="showCancelModal"
-                class="fixed inset-0 z-50 bg-[#1E1545]/50 backdrop-blur-[2px] flex items-center justify-center p-4"
-                @click.self="closeCancelModal"
-            >
-                <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-[#E7E4ED] shadow-xl space-y-5">
-                    <div class="flex items-center gap-3">
-                        <div class="h-10 w-10 rounded-xl bg-[#FDECF3] text-[#B91C3C] flex items-center justify-center shrink-0">
-                            <Ban class="w-5 h-5" />
-                        </div>
-                        <div>
-                            <h3 class="text-base font-semibold text-[#211B35]">
-                                Cancelar Pedido {{ order.folio }}
-                            </h3>
-                            <p class="text-xs text-[#777386]">
-                                Acción definitiva · Motivo obligatorio
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <label for="cancel_reason" class="block text-xs font-semibold uppercase tracking-wider text-[#211B35]">
-                                Motivo de cancelación <span class="text-[#D9266F]">*</span>
-                            </label>
-                            <span class="text-[11px] text-[#777386]">
-                                {{ (cancelForm.reason || '').length }} / 500
-                            </span>
-                        </div>
-                        <textarea
-                            id="cancel_reason"
-                            v-model="cancelForm.reason"
-                            rows="3"
-                            maxlength="500"
-                            placeholder="Explica el motivo de cancelación (mínimo 3 caracteres)..."
-                            class="w-full rounded-xl border-[#E7E4ED] text-xs sm:text-sm focus:border-[#B91C3C] focus:ring-[#B91C3C] transition"
-                        ></textarea>
-                        <InputError :message="cancelForm.errors.reason" class="mt-1" />
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2.5 pt-2">
-                        <button
-                            type="button"
-                            @click="closeCancelModal"
-                            :disabled="cancelForm.processing"
-                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#777386] hover:text-[#211B35] bg-[#F5F4F8] hover:bg-[#EEEAF7] transition cursor-pointer"
-                        >
-                            Volver
-                        </button>
-                        <button
-                            type="button"
-                            @click="submitCancellation"
-                            :disabled="cancelForm.processing || !cancelForm.reason || cancelForm.reason.trim().length < 3"
-                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#B91C3C] hover:bg-[#991B3B] disabled:opacity-50 transition cursor-pointer"
-                        >
-                            <Ban class="w-3.5 h-3.5" />
-                            <span>{{ cancelForm.processing ? 'Cancelando...' : 'Confirmar cancelación' }}</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </transition>
-
     </AuthenticatedLayout>
 </template>

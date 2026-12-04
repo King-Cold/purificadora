@@ -1450,7 +1450,7 @@ const formatCurrency = (val) => {
                                     <button
                                         type="button"
                                         @click="cycleZoneColor(zoneItem)"
-                                        class="w-7 h-7 rounded-lg shrink-0 border border-black/10 cursor-pointer transition-transform duration-150 hover:scale-105 shadow-xs"
+                                        class="w-7 h-7 rounded-lg shrink-0 border border-black/10 cursor-pointer transition-transform duration-150 hover:scale-105 shadow-sm"
                                         :style="{ backgroundColor: zoneItem.color }"
                                         title="Cambiar color"
                                     />

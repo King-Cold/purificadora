@@ -412,7 +412,7 @@ const getAvatarClasses = (color) => {
                                     </div>
                                 </div>
 
-                                <div class="flex items-center justify-between md:justify-end gap-3 shrink-0 pl-13 sm:pl-14 md:pl-0">
+                                <div class="flex items-center justify-between md:justify-end gap-3 shrink-0 pl-[54px] md:pl-0">
                                     <div class="text-left md:text-right tabular-nums pr-1">
                                         <p class="text-base font-extrabold text-[#C93266] leading-tight">
                                             ${{ formatCurrency(c.pending_amount) }}
@@ -441,7 +441,7 @@ const getAvatarClasses = (color) => {
                             <!-- Desglose compacto bajo demanda -->
                             <div
                                 v-if="expandedDetails[c.id] && (c.charges || []).length > 0"
-                                class="mt-3 md:ml-13 rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-xs"
+                                class="mt-3 md:ml-[54px] rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-xs"
                             >
                                 <span
                                     v-for="ch in c.charges"

@@ -290,4 +290,45 @@ class OrderReviewFlowTest extends TestCase
                 ->where('pendingReviewOrder', null)
             );
     }
+
+    public function test_client_can_dismiss_pending_review_banner_from_dashboard(): void
+    {
+        // Inicialmente el Dashboard muestra el banner para calificar el pedido entregado
+        $this->actingAs($this->clientUser)
+            ->get(route('cliente.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pendingReviewOrder.id', $this->order->id)
+                ->where('pendingReviewOrder.folio', 'PED-REV-001')
+            );
+
+        // Otro cliente no puede omitir el recordatorio de un pedido ajeno
+        $this->actingAs($this->otherClientUser)
+            ->post(route('cliente.orders.review.dismiss', $this->order->id))
+            ->assertForbidden();
+
+        // El cliente dueño cierra el aviso con la X
+        $this->actingAs($this->clientUser)
+            ->from(route('cliente.dashboard'))
+            ->post(route('cliente.orders.review.dismiss', $this->order->id))
+            ->assertRedirect(route('cliente.dashboard'));
+
+        $this->assertNotNull($this->order->fresh()->review_prompt_dismissed_at);
+
+        // Ya no vuelve a salir el recordatorio en el Dashboard principal
+        $this->actingAs($this->clientUser)
+            ->get(route('cliente.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pendingReviewOrder', null)
+            );
+
+        // Si después decide entrar al detalle del pedido, aún puede calificar voluntariamente
+        $this->actingAs($this->clientUser)
+            ->get(route('cliente.orders.show', $this->order->id))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('order.can_review', true)
+            );
+    }
 }

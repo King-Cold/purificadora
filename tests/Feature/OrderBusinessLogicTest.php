@@ -392,17 +392,17 @@ class OrderBusinessLogicTest extends TestCase
         // 08:00 -> Apertura: Permitido
         $order0800 = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1], '08:00');
         $this->assertNotNull($order0800);
-        $this->orderService->cancelOrder($order0800, $this->adminUser, 'Completado');
+        $this->orderService->cancelOrder($order0800, $this->clientUser, 'Completado');
 
         // 13:00 -> En descanso: Permitido hacer pedidos en línea
         $order1300 = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1], '13:00');
         $this->assertNotNull($order1300);
-        $this->orderService->cancelOrder($order1300, $this->adminUser, 'Completado');
+        $this->orderService->cancelOrder($order1300, $this->clientUser, 'Completado');
 
         // 14:59 -> En descanso: Permitido hacer pedidos en línea
         $order1459 = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1], '14:59');
         $this->assertNotNull($order1459);
-        $this->orderService->cancelOrder($order1459, $this->adminUser, 'Completado');
+        $this->orderService->cancelOrder($order1459, $this->clientUser, 'Completado');
 
         // 15:00 -> Fin descanso: Permitido
         $order1500 = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1], '15:00');
@@ -453,19 +453,14 @@ class OrderBusinessLogicTest extends TestCase
     /**
      * 14. El horario limita la creación, pero no bloquea consultar, confirmar ni cancelar pedidos.
      */
-    public function test_schedule_does_not_block_viewing_confirming_or_cancelling_orders(): void
+    public function test_schedule_does_not_block_viewing_or_client_cancelling_orders(): void
     {
         // Creamos un pedido en horario válido (se autoriza automáticamente en confirmed)
         $order = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1], $this->validOrderTime);
         $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
 
-        // Si un registro heredado estuviera pendiente, Admin puede confirmarlo a las 22:00
-        $order->update(['status' => Order::STATUS_PENDING]);
-        $confirmedOrder = $this->orderService->confirmOrder($order, $this->adminUser, 'Confirmado en guardia nocturna');
-        $this->assertEquals(Order::STATUS_CONFIRMED, $confirmedOrder->status);
-
-        // Administrador cancela a las 23:00 (fuera de horario de creación)
-        $cancelledOrder = $this->orderService->cancelOrder($confirmedOrder, $this->adminUser, 'Cliente reportó error por llamada nocturna');
+        // Cliente puede cancelar incluso fuera de horario de recepción
+        $cancelledOrder = $this->orderService->cancelOrder($order, $this->clientUser, 'Cliente canceló por cambio de planes nocturno');
         $this->assertEquals(Order::STATUS_CANCELLED, $cancelledOrder->status);
     }
 
@@ -535,9 +530,9 @@ class OrderBusinessLogicTest extends TestCase
     }
 
     /**
-     * 18. Confirmación y cancelación administrativa.
+     * 18. Administrador no confirma ni cancela pedidos.
      */
-    public function test_admin_can_confirm_and_cancel_orders(): void
+    public function test_admin_cannot_confirm_or_cancel_orders(): void
     {
         $order = $this->orderService->createOrder($this->adminUser, [
             'customer_id' => $this->customerWithoutAccount->id,
@@ -546,35 +541,32 @@ class OrderBusinessLogicTest extends TestCase
 
         $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
 
-        // Cancelar pedido auto-confirmado (Administrador puede cancelar)
-        $cancelled = $this->orderService->cancelOrder($order, $this->adminUser, 'Cliente llamó para cancelar pedido confirmado');
-        $this->assertEquals(Order::STATUS_CANCELLED, $cancelled->status);
+        try {
+            $this->orderService->confirmOrder($order, $this->adminUser);
+            $this->fail('Debió bloquear la confirmación manual del administrador.');
+        } catch (OrderBusinessRuleException $e) {
+            $this->assertEquals(403, $e->getCode());
+        }
 
-        $histories = $cancelled->statusHistories;
-        $this->assertCount(2, $histories); // Creación auto-confirmada -> Cancelado
-        $this->assertEquals(Order::STATUS_CONFIRMED, $histories[1]->previous_status);
-        $this->assertEquals(Order::STATUS_CANCELLED, $histories[1]->new_status);
+        try {
+            $this->orderService->cancelOrder($order, $this->adminUser, 'Intento administrativo');
+            $this->fail('Debió bloquear la cancelación del administrador.');
+        } catch (OrderBusinessRuleException $e) {
+            $this->assertEquals(403, $e->getCode());
+        }
     }
 
     /**
-     * 19. Rechazo de transiciones inválidas (no se puede volver a pendiente, cancelado es terminal).
+     * 19. Rechazo de transiciones inválidas (cancelado es terminal para el cliente).
      */
     public function test_rejects_invalid_state_transitions(): void
     {
         $order = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1], $this->validOrderTime);
         $cancelled = $this->orderService->cancelOrder($order, $this->clientUser, 'Cancelado');
 
-        // Intentar confirmar un pedido cancelado
-        try {
-            $this->orderService->confirmOrder($cancelled, $this->adminUser);
-            $this->fail('Debió rechazar confirmar pedido cancelado.');
-        } catch (InvalidOrderTransitionException $e) {
-            $this->assertStringContainsString('No se puede confirmar un pedido que ha sido cancelado', $e->getMessage());
-        }
-
         // Intentar cancelar nuevamente un pedido cancelado
         try {
-            $this->orderService->cancelOrder($cancelled, $this->adminUser, 'Re-cancelar');
+            $this->orderService->cancelOrder($cancelled, $this->clientUser, 'Re-cancelar');
             $this->fail('Debió rechazar cancelar pedido ya cancelado.');
         } catch (InvalidOrderTransitionException $e) {
             $this->assertStringContainsString('estado terminal', $e->getMessage());
@@ -631,7 +623,7 @@ class OrderBusinessLogicTest extends TestCase
         $this->assertEquals($initialExchange, $this->clientCustomer->fresh()->exchange_bottles_count);
 
         // 2. Cancelar
-        $this->orderService->cancelOrder($order, $this->adminUser, 'Cancelación de prueba');
+        $this->orderService->cancelOrder($order, $this->clientUser, 'Cancelación de prueba');
 
         $this->assertEquals($initialFixed, $this->clientCustomer->fresh()->fixed_bottles_count);
         $this->assertEquals($initialExchange, $this->clientCustomer->fresh()->exchange_bottles_count);
@@ -643,7 +635,7 @@ class OrderBusinessLogicTest extends TestCase
     public function test_folio_generation_and_order_items_uniqueness(): void
     {
         $order1 = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1], $this->validOrderTime);
-        $this->orderService->cancelOrder($order1, $this->adminUser, 'Completado');
+        $this->orderService->cancelOrder($order1, $this->clientUser, 'Completado');
         $order2 = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1], $this->validOrderTime);
 
         $this->assertEquals('PED-0001', $order1->folio);
@@ -676,7 +668,7 @@ class OrderBusinessLogicTest extends TestCase
         }
 
         // Cancelar el pedido: deja de estar activo y ahora sí permite uno nuevo
-        $this->orderService->cancelOrder($activeOrder, $this->adminUser, 'Liberar para nuevo pedido');
+        $this->orderService->cancelOrder($activeOrder, $this->clientUser, 'Liberar para nuevo pedido');
         $newOrder = $this->orderService->createOrder($this->clientUser, ['fixed_quantity' => 1], $this->validOrderTime);
         $this->assertNotNull($newOrder);
         $this->assertEquals('PED-0002', $newOrder->folio);

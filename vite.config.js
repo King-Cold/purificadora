@@ -40,7 +40,7 @@ export default defineConfig({
         port: 5173,
         cors: true,
         hmr: {
-            host: '192.168.0.101',
+            host: '10.64.134.161',
         },
     },
     plugins: [

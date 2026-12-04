@@ -201,8 +201,8 @@ class AdminOrderManagementTest extends TestCase
             'exchange_quantity' => 0,
         ]);
 
-        // Cancelamos para permitir crear otro
-        $this->orderService->cancelOrder($order1, $this->adminUser, 'Prueba búsqueda');
+        // Cancelamos en visita (repartidor) para permitir crear otro
+        $this->orderService->cancelOrder($order1, $this->driverUser, 'Prueba búsqueda');
 
         $order2 = $this->orderService->createOrder($this->clientUser, [
             'fixed_quantity' => 1,
@@ -243,16 +243,25 @@ class AdminOrderManagementTest extends TestCase
             'exchange_quantity' => 0,
         ]);
 
-        // Simular un registro histórico en estado pending para validar el filtro
-        $order2->update(['status' => Order::STATUS_PENDING]);
+        // Simular cambio a en proceso en order2 para probar filtro por estado
+        $order2->update(['status' => Order::STATUS_IN_PROCESS]);
 
-        // Filtrar pendientes (solo order2)
-        $response = $this->actingAs($this->adminUser)->get(route('admin.orders.index', ['status' => Order::STATUS_PENDING]));
+        // Filtrar en proceso (solo order2)
+        $response = $this->actingAs($this->adminUser)->get(route('admin.orders.index', ['status' => Order::STATUS_IN_PROCESS]));
         $response->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Orders/Index')
                 ->has('orders.data', 1)
                 ->where('orders.data.0.folio', $order2->folio)
+            );
+
+        // El filtro 'pending' ya no se aplica en el listado administrativo (retorna todos los pedidos)
+        $order2->update(['status' => Order::STATUS_PENDING]);
+        $responsePendingIgnored = $this->actingAs($this->adminUser)->get(route('admin.orders.index', ['status' => Order::STATUS_PENDING]));
+        $responsePendingIgnored->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Orders/Index')
+                ->has('orders.data', 2)
             );
 
         // Filtrar confirmados (solo order1)
@@ -474,10 +483,10 @@ class AdminOrderManagementTest extends TestCase
     }
 
     // =========================================================================
-    // 5. CONFIRMACIÓN ADMINISTRATIVA
+    // 5. CONFIRMACIÓN Y CANCELACIÓN ADMINISTRATIVA DESHABILITADAS
     // =========================================================================
 
-    public function test_admin_can_confirm_pending_order(): void
+    public function test_admin_cannot_confirm_orders(): void
     {
         $this->travelToOpenSchedule();
 
@@ -487,33 +496,17 @@ class AdminOrderManagementTest extends TestCase
             'exchange_quantity' => 0,
         ]);
 
-        // Compatibilidad si existe un pedido heredado pendiente en BD
+        // Incluso ante un registro heredado pendiente, Admin no confirma pedidos
         $order->update(['status' => Order::STATUS_PENDING]);
 
         $response = $this->actingAs($this->adminUser)->post(route('admin.orders.confirm', $order->id), [
-            'comment' => 'Pedido confirmado por teléfono',
+            'comment' => 'Intento de confirmación',
         ]);
+        $response->assertForbidden();
+        $this->assertEquals(Order::STATUS_PENDING, $order->fresh()->status);
 
-        $response->assertRedirect(route('admin.orders.show', $order->id));
-        $response->assertSessionHas('success');
-
-        $order->refresh();
-        $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
-        $this->assertTrue($order->isConfirmed());
-
-        // Historial registrado con responsable admin
-        $this->assertDatabaseHas('order_status_histories', [
-            'order_id' => $order->id,
-            'user_id' => $this->adminUser->id,
-            'previous_status' => Order::STATUS_PENDING,
-            'new_status' => Order::STATUS_CONFIRMED,
-            'reason' => 'Pedido confirmado por teléfono',
-        ]);
-
-        // Los conteos del cliente no se alteran
-        $this->customerWithoutAccount->refresh();
-        $this->assertEquals(4, $this->customerWithoutAccount->fixed_bottles_count);
-        $this->assertEquals(0, $this->customerWithoutAccount->exchange_bottles_count);
+        $superResponse = $this->actingAs($this->superAdminUser)->post(route('admin.orders.confirm', $order->id));
+        $superResponse->assertForbidden();
     }
 
     public function test_admin_cannot_confirm_already_confirmed_or_cancelled_order(): void
@@ -526,106 +519,77 @@ class AdminOrderManagementTest extends TestCase
             'exchange_quantity' => 0,
         ]);
 
-        // Ya viene confirmado automáticamente: intentar confirmar de nuevo está prohibido
         $response = $this->actingAs($this->adminUser)->post(route('admin.orders.confirm', $order->id));
-        $response->assertForbidden(); // La policy prohíbe confirm si no canBeConfirmed()
-    }
-
-    // =========================================================================
-    // 6. CANCELACIÓN ADMINISTRATIVA
-    // =========================================================================
-
-    public function test_admin_can_cancel_pending_order_with_mandatory_reason(): void
-    {
-        $this->travelToOpenSchedule();
-
-        $order = $this->orderService->createOrder($this->adminUser, [
-            'customer_id' => $this->customerWithoutAccount->id,
-            'fixed_quantity' => 1,
-            'exchange_quantity' => 0,
-        ]);
-
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.cancel', $order->id), [
-            'reason' => 'El cliente llamó para cancelar',
-        ]);
-
-        $response->assertRedirect(route('admin.orders.show', $order->id));
-        $response->assertSessionHas('success');
-
-        $order->refresh();
-        $this->assertEquals(Order::STATUS_CANCELLED, $order->status);
-
-        $this->assertDatabaseHas('order_status_histories', [
-            'order_id' => $order->id,
-            'user_id' => $this->adminUser->id,
-            'previous_status' => Order::STATUS_CONFIRMED,
-            'new_status' => Order::STATUS_CANCELLED,
-            'reason' => 'El cliente llamó para cancelar',
-        ]);
-    }
-
-    public function test_admin_can_cancel_confirmed_order_with_mandatory_reason(): void
-    {
-        $this->travelToOpenSchedule();
-
-        $order = $this->orderService->createOrder($this->adminUser, [
-            'customer_id' => $this->customerWithoutAccount->id,
-            'fixed_quantity' => 1,
-            'exchange_quantity' => 0,
-        ]);
-
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.cancel', $order->id), [
-            'reason' => 'Imprevisto en ruta, se reprograma con el cliente',
-        ]);
-
-        $response->assertRedirect(route('admin.orders.show', $order->id));
-        $order->refresh();
-        $this->assertEquals(Order::STATUS_CANCELLED, $order->status);
-    }
-
-    public function test_cancellation_requires_reason(): void
-    {
-        $this->travelToOpenSchedule();
-
-        $order = $this->orderService->createOrder($this->adminUser, [
-            'customer_id' => $this->customerWithoutAccount->id,
-            'fixed_quantity' => 1,
-            'exchange_quantity' => 0,
-        ]);
-
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.cancel', $order->id), [
-            'reason' => '',
-        ]);
-
-        $response->assertSessionHasErrors(['reason']);
-        $order->refresh();
-        $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
-    }
-
-    public function test_cannot_cancel_already_cancelled_order(): void
-    {
-        $this->travelToOpenSchedule();
-
-        $order = $this->orderService->createOrder($this->adminUser, [
-            'customer_id' => $this->customerWithoutAccount->id,
-            'fixed_quantity' => 1,
-            'exchange_quantity' => 0,
-        ]);
-
-        $this->orderService->cancelOrder($order, $this->adminUser, 'Primera cancelación');
-
-        $response = $this->actingAs($this->adminUser)->post(route('admin.orders.cancel', $order->id), [
-            'reason' => 'Segunda cancelación',
-        ]);
-
         $response->assertForbidden();
     }
 
     // =========================================================================
-    // 7. CONSULTAR, CONFIRMAR Y CANCELAR FUERA DE HORARIO
+    // 6. CANCELACIÓN ADMINISTRATIVA PROHIBIDA
     // =========================================================================
 
-    public function test_admin_can_view_confirm_and_cancel_outside_store_schedule(): void
+    public function test_admin_and_super_admin_cannot_cancel_orders(): void
+    {
+        $this->travelToOpenSchedule();
+
+        $order = $this->orderService->createOrder($this->adminUser, [
+            'customer_id' => $this->customerWithoutAccount->id,
+            'fixed_quantity' => 1,
+            'exchange_quantity' => 0,
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->get(route('admin.orders.show', $order->id))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('order.can_confirm', false)
+                ->where('order.can_cancel', false)
+            );
+
+        $responseAdmin = $this->actingAs($this->adminUser)->post(route('admin.orders.cancel', $order->id), [
+            'reason' => 'Intento de cancelación administrativa',
+        ]);
+        $responseAdmin->assertForbidden();
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->fresh()->status);
+
+        $responseSuper = $this->actingAs($this->superAdminUser)->post(route('admin.orders.cancel', $order->id), [
+            'reason' => 'Intento de cancelación Super Admin',
+        ]);
+        $responseSuper->assertForbidden();
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->fresh()->status);
+    }
+
+    public function test_driver_and_client_cancellation_remain_operational_with_reason_and_terminal_guard(): void
+    {
+        $this->travelToOpenSchedule();
+
+        $order = $this->orderService->createOrder($this->clientUser, [
+            'fixed_quantity' => 1,
+            'exchange_quantity' => 0,
+        ]);
+
+        // Motivo vacío rechazado en cancelación del cliente
+        $this->actingAs($this->clientUser)->post(route('cliente.orders.cancel', $order->id), [
+            'reason' => '',
+        ])->assertSessionHasErrors(['reason']);
+
+        // Cliente sí puede cancelar antes de atención física
+        $this->actingAs($this->clientUser)->post(route('cliente.orders.cancel', $order->id), [
+            'reason' => 'Ya no necesito el pedido hoy',
+        ])->assertRedirect(route('cliente.orders.show', $order->id));
+
+        $this->assertEquals(Order::STATUS_CANCELLED, $order->fresh()->status);
+
+        // No se puede cancelar nuevamente un pedido ya cancelado
+        $this->actingAs($this->clientUser)->post(route('cliente.orders.cancel', $order->id), [
+            'reason' => 'Segunda cancelación',
+        ])->assertForbidden();
+    }
+
+    // =========================================================================
+    // 7. CONSULTAR PEDIDOS FUERA DE HORARIO
+    // =========================================================================
+
+    public function test_admin_can_view_orders_outside_store_schedule_without_cancelling(): void
     {
         $this->travelToOpenSchedule();
 
@@ -638,19 +602,21 @@ class AdminOrderManagementTest extends TestCase
         // Cambiamos a fuera de horario (22:00 hrs)
         $this->travelToClosedSchedule();
 
-        // Consultar funciona fuera de horario
+        // Consultar funciona fuera de horario (solo lectura / supervisión)
         $responseShow = $this->actingAs($this->adminUser)->get(route('admin.orders.show', $order->id));
-        $responseShow->assertOk();
+        $responseShow->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('order.can_confirm', false)
+                ->where('order.can_cancel', false)
+            );
 
         $this->assertEquals(Order::STATUS_CONFIRMED, $order->status);
 
-        // Cancelar funciona fuera de horario
-        $responseCancel = $this->actingAs($this->adminUser)->post(route('admin.orders.cancel', $order->id), [
+        // Cancelar sigue bloqueado para Admin también fuera de horario
+        $this->actingAs($this->adminUser)->post(route('admin.orders.cancel', $order->id), [
             'reason' => 'Cancelación nocturna',
-        ]);
-        $responseCancel->assertRedirect(route('admin.orders.show', $order->id));
-        $order->refresh();
-        $this->assertEquals(Order::STATUS_CANCELLED, $order->status);
+        ])->assertForbidden();
+        $this->assertEquals(Order::STATUS_CONFIRMED, $order->fresh()->status);
     }
 
     // =========================================================================
@@ -672,7 +638,7 @@ class AdminOrderManagementTest extends TestCase
         $this->actingAs($this->plantUser)->get(route('admin.orders.index'))->assertForbidden();
     }
 
-    public function test_super_admin_has_full_access_to_admin_orders(): void
+    public function test_super_admin_has_full_view_access_to_admin_orders(): void
     {
         $this->travelToOpenSchedule();
 
@@ -681,10 +647,10 @@ class AdminOrderManagementTest extends TestCase
     }
 
     // =========================================================================
-    // 9. REFLEJO DE CAMBIOS ADMINISTRATIVOS EN "MIS PEDIDOS" DEL CLIENTE
+    // 9. REFLEJO DE CANCELACIÓN DE CLIENTE O REPARTIDOR EN "MIS PEDIDOS"
     // =========================================================================
 
-    public function test_admin_confirmation_and_cancellation_reflected_in_client_orders(): void
+    public function test_client_and_driver_cancellation_reflected_in_client_orders(): void
     {
         $this->travelToOpenSchedule();
 
@@ -702,9 +668,9 @@ class AdminOrderManagementTest extends TestCase
                 ->where('order.status', Order::STATUS_CONFIRMED)
             );
 
-        // Admin cancela el pedido
-        $this->actingAs($this->adminUser)->post(route('admin.orders.cancel', $order->id), [
-            'reason' => 'Cancelación administrativa justificada',
+        // Cliente cancela su pedido
+        $this->actingAs($this->clientUser)->post(route('cliente.orders.cancel', $order->id), [
+            'reason' => 'Cambio de planes del cliente',
         ]);
 
         // Cliente ve su pedido Cancelado con el motivo
@@ -713,7 +679,7 @@ class AdminOrderManagementTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Cliente/Orders/Show')
                 ->where('order.status', Order::STATUS_CANCELLED)
-                ->where('order.cancellation_reason', 'Cancelación administrativa justificada')
+                ->where('order.cancellation_reason', 'Cambio de planes del cliente')
             );
     }
 }

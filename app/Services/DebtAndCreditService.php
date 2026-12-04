@@ -305,8 +305,21 @@ class DebtAndCreditService
             $pendingCharges = OrderCharge::where('customer_id', $customer->id)
                 ->whereIn('status', [OrderCharge::STATUS_PENDING, OrderCharge::STATUS_PARTIALLY_PAID])
                 ->orderBy('created_at', 'asc')
+                ->orderBy('id', 'asc')
                 ->lockForUpdate()
                 ->get();
+
+            if ($order !== null && $pendingCharges->isNotEmpty()) {
+                // Al cobrar un pedido específico en ruta/entrega, priorizar primero sus propios cargos
+                // para evitar que un adeudo antiguo deje "Parcialmente pagado" un pedido recién liquidado.
+                $pendingCharges = $pendingCharges
+                    ->sortBy(fn (OrderCharge $c) => [
+                        (int) $c->order_id === (int) $order->id ? 0 : 1,
+                        $c->created_at?->timestamp ?? 0,
+                        $c->id,
+                    ])
+                    ->values();
+            }
 
             // CASO A: No hay cargos pendientes en BD (pago directo sin deuda previa)
             if ($pendingCharges->isEmpty()) {
@@ -556,5 +569,69 @@ class DebtAndCreditService
             'notes' => $payment->notes,
             'date' => $payment->created_at?->copy()->setTimezone('America/Merida')->format('d/m/Y H:i'),
         ];
+    }
+
+    /**
+     * Obtiene los pagos vinculados a un pedido distinguiendo el monto aplicado al pedido actual
+     * frente a montos aplicados a otros pedidos previos (regla de asignación/FIFO).
+     */
+    public function getOrderPaymentsBreakdown(Order $order): array
+    {
+        $order->loadMissing([
+            'charges.allocations.payment.receivedBy',
+            'charges.allocations.payment.allocations.charge.order',
+            'payments.receivedBy',
+            'payments.allocations.charge.order',
+        ]);
+
+        $orderChargeIds = $order->charges->pluck('id');
+        $allOrderPayments = $order->payments
+            ->concat(
+                $order->charges
+                    ->flatMap(fn (OrderCharge $c) => $c->allocations->map(fn (PaymentChargeAllocation $a) => $a->payment))
+                    ->filter()
+            )
+            ->unique('id')
+            ->sortBy('id')
+            ->values();
+
+        return $allOrderPayments->map(function (OrderPayment $p) use ($orderChargeIds) {
+            $hasAllocations = $p->allocations->isNotEmpty();
+            $allocationsForOrder = $p->allocations->whereIn('order_charge_id', $orderChargeIds);
+            $otherAllocations = $p->allocations->whereNotIn('order_charge_id', $orderChargeIds);
+
+            $amountForOrder = $hasAllocations
+                ? round((float) $allocationsForOrder->sum('amount_applied'), 2)
+                : (float) $p->amount;
+            $bottlesForOrder = $hasAllocations
+                ? (int) $allocationsForOrder->sum('bottles_count')
+                : (int) $p->bottles_covered_count;
+
+            $otherAmount = $hasAllocations
+                ? round(max(0, (float) $p->amount - $amountForOrder), 2)
+                : 0.0;
+            $otherFolios = $otherAllocations
+                ->map(fn (PaymentChargeAllocation $a) => $a->charge?->order?->folio)
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            return [
+                'id' => $p->id,
+                'amount' => $amountForOrder,
+                'total_payment_amount' => (float) $p->amount,
+                'other_orders_amount' => $otherAmount,
+                'other_folios' => $otherFolios,
+                'cash_tendered' => (float) $p->cash_tendered,
+                'change_returned' => (float) $p->change_returned,
+                'bottles_count' => $bottlesForOrder,
+                'total_bottles_count' => (int) $p->bottles_covered_count,
+                'payment_method' => $p->payment_method,
+                'received_by' => $p->receivedBy?->name ?? 'Repartidor',
+                'notes' => $p->notes,
+                'date' => $p->created_at?->setTimezone('America/Merida')->format('d/m/Y H:i'),
+            ];
+        })->all();
     }
 }
