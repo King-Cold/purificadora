@@ -3,25 +3,33 @@ import LegalPolicyModal from '@/Components/LegalPolicyModal.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import {
     ArrowRight,
+    Award,
+    Camera,
     CheckCircle2,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
     Clock,
-    Crosshair,
+    Droplet,
     Droplets,
+    HelpCircle,
+    Home,
+    Map,
     MapPin,
     Menu,
-    MessageCircle,
     Navigation,
     Phone,
     RefreshCw,
+    Settings,
+    ShieldCheck,
     ShoppingBag,
     Smartphone,
+    Sparkles,
     Star,
-    Tag,
+    Store,
     Truck,
     X,
+    Zap,
 } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 
@@ -121,8 +129,9 @@ const storeOpenBadge = computed(() => {
         return {
             label: 'Abierto ahora',
             shortLabel: 'Abierto',
-            dotClass: 'bg-[#26845B] animate-pulse',
-            pillClass: 'bg-[#E8F5EE] text-[#26845B] border-[#BBE4CE]',
+            dotClass: 'bg-[#1EA95B]',
+            pillClass: 'bg-[#E6F8EE] text-[#116437] border-[#BDE8D0]',
+            textClass: 'text-[#116437]',
         };
     }
 
@@ -130,16 +139,18 @@ const storeOpenBadge = computed(() => {
         return {
             label: 'Cerrado · En descanso',
             shortLabel: 'Cerrado',
-            dotClass: 'bg-[#D99A27]',
-            pillClass: 'bg-[#FEF6E7] text-[#9A630C] border-[#F5DFB5]',
+            dotClass: 'bg-[#64748B]',
+            pillClass: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]',
+            textClass: 'text-[#475569]',
         };
     }
 
     return {
         label: 'Cerrado ahora',
         shortLabel: 'Cerrado',
-        dotClass: 'bg-[#E82147]',
-        pillClass: 'bg-[#FDECF3] text-[#B91C3C] border-[#F6C8DB]',
+        dotClass: 'bg-[#64748B]',
+        pillClass: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]',
+        textClass: 'text-[#475569]',
     };
 });
 
@@ -158,6 +169,7 @@ const navItems = [
 
 let isManualScrolling = false;
 let scrollTimeout = null;
+let scrollTicking = false;
 
 const scrollToSection = (e, id) => {
     if (e) e.preventDefault();
@@ -188,7 +200,7 @@ const scrollToSection = (e, id) => {
     if (scrollTimeout) clearTimeout(scrollTimeout);
 
     nextTick(() => {
-        const headerOffset = 68;
+        const headerOffset = 88;
         const scrollY = window.pageYOffset || window.scrollY || document.documentElement.scrollTop || 0;
         const rect = el.getBoundingClientRect();
         const targetPosition = Math.max(0, Math.round(rect.top + scrollY - headerOffset));
@@ -204,56 +216,119 @@ const scrollToSection = (e, id) => {
     });
 };
 
-onMounted(() => {
-    let ticking = false;
+const handleScroll = () => {
+    if (isManualScrolling) return;
 
-    const handleScroll = () => {
-        if (isManualScrolling) return;
+    if (!scrollTicking) {
+        window.requestAnimationFrame(() => {
+            const scrollY = window.pageYOffset || window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
 
-        if (!ticking) {
-            window.requestAnimationFrame(() => {
-                const scrollY = window.pageYOffset || window.scrollY || document.documentElement.scrollTop || 0;
+            if (window.innerHeight + scrollY >= document.documentElement.scrollHeight - 80) {
+                activeSection.value = 'contacto';
+                scrollTicking = false;
+                return;
+            }
 
-                if (window.innerHeight + scrollY >= document.documentElement.scrollHeight - 80) {
-                    activeSection.value = 'contacto';
-                    ticking = false;
+            const checkPosition = scrollY + 110;
+            const sectionIds = ['inicio', 'catalogo', 'como-funciona', 'comentarios', 'sucursal', 'preguntas', 'contacto'];
+
+            // En escritorio #comentarios y #sucursal comparten fila horizontal; repartir su rango vertical
+            const comEl = document.getElementById('comentarios');
+            const sucEl = document.getElementById('sucursal');
+            const pregEl = document.getElementById('preguntas');
+            if (comEl && sucEl && pregEl) {
+                const comTop = comEl.getBoundingClientRect().top + scrollY;
+                const sucTop = sucEl.getBoundingClientRect().top + scrollY;
+                const pregTop = pregEl.getBoundingClientRect().top + scrollY;
+                if (Math.abs(sucTop - comTop) < 40 && checkPosition >= comTop && checkPosition < pregTop) {
+                    const midBand = comTop + (pregTop - comTop) * 0.55;
+                    activeSection.value = checkPosition < midBand ? 'comentarios' : 'sucursal';
+                    scrollTicking = false;
                     return;
                 }
+            }
 
-                const checkPosition = scrollY + 90;
-                const sectionIds = ['inicio', 'catalogo', 'como-funciona', 'comentarios', 'sucursal', 'preguntas', 'contacto'];
-
-                for (let i = sectionIds.length - 1; i >= 0; i--) {
-                    const el = document.getElementById(sectionIds[i]);
-                    if (el) {
-                        const elTop = el.getBoundingClientRect().top + scrollY;
-                        if (checkPosition >= elTop) {
-                            activeSection.value = sectionIds[i];
-                            ticking = false;
-                            return;
-                        }
+            for (let i = sectionIds.length - 1; i >= 0; i--) {
+                const el = document.getElementById(sectionIds[i]);
+                if (el) {
+                    const elTop = el.getBoundingClientRect().top + scrollY;
+                    if (checkPosition >= elTop) {
+                        activeSection.value = sectionIds[i];
+                        scrollTicking = false;
+                        return;
                     }
                 }
-                activeSection.value = 'inicio';
-                ticking = false;
-            });
-            ticking = true;
-        }
-    };
+            }
+            activeSection.value = 'inicio';
+            scrollTicking = false;
+        });
+        scrollTicking = true;
+    }
+};
 
+let revealObserver = null;
+
+const setupScrollReveal = () => {
+    const nodes = Array.from(document.querySelectorAll('.landing-puritronic .landing-reveal'));
+    if (!nodes.length) return;
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion || typeof window.IntersectionObserver === 'undefined') {
+        nodes.forEach((el) => el.classList.add('is-visible'));
+        return;
+    }
+
+    const viewportBottom = window.innerHeight || document.documentElement.clientHeight || 800;
+    nodes.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < viewportBottom * 0.92) {
+            el.classList.add('is-visible');
+        } else {
+            el.classList.add('reveal-ready');
+        }
+    });
+
+    revealObserver = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    entry.target.classList.remove('reveal-ready');
+                    revealObserver?.unobserve(entry.target);
+                }
+            });
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -36px 0px' },
+    );
+
+    nodes.forEach((el) => {
+        if (el.classList.contains('reveal-ready')) {
+            revealObserver.observe(el);
+        }
+    });
+};
+
+onMounted(() => {
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
-
-    onUnmounted(() => {
-        window.removeEventListener('scroll', handleScroll);
-        if (scrollTimeout) clearTimeout(scrollTimeout);
-    });
+    nextTick(() => setupScrollReveal());
 });
 
-const openFaq = ref(0);
+onUnmounted(() => {
+    window.removeEventListener('scroll', handleScroll);
+    if (scrollTimeout) clearTimeout(scrollTimeout);
+    if (revealObserver) {
+        revealObserver.disconnect();
+        revealObserver = null;
+    }
+});
+
+const openFaq = ref(null);
 const toggleFaq = (index) => {
     openFaq.value = openFaq.value === index ? null : index;
 };
+
+const showBranchMap = ref(false);
 
 const expandedComments = ref({});
 const toggleComment = (index) => {
@@ -355,146 +430,151 @@ const bottleProducts = computed(() => {
     ];
 });
 
-const primaryProduct = computed(() => bottleProducts.value[0]);
-
 const steps = [
     {
-        num: '01',
+        num: '1',
         title: 'Haz tu pedido',
-        desc: 'Indica cuántos garrafones necesitas y elige tu domicilio en segundos.',
+        desc: 'Desde nuestra aplicación web selecciona tus garrafones.',
         icon: Smartphone,
-        tileClass: 'bg-[#EAF4FB] text-[#0071BA]',
-        badgeClass: 'text-[#0071BA]',
     },
     {
-        num: '02',
+        num: '2',
         title: 'Confirmación al instante',
-        desc: 'Recibe confirmación automática y consulta en tiempo real dónde va tu agua.',
-        icon: CheckCircle2,
-        tileClass: 'bg-[#E8F5EE] text-[#26845B]',
-        badgeClass: 'text-[#26845B]',
+        desc: 'Recibe la confirmación y sigue tu entrega en vivo.',
+        icon: Truck,
     },
     {
-        num: '03',
+        num: '3',
         title: 'Recibe en tu puerta',
-        desc: 'Entregamos tu agua purificada en modalidad Fijos o Cambios hasta tu hogar.',
-        icon: Truck,
-        tileClass: 'bg-[#EEEAF7] text-[#1E1545]',
-        badgeClass: 'text-[#1E1545]',
+        desc: 'Disfruta de tu agua purificada sin complicaciones.',
+        icon: Home,
     },
+];
+
+const heroHighlights = [
+    { label: 'Entrega a domicilio', icon: Home },
+    { label: 'Pedido en segundos', icon: Zap },
+    { label: 'Estado en vivo', icon: ShieldCheck },
+];
+
+const heroQualityItems = [
+    { title: 'Pureza 100%', subtitle: 'Ósmosis inversa', icon: Droplet },
+    { title: 'Sellado total', subtitle: 'Lavado a presión', icon: Award },
+    { title: 'Envío hoy', subtitle: 'Rápido a tu casa', icon: Home },
 ];
 </script>
 
 <template>
-    <Head title="Puritronic" />
+    <Head title="Puritronic · Agua purificada en Hocabá" />
 
-    <div class="min-h-screen bg-[#FFFFFF] font-sans antialiased text-[#211B35] selection:bg-[#1E1545] selection:text-white">
+    <div class="landing-puritronic min-h-screen bg-white text-[#0B2559] antialiased selection:bg-[#087FC4] selection:text-white">
         <!-- ========================================================================= -->
-        <!-- 1. BARRA SUPERIOR STICKY                                                  -->
+        <!-- 1. NAVBAR PILL FLOTANTE FIJA AL SCROLL                                    -->
         <!-- ========================================================================= -->
-        <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#E7E4ED]">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-16 gap-3">
-                    <!-- Logo -->
-                    <a href="#inicio" @click="scrollToSection($event, 'inicio')" class="flex items-center shrink-0">
-                        <img
-                            src="/images/logo.png"
-                            alt="Puritronic Agua Purificada"
-                            class="h-8 sm:h-9 w-auto object-contain"
-                        />
+        <header class="fixed top-0 left-0 right-0 z-50 pt-3 sm:pt-4 px-3 sm:px-6 pointer-events-none">
+            <div class="pointer-events-auto max-w-6xl mx-auto bg-white/95 rounded-full border border-[#DCEDF9] shadow-[0_6px_26px_rgba(11,59,120,0.09)] px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+                <!-- Logo -->
+                <a
+                    href="#inicio"
+                    @click="scrollToSection($event, 'inicio')"
+                    class="inline-flex items-center shrink-0 focus:outline-none"
+                >
+                    <img
+                        src="/images/logo.png"
+                        alt="Puritronic Agua Purificada"
+                        class="h-7 sm:h-8 w-auto object-contain"
+                    />
+                </a>
+
+                <!-- Navegación Desktop -->
+                <nav aria-label="Navegación principal" class="hidden lg:flex items-center gap-5 xl:gap-6">
+                    <a
+                        v-for="item in navItems"
+                        :key="item.id"
+                        :href="`#${item.id}`"
+                        @click="scrollToSection($event, item.id)"
+                        class="text-[13px] whitespace-nowrap py-1.5 relative transition-colors duration-150"
+                        :class="activeSection === item.id
+                            ? 'font-semibold text-[#0B3B78] after:absolute after:bottom-0 after:left-1/2 after:-translate-x-1/2 after:w-5 after:h-[2.5px] after:bg-[#0B3B78] after:rounded-full'
+                            : 'font-medium text-[#526071] hover:text-[#0B3B78]'"
+                    >
+                        {{ item.label }}
                     </a>
+                </nav>
 
-                    <!-- Navegación Desktop -->
-                    <nav class="hidden lg:flex items-center gap-6">
-                        <a
-                            v-for="item in navItems"
-                            :key="item.id"
-                            :href="`#${item.id}`"
-                            @click="scrollToSection($event, item.id)"
-                            class="text-[13.5px] whitespace-nowrap py-1.5 relative transition-colors duration-150"
-                            :class="activeSection === item.id
-                                ? 'font-semibold text-[#1E1545] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#D9266F] after:rounded-full'
-                                : 'font-medium text-[#777386] hover:text-[#211B35]'"
+                <!-- Acciones Desktop -->
+                <div class="hidden lg:flex items-center gap-3 shrink-0">
+                    <template v-if="$page.props.auth?.user">
+                        <Link
+                            :href="route('dashboard')"
+                            class="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-[#0B3B78] hover:bg-[#082E5E] rounded-full shadow-[0_3px_10px_rgba(11,59,120,0.2)] transition duration-150 min-h-[38px]"
                         >
-                            {{ item.label }}
-                        </a>
-                    </nav>
-
-                    <!-- Acciones Desktop -->
-                    <div class="hidden lg:flex items-center gap-2.5 shrink-0">
-                        <template v-if="$page.props.auth?.user">
-                            <Link
-                                :href="route('dashboard')"
-                                class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#1E1545] hover:bg-[#2B1F60] rounded-xl shadow-[0_1px_2px_rgba(30,21,69,0.12)] transition duration-150 min-h-[40px]"
-                            >
-                                <span>Ir a mi panel</span>
-                                <ArrowRight class="w-3.5 h-3.5" />
-                            </Link>
-                        </template>
-                        <template v-else>
-                            <Link
-                                v-if="canLogin"
-                                :href="route('login')"
-                                class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-[#211B35] hover:text-[#1E1545] hover:bg-[#F5F4F8] rounded-xl transition duration-150 min-h-[40px]"
-                            >
-                                Iniciar sesión
-                            </Link>
-                            <Link
-                                v-if="canRegister"
-                                :href="route('register')"
-                                class="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#1E1545] hover:bg-[#2B1F60] rounded-xl shadow-[0_1px_2px_rgba(30,21,69,0.12)] transition duration-150 min-h-[40px]"
-                            >
-                                Crear cuenta
-                            </Link>
-                        </template>
-                    </div>
-
-                    <!-- Controles Móvil (< lg): solo botón menú limpio -->
-                    <div class="flex lg:hidden items-center">
-                        <button
-                            @click="mobileMenuOpen = !mobileMenuOpen"
-                            type="button"
-                            class="w-10 h-10 rounded-xl flex items-center justify-center text-[#211B35] bg-[#F5F4F8] border border-[#E7E4ED] hover:bg-[#EEEAF7] transition focus:outline-none cursor-pointer"
-                            aria-label="Menú principal de navegación"
+                            <span>Ir a mi panel</span>
+                            <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
+                        </Link>
+                    </template>
+                    <template v-else>
+                        <Link
+                            v-if="canLogin"
+                            :href="route('login')"
+                            class="inline-flex items-center px-3 py-2 text-xs font-semibold text-[#0B2559] hover:text-[#087FC4] rounded-full transition duration-150 min-h-[38px]"
                         >
-                            <X v-if="mobileMenuOpen" class="w-5 h-5" />
-                            <Menu v-else class="w-5 h-5" />
-                        </button>
-                    </div>
+                            Iniciar sesión
+                        </Link>
+                        <Link
+                            v-if="canRegister"
+                            :href="route('register')"
+                            class="inline-flex items-center px-5 py-2.5 text-xs font-semibold text-white bg-[#0B3B78] hover:bg-[#082E5E] rounded-full shadow-[0_3px_10px_rgba(11,59,120,0.2)] transition duration-150 min-h-[38px]"
+                        >
+                            Crear cuenta
+                        </Link>
+                    </template>
                 </div>
+
+                <!-- Botón Menú Móvil -->
+                <button
+                    @click="mobileMenuOpen = !mobileMenuOpen"
+                    type="button"
+                    class="lg:hidden w-9 h-9 rounded-full flex items-center justify-center text-[#0B3B78] bg-[#E5F4FD] border border-[#C6E5FA] hover:bg-[#DDF2FC] transition cursor-pointer shrink-0"
+                    aria-label="Menú principal de navegación"
+                    :aria-expanded="mobileMenuOpen"
+                >
+                    <X v-if="mobileMenuOpen" class="w-4 h-4" aria-hidden="true" />
+                    <Menu v-else class="w-4 h-4" aria-hidden="true" />
+                </button>
             </div>
 
             <!-- Backdrop móvil -->
             <div
                 v-show="mobileMenuOpen"
                 @click="mobileMenuOpen = false"
-                class="lg:hidden fixed inset-0 top-16 bg-[#1E1545]/25 backdrop-blur-[2px] z-40"
+                class="lg:hidden fixed inset-0 bg-[#0B2559]/20 -z-10 pointer-events-auto"
                 aria-hidden="true"
-            />
+            ></div>
 
             <!-- Menú desplegable móvil -->
             <div
                 v-show="mobileMenuOpen"
-                class="lg:hidden absolute top-16 left-0 right-0 bg-white border-b border-[#E7E4ED] shadow-xl py-3 px-4 sm:px-6 space-y-1 z-50 max-h-[calc(100vh-4rem)] overflow-y-auto"
+                class="lg:hidden pointer-events-auto mt-2 max-w-6xl mx-auto bg-white rounded-3xl border border-[#DCEDF9] shadow-lg py-3.5 px-4 space-y-1 max-h-[calc(100vh-5.5rem)] overflow-y-auto"
             >
                 <a
                     v-for="item in navItems"
                     :key="item.id"
                     :href="`#${item.id}`"
                     @click="scrollToSection($event, item.id)"
-                    class="block px-3.5 py-2.5 text-sm rounded-xl transition-colors"
+                    class="block px-4 py-2.5 text-sm rounded-2xl transition-colors"
                     :class="activeSection === item.id
-                        ? 'font-semibold text-[#1E1545] bg-[#EEEAF7]'
-                        : 'font-medium text-[#777386] hover:text-[#211B35] hover:bg-[#F5F4F8]'"
+                        ? 'font-semibold text-[#0B3B78] bg-[#E5F4FD]'
+                        : 'font-medium text-[#526071] hover:text-[#0B2559] hover:bg-[#F3FAFE]'"
                 >
                     {{ item.label }}
                 </a>
 
-                <div class="pt-3 mt-2 border-t border-[#E7E4ED] grid grid-cols-2 gap-2">
+                <div class="pt-3 mt-2 border-t border-[#E2EFF8] grid grid-cols-2 gap-2.5">
                     <template v-if="$page.props.auth?.user">
                         <Link
                             :href="route('dashboard')"
-                            class="col-span-2 text-center py-2.5 text-sm font-semibold text-white bg-[#1E1545] rounded-xl"
+                            class="col-span-2 text-center py-2.5 text-sm font-semibold text-white bg-[#0B3B78] hover:bg-[#082E5E] rounded-full transition"
                         >
                             Ir a mi panel
                         </Link>
@@ -503,14 +583,14 @@ const steps = [
                         <Link
                             v-if="canLogin"
                             :href="route('login')"
-                            class="text-center py-2.5 text-sm font-semibold text-[#211B35] bg-[#F5F4F8] border border-[#E7E4ED] rounded-xl"
+                            class="text-center py-2.5 text-sm font-semibold text-[#0B3B78] bg-[#E5F4FD] border border-[#C6E5FA] rounded-full transition"
                         >
                             Iniciar sesión
                         </Link>
                         <Link
                             v-if="canRegister"
                             :href="route('register')"
-                            class="text-center py-2.5 text-sm font-semibold text-white bg-[#1E1545] rounded-xl"
+                            class="text-center py-2.5 text-sm font-semibold text-white bg-[#0B3B78] hover:bg-[#082E5E] rounded-full transition"
                         >
                             Crear cuenta
                         </Link>
@@ -520,105 +600,171 @@ const steps = [
         </header>
 
         <!-- ========================================================================= -->
-        <!-- 2. HERO MODERNO Y LIMPIO (ESPACIOS AMPLIOS Y MOBILE-FIRST)                -->
+        <!-- 2. HERO CON ONDAS AZULES SUAVES + FOTO DE REPARTIDOR + BARRA FLOTANTE      -->
         <!-- ========================================================================= -->
-        <section id="inicio" class="scroll-mt-16 relative bg-white overflow-hidden border-b border-[#E7E4ED]">
-            <!-- Decoración sutil en fondo sin recargar -->
-            <div class="absolute -top-24 -right-24 w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-[#EAF4FB]/70 blur-3xl pointer-events-none" aria-hidden="true" />
-            <div class="absolute -bottom-24 -left-24 w-64 sm:w-80 h-64 sm:h-80 rounded-full bg-[#EEEAF7]/65 blur-3xl pointer-events-none" aria-hidden="true" />
+        <section
+            id="inicio"
+            class="scroll-mt-16 relative bg-[#F7FBFF] pt-[92px] sm:pt-[116px] pb-10 sm:pb-12 lg:pb-14 overflow-hidden border-b border-[#D6EAFB]"
+        >
+            <!-- Fondo curvo proporcional en móvil/tablet (sin deformación vertical) -->
+            <svg
+                viewBox="0 0 430 200"
+                preserveAspectRatio="xMidYMin slice"
+                class="lg:hidden absolute top-0 inset-x-0 w-full h-[200px] pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,0 L430,0 L430,108 C335,148 235,88 135,128 C75,152 30,142 0,122 Z"
+                    fill="#DCF0FD"
+                    fill-opacity="0.82"
+                />
+            </svg>
+            <svg
+                viewBox="0 0 430 140"
+                preserveAspectRatio="xMidYMax slice"
+                class="lg:hidden absolute bottom-0 inset-x-0 w-full h-[140px] pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,48 C115,16 245,92 430,36 L430,140 L0,140 Z"
+                    fill="#D6EEFD"
+                    fill-opacity="0.92"
+                />
+            </svg>
 
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 relative z-10">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                    <!-- Columna izquierda: Mensaje principal y acciones -->
-                    <div class="lg:col-span-6 space-y-5 text-center lg:text-left">
-                        <div class="inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-full bg-[#F5F4F8] border border-[#E7E4ED] text-xs font-semibold text-[#211B35]">
-                            <span class="inline-flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full" :class="storeOpenBadge.dotClass" />
-                                <span :class="isStoreOpen ? 'text-[#26845B]' : 'text-[#B91C3C]'">{{ storeOpenBadge.label }}</span>
+            <!-- Curvas suaves azul cielo en escritorio (proporción preservada) -->
+            <svg
+                viewBox="0 0 1440 760"
+                preserveAspectRatio="xMidYMid slice"
+                class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <!-- Forma suave superior izquierda -->
+                <path
+                    d="M0,0 L420,0 C310,90 190,140 165,280 C140,420 55,470 0,530 Z"
+                    fill="#DCF0FD"
+                    fill-opacity="0.78"
+                />
+                <!-- Curva inferior izquierda suave -->
+                <path
+                    d="M0,560 C150,515 265,620 470,695 C630,750 820,690 1040,680 L1440,655 L1440,760 L0,760 Z"
+                    fill="#D6EEFD"
+                    fill-opacity="0.9"
+                />
+                <!-- Curva superior derecha detrás de la composición del repartidor -->
+                <path
+                    d="M840,0 L1440,0 L1440,560 C1300,590 1120,560 1000,450 C880,340 850,140 840,0 Z"
+                    fill="#DDF2FC"
+                    fill-opacity="0.72"
+                />
+            </svg>
+
+            <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 xl:gap-6 items-center">
+                    <!-- Columna izquierda: Estado, Título, CTAs y Beneficios -->
+                    <div class="lg:col-span-5 space-y-5 sm:space-y-6 text-center lg:text-left">
+                        <!-- Badge estado y horario -->
+                        <div class="hero-anim-1 inline-flex flex-wrap items-center justify-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#DDF2FC] border border-[#C0E4FA] text-xs">
+                            <span class="inline-flex items-center gap-1.5 font-semibold" :class="storeOpenBadge.textClass">
+                                <span class="w-2 h-2 rounded-full" :class="storeOpenBadge.dotClass"></span>
+                                <span>{{ storeOpenBadge.label }}</span>
                             </span>
-                            <span class="text-[#C8C2D6]">·</span>
-                            <span class="text-[#0071BA]">{{ formattedScheduleDisplay.opening }} – {{ formattedScheduleDisplay.closing }}</span>
+                            <span class="text-[#9AC5E4]" aria-hidden="true">|</span>
+                            <span class="inline-flex items-center gap-1.5 font-semibold text-[#0B2559] tabular-nums">
+                                <Clock class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
+                                <span>{{ formattedScheduleDisplay.opening }} – {{ formattedScheduleDisplay.closing }}</span>
+                            </span>
                         </div>
 
-                        <h1 class="text-3xl sm:text-5xl lg:text-[52px] font-bold text-[#211B35] tracking-tight leading-[1.1]">
-                            Tu garrafón lleno y fresco,
-                            <span class="text-[#0071BA] block sm:inline"> directo hasta tu puerta.</span>
-                        </h1>
+                        <!-- Titular principal con chispa azul de agua -->
+                        <div class="hero-anim-2 relative inline-block max-w-xl">
+                            <h1 class="text-3xl sm:text-5xl lg:text-[44px] xl:text-[50px] font-bold text-[#0B2559] tracking-tight leading-[1.12]">
+                                Tu garrafón lleno y fresco,
+                                <span class="text-[#0E84D4] block sm:inline"> directo hasta tu puerta.</span>
+                            </h1>
 
-                        <p class="text-sm sm:text-base text-[#777386] max-w-lg mx-auto lg:mx-0 leading-relaxed">
+                            <!-- Imagen reutilizable de gotitas azules -->
+                            <img
+                                src="/images/landing-water-drops.png"
+                                alt=""
+                                class="hidden sm:block absolute -top-3 -right-8 w-7 h-auto pointer-events-none select-none"
+                                aria-hidden="true"
+                            />
+                        </div>
+
+                        <p class="hero-anim-2 text-sm sm:text-base text-[#4B5E73] max-w-lg mx-auto lg:mx-0 leading-relaxed">
                             Haz tu pedido desde el celular en segundos, sigue la entrega en tiempo real y olvídate de salir a cargar garrafones.
                         </p>
 
-                        <!-- Botones principales -->
-                        <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3">
+                        <!-- Botones Pill -->
+                        <div class="hero-anim-3 pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3">
                             <Link
                                 :href="$page.props.auth?.user ? route('dashboard') : route('auth.portal')"
-                                class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-white text-sm bg-[#1E1545] hover:bg-[#2B1F60] shadow-[0_4px_14px_rgba(30,21,69,0.18)] transition duration-150 min-h-[48px]"
+                                class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full font-semibold text-white text-sm bg-[#0B3B78] hover:bg-[#082E5E] shadow-[0_8px_20px_rgba(11,59,120,0.22)] transition duration-150 min-h-[48px]"
                             >
+                                <ShoppingBag class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span>{{ $page.props.auth?.user ? 'Ir a mi panel' : 'Pedir agua ahora' }}</span>
-                                <ArrowRight class="w-4 h-4" />
+                                <ArrowRight class="w-4 h-4 shrink-0" aria-hidden="true" />
                             </Link>
 
                             <a
                                 href="https://wa.me/529991404397?text=Hola,%20quisiera%20pedir%20un%20garrafón%20de%20agua%20a%20domicilio"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-semibold text-[#26845B] bg-[#E8F5EE] hover:bg-[#D8EFE3] border border-[#BBE4CE] transition duration-150 text-sm min-h-[48px]"
+                                class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full font-semibold text-[#115E35] bg-[#E8F9F0] hover:bg-[#D6F4E5] border border-[#52CF88] transition duration-150 text-sm min-h-[48px]"
                             >
-                                <MessageCircle class="w-4 h-4" />
+                                <span class="w-5 h-5 rounded-full bg-[#25D366] text-white inline-flex items-center justify-center shrink-0">
+                                    <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.391c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.422 1.344-1.969 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.328-1.766-.656-3.094-1.344-5.109-4.469-5.266-4.672-.156-.203-1.266-1.688-1.266-3.219 0-1.531.797-2.281 1.078-2.594.281-.313.609-.391.813-.391.203 0 .406 0 .578.016.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.156.344-.313.531-.156.188-.328.406-.469.547-.156.156-.328.328-.141.641.188.313.844 1.391 1.813 2.25 1.25 1.109 2.297 1.453 2.609 1.609.313.156.5.125.688-.078.188-.203.797-.938 1.016-1.25.219-.313.438-.266.734-.156.297.109 1.891.891 2.219 1.047.328.156.547.234.625.359.078.125.078.734-.172 1.438z"/>
+                                    </svg>
+                                </span>
                                 <span>Pedir por WhatsApp</span>
                             </a>
                         </div>
 
-                        <!-- Chips compactos de confianza (responsivos en 3 columnas compactas) -->
-                        <div class="pt-4 border-t border-[#E7E4ED] grid grid-cols-3 gap-2 sm:gap-3">
-                            <div class="p-2.5 sm:p-3 rounded-2xl bg-[#F5F4F8] border border-[#E7E4ED] flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 text-center sm:text-left">
-                                <div class="w-8 h-8 rounded-xl bg-[#EAF4FB] text-[#0071BA] flex items-center justify-center shrink-0">
-                                    <Truck class="w-4 h-4" />
-                                </div>
-                                <span class="text-[11px] sm:text-xs font-semibold text-[#211B35] leading-tight">Entrega a domicilio</span>
-                            </div>
-
-                            <div class="p-2.5 sm:p-3 rounded-2xl bg-[#F5F4F8] border border-[#E7E4ED] flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 text-center sm:text-left">
-                                <div class="w-8 h-8 rounded-xl bg-[#E8F5EE] text-[#26845B] flex items-center justify-center shrink-0">
-                                    <Smartphone class="w-4 h-4" />
-                                </div>
-                                <span class="text-[11px] sm:text-xs font-semibold text-[#211B35] leading-tight">Pedido en segundos</span>
-                            </div>
-
-                            <div class="p-2.5 sm:p-3 rounded-2xl bg-[#F5F4F8] border border-[#E7E4ED] flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 text-center sm:text-left">
-                                <div class="w-8 h-8 rounded-xl bg-[#EEEAF7] text-[#1E1545] flex items-center justify-center shrink-0">
-                                    <Crosshair class="w-4 h-4" />
-                                </div>
-                                <span class="text-[11px] sm:text-xs font-semibold text-[#211B35] leading-tight">Estado en vivo</span>
+                        <!-- Tira compacta de beneficios con línea vertical divisoria -->
+                        <div class="hero-anim-3 pt-4 grid grid-cols-3 divide-x divide-[#CFE3F2] max-w-lg mx-auto lg:mx-0">
+                            <div
+                                v-for="(item, idx) in heroHighlights"
+                                :key="item.label"
+                                class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-1.5 sm:gap-2 text-center sm:text-left"
+                                :class="idx === 0 ? 'pr-2 sm:pr-4' : idx === 1 ? 'px-2 sm:px-4' : 'pl-2 sm:pl-4'"
+                            >
+                                <component :is="item.icon" class="w-4 h-4 text-[#0E84D4] shrink-0" aria-hidden="true" />
+                                <span class="text-[11px] sm:text-xs font-medium text-[#0B2559] leading-tight">
+                                    {{ item.label }}
+                                </span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Columna derecha: Visual + Tarjeta flotante de precios rápidos -->
-                    <div class="lg:col-span-6">
-                        <div class="relative bg-[#F5F4F8] border border-[#E7E4ED] rounded-3xl p-5 sm:p-8 flex flex-col items-center justify-center overflow-hidden">
+                    <!-- Columna derecha: Foto del repartidor ampliada con bordes orgánicos + barra flotante -->
+                    <div class="lg:col-span-7 relative">
+                        <div class="relative w-full max-w-2xl lg:max-w-none mx-auto">
                             <img
-                                src="/images/hero-drinking-water.svg"
-                                alt="Puritronic - Entrega de garrafones a domicilio"
-                                class="w-full max-w-[260px] sm:max-w-[340px] lg:max-w-[390px] h-auto object-contain mx-auto"
+                                src="/images/landing-hero-driver.png"
+                                alt="Repartidor Puritronic entregando garrafón de agua purificada en puerta"
+                                class="hero-anim-photo w-full max-w-full lg:w-[104%] lg:-ml-[2%] lg:max-w-none h-auto object-contain select-none relative z-10"
                             />
 
-                            <!-- Barra de beneficios de calidad -->
-                            <div
-                                class="w-full mt-4 bg-white border border-[#E7E4ED] rounded-2xl p-3.5 sm:p-4 shadow-[0_6px_20px_rgba(30,21,69,0.06)] grid grid-cols-3 divide-x divide-[#E7E4ED] text-center"
-                            >
-                                <div class="px-1.5 sm:px-2">
-                                    <span class="block text-xs sm:text-sm font-bold text-[#0071BA]">Pureza 100%</span>
-                                    <span class="block text-[10px] sm:text-xs font-medium text-[#777386] mt-0.5">Ósmosis inversa</span>
-                                </div>
-                                <div class="px-1.5 sm:px-2">
-                                    <span class="block text-xs sm:text-sm font-bold text-[#26845B]">Sellado total</span>
-                                    <span class="block text-[10px] sm:text-xs font-medium text-[#777386] mt-0.5">Lavado a presión</span>
-                                </div>
-                                <div class="px-1.5 sm:px-2">
-                                    <span class="block text-xs sm:text-sm font-bold text-[#1E1545]">Envío hoy</span>
-                                    <span class="block text-[10px] sm:text-xs font-medium text-[#777386] mt-0.5">Rápido a tu casa</span>
+                            <!-- Tarjeta flotante de calidad superpuesta sobre la onda azul -->
+                            <div class="hero-anim-4 relative z-20 -mt-10 sm:-mt-16 mx-2 sm:mx-8 lg:mx-10 bg-white border border-[#DFEEF8] rounded-2xl shadow-[0_12px_30px_rgba(11,59,120,0.12)] px-2.5 sm:px-5 py-3 sm:py-4 grid grid-cols-3 divide-x divide-[#E3EFF8]">
+                                <div
+                                    v-for="q in heroQualityItems"
+                                    :key="q.title"
+                                    class="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 px-1.5 sm:px-2 text-center sm:text-left"
+                                >
+                                    <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#E5F4FD] text-[#0E84D4] flex items-center justify-center shrink-0">
+                                        <component :is="q.icon" class="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="block text-[11px] sm:text-xs font-bold text-[#0B2559] leading-tight">
+                                            {{ q.title }}
+                                        </span>
+                                        <span class="block text-[10px] sm:text-[11px] text-[#5E7187] mt-0.5 leading-tight">
+                                            {{ q.subtitle }}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -628,463 +774,798 @@ const steps = [
         </section>
 
         <!-- ========================================================================= -->
-        <!-- 3. PRESENTACIONES Y PRECIOS                                               -->
+        <!-- 3. PRECIOS (GARRAFÓN DE 20 LITROS)                                        -->
         <!-- ========================================================================= -->
-        <section id="catalogo" class="scroll-mt-16 py-12 sm:py-16 bg-[#F5F4F8] border-b border-[#E7E4ED]">
+        <section id="catalogo" class="scroll-mt-24 relative py-14 sm:py-20 bg-[#FAFDFF] overflow-hidden border-b border-[#DCECF9]">
             <span id="precios" class="sr-only"></span>
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#EAF4FB] text-[#0071BA] border border-[#C8E3F6] mb-3">
-                        <Droplets class="w-3.5 h-3.5" />
-                        Garrafón 20 L
+
+            <!-- Curvas de fondo proporcionales en móvil/tablet -->
+            <svg
+                viewBox="0 0 430 120"
+                preserveAspectRatio="xMidYMin slice"
+                class="lg:hidden absolute top-0 inset-x-0 w-full h-[120px] pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,0 L165,0 C125,48 65,78 0,96 Z"
+                    fill="#E3F3FD"
+                    fill-opacity="0.85"
+                />
+                <path
+                    d="M310,0 L430,0 L430,86 C375,70 340,36 310,0 Z"
+                    fill="#E8F5FE"
+                    fill-opacity="0.9"
+                />
+            </svg>
+            <svg
+                viewBox="0 0 430 96"
+                preserveAspectRatio="xMidYMax slice"
+                class="lg:hidden absolute bottom-0 inset-x-0 w-full h-[96px] pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M225,96 C295,62 355,34 430,22 L430,96 Z"
+                    fill="#087FC4"
+                    fill-opacity="0.16"
+                />
+                <path
+                    d="M295,96 C345,76 385,60 430,54 L430,96 Z"
+                    fill="#0B3B78"
+                    fill-opacity="0.9"
+                />
+            </svg>
+
+            <!-- Curvas limpias azul cielo y azul marino en escritorio -->
+            <svg
+                viewBox="0 0 1440 620"
+                preserveAspectRatio="xMidYMid slice"
+                class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,0 L310,0 C235,95 165,165 115,310 C80,410 35,485 0,535 Z"
+                    fill="#E4F4FE"
+                    fill-opacity="0.85"
+                />
+                <path
+                    d="M1170,0 L1440,0 L1440,420 C1340,340 1275,205 1235,95 C1215,45 1195,18 1170,0 Z"
+                    fill="#E9F6FE"
+                    fill-opacity="0.85"
+                />
+                <path
+                    d="M1010,620 C1120,565 1235,455 1345,390 C1385,365 1415,355 1440,350 L1440,620 Z"
+                    fill="#DDF2FC"
+                />
+                <path
+                    d="M1085,620 C1190,565 1290,480 1380,435 C1405,422 1425,416 1440,412 L1440,620 Z"
+                    fill="#0E84D4"
+                    fill-opacity="0.88"
+                />
+                <path
+                    d="M1165,620 C1255,580 1335,530 1440,498 L1440,620 Z"
+                    fill="#0B3B78"
+                />
+            </svg>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="landing-reveal text-center max-w-xl mx-auto mb-10 sm:mb-12">
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)] mb-3.5">
+                        <Droplets class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
+                        <span>Nuestros precios</span>
                     </span>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-[#211B35] tracking-tight">
-                        Precios claros y sin sorpresas
+                    <h2 class="text-2xl sm:text-4xl font-bold text-[#0B2559] tracking-tight">
+                        Precios claros y <span class="text-[#087FC4]">sin sorpresas</span>
                     </h2>
-                    <p class="mt-2 text-sm sm:text-base text-[#777386]">
-                        Elige recargar en sucursal o recibir tus garrafones directamente en casa.
+                    <p class="mt-2.5 text-sm sm:text-base text-[#526071]">
+                        Elige recargar en sucursal o recibir tus garrafones directo en tu hogar.
                     </p>
+                    <div class="w-9 h-[3px] rounded-full bg-[#087FC4] mx-auto mt-3.5" aria-hidden="true"></div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 max-w-4xl mx-auto items-stretch">
-                    <!-- Tarjeta 1: Producto 20 L -->
+                <div class="landing-reveal landing-reveal-delay-1 max-w-[900px] mx-auto relative">
+                    <!-- Gotitas azules reutilizables en los bordes de la tarjeta -->
+                    <img
+                        src="/images/landing-water-drops.png"
+                        alt=""
+                        class="hidden md:block absolute top-12 -left-11 w-8 h-auto -scale-x-100 pointer-events-none select-none"
+                        aria-hidden="true"
+                    />
+                    <img
+                        src="/images/landing-water-drops.png"
+                        alt=""
+                        class="hidden md:block absolute top-8 -right-11 w-8 h-auto pointer-events-none select-none"
+                        aria-hidden="true"
+                    />
+
                     <div
                         v-for="product in bottleProducts"
                         :key="product.id"
-                        class="bg-white rounded-3xl border border-[#E7E4ED] shadow-[0_2px_10px_rgba(33,27,53,0.03)] overflow-hidden flex flex-col justify-between"
+                        class="bg-white rounded-[28px] border border-[#DCEAF3] shadow-[0_14px_40px_rgba(11,59,120,0.08)] p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 items-stretch"
                     >
-                        <div>
-                            <div class="bg-[#F5F4F8]/80 border-b border-[#E7E4ED] px-6 py-6 flex flex-col items-center text-center">
-                                <span
-                                    class="self-end inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border"
-                                    :class="product.isAvailableForDelivery
-                                        ? 'bg-[#E8F5EE] text-[#26845B] border-[#BBE4CE]'
-                                        : 'bg-[#FDECF3] text-[#D9266F] border-[#F6C8DB]'"
-                                >
-                                    <span
-                                        class="w-1.5 h-1.5 rounded-full"
-                                        :class="product.isAvailableForDelivery ? 'bg-[#26845B]' : 'bg-[#D9266F]'"
-                                    />
-                                    {{ product.availabilityLabel }}
-                                </span>
-
-                                <div class="mt-2 w-28 h-28 rounded-full bg-white border border-[#E7E4ED] flex items-center justify-center p-3 shadow-[0_4px_14px_rgba(33,27,53,0.05)]">
-                                    <img
-                                        :src="product.image"
-                                        :alt="product.imageAlt"
-                                        class="max-h-full max-w-full object-contain"
-                                        loading="lazy"
-                                    />
-                                </div>
-
-                                <h3 class="mt-4 text-lg font-bold text-[#211B35]">
-                                    Garrafón de 20 litros
-                                </h3>
-                                <p class="text-xs text-[#777386] mt-0.5">Precios vigentes en MXN</p>
-                            </div>
-
-                            <div class="px-6 py-2 divide-y divide-[#E7E4ED] text-sm">
-                                <div v-if="product.isAvailableForDelivery && product.homePrice" class="py-3 flex items-center justify-between">
-                                    <span class="text-[#777386] font-medium">Llenado a domicilio</span>
-                                    <span class="text-base font-bold text-[#0071BA] tabular-nums">${{ product.homePrice }} MXN</span>
-                                </div>
-
-                                <div v-if="product.storePrice" class="py-3 flex items-center justify-between">
-                                    <span class="text-[#777386] font-medium">Llenado en planta</span>
-                                    <span class="text-base font-bold text-[#26845B] tabular-nums">${{ product.storePrice }} MXN</span>
-                                </div>
-
-                                <div v-if="product.newBottlePrice" class="py-3 flex items-center justify-between">
-                                    <span class="text-[#777386] font-medium">Envase nuevo</span>
-                                    <span class="text-base font-bold text-[#D9266F] tabular-nums">${{ product.newBottlePrice }} MXN</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="p-6 pt-3">
-                            <Link
-                                :href="route('auth.portal')"
-                                class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-sm text-white bg-[#1E1545] hover:bg-[#2B1F60] shadow-[0_1px_2px_rgba(30,21,69,0.12)] transition duration-150 min-h-[44px]"
+                        <!-- Presentación visual del garrafón -->
+                        <div class="md:col-span-5 bg-gradient-to-b from-[#EFF7FE] to-[#E2F2FD] border border-[#D4EBFB] rounded-[20px] p-5 sm:p-6 flex flex-col items-center justify-between text-center relative overflow-hidden">
+                            <span
+                                class="relative z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border bg-white/95 shadow-[0_2px_8px_rgba(11,59,120,0.05)]"
+                                :class="product.isAvailableForDelivery ? 'text-[#089D9B] border-[#BFE8E7]' : 'text-[#475569] border-[#CBD5E1]'"
                             >
-                                <ShoppingBag class="w-4 h-4" />
-                                <span>Pedir a domicilio</span>
-                            </Link>
-                        </div>
-                    </div>
-
-                    <!-- Tarjeta 2: Modalidades -->
-                    <div class="bg-white rounded-3xl border border-[#E7E4ED] shadow-[0_2px_10px_rgba(33,27,53,0.03)] p-6 flex flex-col justify-between space-y-5">
-                        <div class="space-y-4">
-                            <div>
-                                <h3 class="text-lg font-bold text-[#211B35]">
-                                    Modalidades de servicio
-                                </h3>
-                                <p class="text-xs sm:text-sm text-[#777386] mt-1">
-                                    Elige cómo prefieres entregar y recibir tus garrafones de 20 L.
-                                </p>
-                            </div>
-
-                            <div class="space-y-3">
-                                <div class="p-4 rounded-2xl bg-[#EEEAF7]/55 border border-[#D8CEEE] space-y-1.5">
-                                    <div class="flex items-center gap-2.5">
-                                        <div class="w-8 h-8 rounded-xl bg-[#1E1545] text-white flex items-center justify-center shrink-0">
-                                            <Tag class="w-4 h-4" />
-                                        </div>
-                                        <div>
-                                            <h4 class="text-sm font-semibold text-[#211B35]">Fijos · Tus propios envases</h4>
-                                        </div>
-                                    </div>
-                                    <p class="text-xs text-[#777386] leading-relaxed pl-10">
-                                        Recogemos tus garrafones rotulados, los lavamos y llenamos en planta y te devolvemos exactamente los mismos.
-                                    </p>
-                                </div>
-
-                                <div class="p-4 rounded-2xl bg-[#EAF4FB]/70 border border-[#C8E3F6] space-y-1.5">
-                                    <div class="flex items-center gap-2.5">
-                                        <div class="w-8 h-8 rounded-xl bg-[#0071BA] text-white flex items-center justify-center shrink-0">
-                                            <RefreshCw class="w-4 h-4" />
-                                        </div>
-                                        <div>
-                                            <h4 class="text-sm font-semibold text-[#211B35]">Cambios · Al instante</h4>
-                                        </div>
-                                    </div>
-                                    <p class="text-xs text-[#777386] leading-relaxed pl-10">
-                                        Entregas tus envases vacíos al repartidor y recibes garrafones llenos y sellados en la misma visita.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="p-3.5 rounded-2xl bg-[#E8F5EE]/80 border border-[#BBE4CE] flex items-center justify-between gap-2 text-xs">
-                            <span class="inline-flex items-center gap-2 font-semibold text-[#26845B]">
-                                <CheckCircle2 class="w-4 h-4 shrink-0" />
-                                Mismo precio en ambas modalidades
+                                <span
+                                    class="w-1.5 h-1.5 rounded-full"
+                                    :class="product.isAvailableForDelivery ? 'bg-[#089D9B]' : 'bg-[#64748B]'"
+                                ></span>
+                                {{ product.availabilityLabel }}
                             </span>
-                            <span class="font-bold text-[#211B35] shrink-0">20 L</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
 
-        <!-- ========================================================================= -->
-        <!-- 4. CÓMO FUNCIONA (3 PASOS CLAROS)                                         -->
-        <!-- ========================================================================= -->
-        <section id="como-funciona" class="scroll-mt-16 py-12 sm:py-16 bg-white border-b border-[#E7E4ED]">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#E8F5EE] text-[#26845B] border border-[#BBE4CE] mb-3">
-                        Rápido y sencillo
-                    </span>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-[#211B35] tracking-tight">
-                        Pide tu agua en tres pasos
-                    </h2>
-                </div>
+                            <div class="relative my-4 sm:my-5 flex items-center justify-center w-full h-44 sm:h-48">
+                                <!-- Halo y salpicadura limpia detrás del garrafón -->
+                                <svg
+                                    viewBox="0 0 220 170"
+                                    class="absolute inset-0 m-auto w-52 h-44 pointer-events-none select-none"
+                                    aria-hidden="true"
+                                >
+                                    <circle cx="110" cy="84" r="68" fill="#FFFFFF" fill-opacity="0.72" />
+                                    <path
+                                        d="M28,116 C56,144 164,144 192,116 C174,132 142,142 110,142 C78,142 46,132 28,116 Z"
+                                        fill="#56B6F7"
+                                        fill-opacity="0.35"
+                                    />
+                                    <path
+                                        d="M40,104 C62,126 158,126 180,104 C162,120 136,128 110,128 C84,128 58,120 40,104 Z"
+                                        fill="#087FC4"
+                                        fill-opacity="0.22"
+                                    />
+                                    <circle cx="38" cy="88" r="3" fill="#56B6F7" fill-opacity="0.65" />
+                                    <circle cx="184" cy="84" r="3.5" fill="#087FC4" fill-opacity="0.45" />
+                                    <circle cx="176" cy="100" r="2" fill="#56B6F7" fill-opacity="0.75" />
+                                </svg>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 max-w-5xl mx-auto">
-                    <div
-                        v-for="step in steps"
-                        :key="step.num"
-                        class="bg-[#F5F4F8]/70 border border-[#E7E4ED] rounded-3xl p-6 flex flex-col justify-between space-y-4 hover:bg-white hover:shadow-[0_6px_22px_rgba(33,27,53,0.05)] transition duration-150"
-                    >
-                        <div class="flex items-center justify-between">
-                            <div class="w-11 h-11 rounded-2xl flex items-center justify-center" :class="step.tileClass">
-                                <component :is="step.icon" class="w-5 h-5" />
-                            </div>
-                            <span class="text-xs font-bold tabular-nums px-2.5 py-1 rounded-full bg-white border border-[#E7E4ED]" :class="step.badgeClass">
-                                Paso {{ step.num }}
-                            </span>
-                        </div>
-
-                        <div>
-                            <h3 class="text-base font-bold text-[#211B35]">
-                                {{ step.title }}
-                            </h3>
-                            <p class="text-xs sm:text-sm text-[#777386] mt-1.5 leading-relaxed">
-                                {{ step.desc }}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ========================================================================= -->
-        <!-- 5. OPINIONES DE CLIENTES                                                  -->
-        <!-- ========================================================================= -->
-        <section id="comentarios" class="scroll-mt-16 py-12 sm:py-16 bg-[#F5F4F8] border-b border-[#E7E4ED]">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 max-w-6xl mx-auto mb-6 sm:mb-8">
-                    <div class="text-center sm:text-left">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E7E4ED] mb-3 shadow-sm">
-                            <div class="flex text-amber-400 gap-0.5">
-                                <Star
-                                    v-for="n in 5"
-                                    :key="n"
-                                    class="w-3.5 h-3.5"
-                                    :class="comments.length === 0 || n <= Math.round(reviewsMeta?.average || 5) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'"
+                                <img
+                                    :src="product.image"
+                                    :alt="product.imageAlt"
+                                    class="relative z-10 h-40 sm:h-44 w-auto object-contain drop-shadow-[0_12px_20px_rgba(8,127,196,0.18)]"
+                                    loading="lazy"
                                 />
                             </div>
-                            <span class="text-xs font-semibold text-[#211B35]">
-                                <template v-if="(reviewsMeta?.count || comments.length) > 0">
-                                    {{ Number(reviewsMeta?.average || 5).toFixed(1) }} calificación promedio ({{ reviewsMeta?.count || comments.length }} {{ (reviewsMeta?.count || comments.length) === 1 ? 'opinión' : 'opiniones' }})
-                                </template>
-                                <template v-else>
-                                    Opiniones reales de nuestros clientes
-                                </template>
-                            </span>
-                        </div>
-                        <h2 class="text-2xl sm:text-3xl font-bold text-[#211B35] tracking-tight">
-                            Lo que dicen nuestros clientes
-                        </h2>
-                    </div>
 
-                    <!-- Flechas de navegación del carrusel -->
-                    <div v-if="comments.length > 1" class="hidden sm:flex items-center gap-2 shrink-0">
-                        <button
-                            type="button"
-                            @click="scrollCommentsBy(-1)"
-                            class="w-10 h-10 rounded-xl bg-white border border-[#E7E4ED] text-[#211B35] hover:border-[#1E1545] hover:bg-[#EEEAF7]/40 flex items-center justify-center transition cursor-pointer shadow-sm"
-                            aria-label="Comentario anterior"
-                            title="Anterior"
-                        >
-                            <ChevronLeft class="w-4 h-4" />
-                        </button>
-                        <button
-                            type="button"
-                            @click="scrollCommentsBy(1)"
-                            class="w-10 h-10 rounded-xl bg-white border border-[#E7E4ED] text-[#211B35] hover:border-[#1E1545] hover:bg-[#EEEAF7]/40 flex items-center justify-center transition cursor-pointer shadow-sm"
-                            aria-label="Siguiente comentario"
-                            title="Siguiente"
-                        >
-                            <ChevronRight class="w-4 h-4" />
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Estado vacío cuando aún no hay opiniones destacadas en portada -->
-                <div
-                    v-if="comments.length === 0"
-                    class="max-w-3xl mx-auto rounded-3xl bg-white border border-[#E7E4ED] p-8 text-center space-y-3 shadow-sm"
-                >
-                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 mx-auto flex items-center justify-center">
-                        <MessageCircle class="w-6 h-6" />
-                    </div>
-                    <h3 class="text-base sm:text-lg font-bold text-[#211B35]">
-                        Próximamente verás aquí las opiniones de nuestros clientes
-                    </h3>
-                    <p class="text-xs sm:text-sm text-[#777386] max-w-md mx-auto leading-relaxed">
-                        Solo mostramos comentarios reales de pedidos realizados en nuestra plataforma y autorizados para portada.
-                    </p>
-                </div>
-
-                <!-- Carrusel horizontal (móvil, tablet y escritorio) -->
-                <div v-else class="max-w-6xl mx-auto space-y-5">
-                    <div
-                        ref="commentsTrackRef"
-                        @scroll.passive="onCommentsScroll"
-                        class="flex gap-4 lg:gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                    >
-                        <div
-                            v-for="(item, index) in comments"
-                            :key="item.id || index"
-                            class="w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.85rem)] shrink-0 snap-center sm:snap-start bg-white rounded-3xl p-5 sm:p-6 border border-[#E7E4ED] shadow-[0_2px_10px_rgba(33,27,53,0.03)] flex flex-col justify-between"
-                        >
-                            <div>
-                                <div class="flex items-center text-amber-400 gap-1 mb-3">
-                                    <Star v-for="s in item.rating" :key="s" class="w-3.5 h-3.5 fill-amber-400" />
-                                </div>
-
-                                <p
-                                    class="text-[#211B35] text-xs sm:text-sm leading-relaxed mb-2"
-                                    :class="{ 'line-clamp-3': !expandedComments[index] }"
-                                >
-                                    “{{ item.comment }}”
+                            <div class="relative z-10">
+                                <h3 class="text-lg sm:text-[19px] font-bold text-[#0B2559] leading-tight">
+                                    Garrafón de 20 litros
+                                </h3>
+                                <p class="text-xs text-[#526071] mt-1">
+                                    Agua purificada, directo a tu hogar
                                 </p>
+                            </div>
+                        </div>
 
-                                <button
-                                    v-if="item.comment && item.comment.length > 110"
-                                    @click="toggleComment(index)"
-                                    type="button"
-                                    class="text-xs font-semibold text-[#0071BA] hover:text-[#005994] focus:outline-none mb-3 inline-block cursor-pointer"
+                        <!-- Desglose de precios + CTA principal PWA -->
+                        <div class="md:col-span-7 py-1 sm:py-2 px-1 sm:px-2 flex flex-col justify-between">
+                            <div class="divide-y divide-[#E7F1F9]">
+                                <div v-if="product.isAvailableForDelivery && product.homePrice" class="py-3.5 first:pt-1 flex items-center justify-between gap-3 sm:gap-4">
+                                    <div class="flex items-center gap-3.5 min-w-0">
+                                        <div class="w-11 h-11 rounded-full bg-[#EDF7FE] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                                            <Home class="w-5 h-5" aria-hidden="true" />
+                                        </div>
+                                        <div class="min-w-0">
+                                            <span class="block text-sm sm:text-[15px] font-bold text-[#0B2559]">Llenado a domicilio</span>
+                                            <span class="block text-xs text-[#5E7187]">Entrega directa en tu puerta</span>
+                                        </div>
+                                    </div>
+                                    <span class="text-lg sm:text-[22px] font-bold text-[#0B2559] tabular-nums shrink-0">${{ product.homePrice }} MXN</span>
+                                </div>
+
+                                <div v-if="product.storePrice" class="py-3.5 flex items-center justify-between gap-3 sm:gap-4">
+                                    <div class="flex items-center gap-3.5 min-w-0">
+                                        <div class="w-11 h-11 rounded-full bg-[#EDF7FE] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                                            <Store class="w-5 h-5" aria-hidden="true" />
+                                        </div>
+                                        <div class="min-w-0">
+                                            <span class="block text-sm sm:text-[15px] font-bold text-[#0B2559]">Llenado en planta</span>
+                                            <span class="block text-xs text-[#5E7187]">Compra en nuestra sucursal</span>
+                                        </div>
+                                    </div>
+                                    <span class="text-lg sm:text-[22px] font-bold text-[#0B2559] tabular-nums shrink-0">${{ product.storePrice }} MXN</span>
+                                </div>
+
+                                <div v-if="product.newBottlePrice" class="py-3.5 last:pb-2 flex items-center justify-between gap-3 sm:gap-4">
+                                    <div class="flex items-center gap-3.5 min-w-0">
+                                        <div class="w-11 h-11 rounded-full bg-[#EDF7FE] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                                            <Droplet class="w-5 h-5" aria-hidden="true" />
+                                        </div>
+                                        <div class="min-w-0">
+                                            <span class="block text-sm sm:text-[15px] font-bold text-[#0B2559]">Envase nuevo</span>
+                                            <span class="block text-xs text-[#5E7187]">Garrafón de 20 litros listo</span>
+                                        </div>
+                                    </div>
+                                    <span class="text-lg sm:text-[22px] font-bold text-[#0B2559] tabular-nums shrink-0">${{ product.newBottlePrice }} MXN</span>
+                                </div>
+                            </div>
+
+                            <!-- Botón principal hacia PWA + enlace secundario discreto -->
+                            <div class="pt-4 space-y-2.5">
+                                <Link
+                                    :href="$page.props.auth?.user ? route('dashboard') : route('auth.portal')"
+                                    class="w-full relative inline-flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-full font-semibold text-sm sm:text-[15px] text-white bg-[#0B3B78] hover:bg-[#082E5E] shadow-[0_8px_22px_rgba(11,59,120,0.24)] transition duration-150 min-h-[50px] group"
                                 >
-                                    {{ expandedComments[index] ? 'Leer menos' : 'Leer más' }}
-                                </button>
-                            </div>
+                                    <Smartphone class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    <span>Realizar mi pedido</span>
+                                    <ChevronRight class="w-4 h-4 shrink-0 opacity-90 group-hover:translate-x-0.5 transition-transform sm:absolute sm:right-5" aria-hidden="true" />
+                                </Link>
 
-                            <div class="pt-4 border-t border-[#E7E4ED] flex items-center justify-between gap-3">
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    <div :class="`w-9 h-9 rounded-xl ${item.avatarBg} text-white font-bold text-xs flex items-center justify-center shrink-0`">
-                                        {{ item.avatarText }}
-                                    </div>
-                                    <div class="min-w-0">
-                                        <h4 class="text-xs sm:text-sm font-semibold text-[#211B35] truncate flex items-center gap-1">
-                                            <span>{{ item.name }}</span>
-                                            <CheckCircle2 v-if="item.verified" class="w-3.5 h-3.5 text-[#0071BA] shrink-0" />
-                                        </h4>
-                                        <p class="text-[11px] text-[#777386] truncate">{{ item.role }}</p>
-                                    </div>
-                                </div>
-                                <span class="text-[11px] text-[#777386] shrink-0">{{ item.time }}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Indicadores + flechas móviles -->
-                    <div v-if="comments.length > 1" class="flex items-center justify-center gap-3">
-                        <button
-                            type="button"
-                            @click="scrollCommentsBy(-1)"
-                            class="sm:hidden w-8 h-8 rounded-xl bg-white border border-[#E7E4ED] text-[#211B35] flex items-center justify-center cursor-pointer"
-                            aria-label="Comentario anterior"
-                        >
-                            <ChevronLeft class="w-4 h-4" />
-                        </button>
-
-                        <div class="flex items-center gap-1.5">
-                            <button
-                                v-for="(item, idx) in comments"
-                                :key="`dot-${idx}`"
-                                type="button"
-                                @click="scrollToComment(idx)"
-                                :aria-label="`Ver comentario ${idx + 1}`"
-                                class="h-2 rounded-full transition-all duration-200 cursor-pointer"
-                                :class="activeCommentIdx === idx ? 'w-6 bg-[#1E1545]' : 'w-2 bg-[#CFC8E0] hover:bg-[#A6A3B2]'"
-                            />
-                        </div>
-
-                        <button
-                            type="button"
-                            @click="scrollCommentsBy(1)"
-                            class="sm:hidden w-8 h-8 rounded-xl bg-white border border-[#E7E4ED] text-[#211B35] flex items-center justify-center cursor-pointer"
-                            aria-label="Siguiente comentario"
-                        >
-                            <ChevronRight class="w-4 h-4" />
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ========================================================================= -->
-        <!-- 6. SUCURSAL EN HOCABÁ                                                     -->
-        <!-- ========================================================================= -->
-        <section id="sucursal" class="scroll-mt-16 py-12 sm:py-16 bg-white border-b border-[#E7E4ED]">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#FDECF3] text-[#D9266F] border border-[#F6C8DB] mb-3">
-                        <MapPin class="w-3.5 h-3.5" />
-                        Sucursal Hocabá
-                    </span>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-[#211B35] tracking-tight">
-                        Visítanos en planta
-                    </h2>
-                    <p class="mt-2 text-sm sm:text-base text-[#777386]">
-                        Recarga tus garrafones o adquiere envases nuevos directamente en sucursal.
-                    </p>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 max-w-6xl mx-auto items-stretch">
-                    <!-- Información -->
-                    <div class="bg-[#F5F4F8] rounded-3xl border border-[#E7E4ED] p-6 flex flex-col justify-between space-y-5">
-                        <div class="flex items-center justify-between pb-3.5 border-b border-[#E7E4ED]">
-                            <span class="text-xs font-semibold text-[#211B35]">Estado actual</span>
-                            <span
-                                class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border"
-                                :class="storeOpenBadge.pillClass"
-                            >
-                                <span class="w-1.5 h-1.5 rounded-full" :class="storeOpenBadge.dotClass" />
-                                {{ storeOpenBadge.label }}
-                            </span>
-                        </div>
-
-                        <div class="space-y-4">
-                            <div class="flex items-start gap-3">
-                                <div class="w-9 h-9 rounded-xl bg-white border border-[#E7E4ED] text-[#D9266F] flex items-center justify-center shrink-0">
-                                    <MapPin class="w-4 h-4" />
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-semibold text-[#211B35]">Dirección</h4>
-                                    <p class="text-xs sm:text-sm text-[#777386] mt-0.5">
-                                        Calle 20 #102, Centro · Hocabá, Yucatán
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="flex items-start gap-3">
-                                <div class="w-9 h-9 rounded-xl bg-white border border-[#E7E4ED] text-[#0071BA] flex items-center justify-center shrink-0">
-                                    <Clock class="w-4 h-4" />
-                                </div>
-                                <div>
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <h4 class="text-xs font-semibold text-[#211B35]">Horario</h4>
-                                        <span
-                                            class="text-[10px] font-semibold px-2 py-0.5 rounded-full border"
-                                            :class="storeOpenBadge.pillClass"
-                                        >
-                                            {{ storeOpenBadge.shortLabel }}
-                                        </span>
-                                    </div>
-                                    <p class="text-xs sm:text-sm text-[#777386] mt-0.5">
-                                        {{ formattedScheduleDisplay.days }} · {{ formattedScheduleDisplay.hours }}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="flex items-start gap-3">
-                                <div class="w-9 h-9 rounded-xl bg-white border border-[#E7E4ED] text-[#26845B] flex items-center justify-center shrink-0">
-                                    <Phone class="w-4 h-4" />
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-semibold text-[#211B35]">Teléfono</h4>
+                                <div class="flex flex-wrap items-center justify-center sm:justify-between gap-x-3 gap-y-1 text-[11px] text-[#5E7187] px-1">
+                                    <span class="inline-flex items-center gap-1.5 font-medium">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#089D9B]"></span>
+                                        <span>{{ $page.props.auth?.user ? 'Gestiona tu pedido desde tu panel web' : 'Regístrate o inicia sesión en nuestra app web' }}</span>
+                                    </span>
                                     <a
-                                        href="tel:9991404397"
-                                        class="text-xs sm:text-sm font-semibold text-[#0071BA] hover:underline mt-0.5 inline-block tabular-nums"
+                                        href="https://wa.me/529991404397?text=Hola,%20quisiera%20pedir%20un%20garrafón%20de%20agua%20a%20domicilio"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-[#089D9B] hover:text-[#067A79] font-medium underline underline-offset-2 decoration-[#089D9B]/40 transition-colors"
                                     >
-                                        9991 40 43 97
+                                        ¿Prefieres WhatsApp?
                                     </a>
                                 </div>
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </section>
 
-                    <!-- Fotografía real -->
-                    <div class="rounded-3xl overflow-hidden border border-[#E7E4ED] bg-[#F5F4F8] relative min-h-[250px] sm:min-h-[280px]">
-                        <img
-                            src="/images/sucursal-real.jpg"
-                            alt="Fachada de Sucursal Puritronic Hocabá"
-                            class="w-full h-full object-cover"
-                            loading="lazy"
-                        />
-                        <div class="absolute bottom-3 left-3 right-3 py-2.5 px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E7E4ED] text-xs font-semibold text-[#211B35]">
-                            Planta Puritronic · Hocabá Centro
+        <!-- ========================================================================= -->
+        <!-- 4. MODALIDADES: FIJOS Y CAMBIOS                                           -->
+        <!-- ========================================================================= -->
+        <section id="modalidades" class="scroll-mt-24 relative py-14 sm:py-20 bg-[#F2F9FE] overflow-hidden border-b border-[#DCECF9]">
+            <!-- Ondas suaves proporcionales en móvil/tablet -->
+            <svg
+                viewBox="0 0 430 96"
+                preserveAspectRatio="xMidYMax slice"
+                class="lg:hidden absolute bottom-0 inset-x-0 w-full h-[96px] pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,44 C65,58 125,76 190,96 L0,96 Z"
+                    fill="#087FC4"
+                    fill-opacity="0.16"
+                />
+                <path
+                    d="M0,66 C45,74 90,84 135,96 L0,96 Z"
+                    fill="#0B3B78"
+                    fill-opacity="0.88"
+                />
+                <path
+                    d="M250,96 C315,72 370,52 430,38 L430,96 Z"
+                    fill="#087FC4"
+                    fill-opacity="0.18"
+                />
+                <path
+                    d="M315,96 C360,80 395,68 430,60 L430,96 Z"
+                    fill="#0B3B78"
+                    fill-opacity="0.88"
+                />
+            </svg>
+
+            <!-- Ondas limpias en escritorio -->
+            <svg
+                viewBox="0 0 1440 460"
+                preserveAspectRatio="xMidYMid slice"
+                class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,0 L460,0 C395,125 320,210 210,275 C120,330 50,365 0,385 Z"
+                    fill="#E5F4FD"
+                    fill-opacity="0.85"
+                />
+                <path
+                    d="M1190,0 L1440,0 L1440,260 C1345,205 1255,115 1190,0 Z"
+                    fill="#E7F5FE"
+                    fill-opacity="0.75"
+                />
+                <path
+                    d="M0,255 C95,295 190,385 330,460 L0,460 Z"
+                    fill="#0E84D4"
+                    fill-opacity="0.88"
+                />
+                <path
+                    d="M0,335 C75,365 150,415 245,460 L0,460 Z"
+                    fill="#0B3B78"
+                />
+                <path
+                    d="M1125,460 C1235,405 1335,335 1440,285 L1440,460 Z"
+                    fill="#0E84D4"
+                    fill-opacity="0.88"
+                />
+                <path
+                    d="M1220,460 C1305,420 1375,380 1440,355 L1440,460 Z"
+                    fill="#0B3B78"
+                />
+            </svg>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="landing-reveal text-center max-w-xl mx-auto mb-10 sm:mb-12">
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)] mb-3.5">
+                        <Sparkles class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
+                        <span>Nuestro servicio</span>
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-bold text-[#0B2559] tracking-tight">
+                        Modalidades de <span class="text-[#087FC4]">servicio</span>
+                    </h2>
+                    <p class="mt-2.5 text-sm sm:text-base text-[#526071]">
+                        Elige cómo prefieres entregar y recibir tus garrafones de 20 L.
+                    </p>
+                    <div class="w-9 h-[3px] rounded-full bg-[#087FC4] mx-auto mt-3.5" aria-hidden="true"></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 max-w-4xl mx-auto">
+                    <Link
+                        :href="$page.props.auth?.user ? route('dashboard') : route('auth.portal')"
+                        class="landing-reveal rounded-[24px] bg-white border border-[#DCEAF3] p-5 sm:p-6 flex items-center gap-4 shadow-[0_8px_24px_rgba(11,59,120,0.06)] hover:border-[#087FC4]/55 hover:shadow-[0_12px_30px_rgba(11,59,120,0.1)] transition duration-150 group"
+                    >
+                        <div class="w-12 h-12 rounded-full bg-[#EAF5FD] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                            <Truck class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="text-base sm:text-[17px] font-bold text-[#0B2559]">
+                                Fijos · Tus propios envases
+                            </h3>
+                            <p class="text-xs sm:text-sm text-[#526071] mt-1 leading-relaxed">
+                                Recogemos tus garrafones rotulados, los lavamos en planta y te devolvemos los mismos.
+                            </p>
+                        </div>
+                        <span class="w-9 h-9 rounded-full bg-[#F3F9FE] border border-[#DCEAF3] text-[#087FC4] group-hover:bg-[#0B3B78] group-hover:border-[#0B3B78] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                            <ArrowRight class="w-4 h-4" aria-hidden="true" />
+                        </span>
+                    </Link>
+
+                    <Link
+                        :href="$page.props.auth?.user ? route('dashboard') : route('auth.portal')"
+                        class="landing-reveal landing-reveal-delay-1 rounded-[24px] bg-white border border-[#DCEAF3] p-5 sm:p-6 flex items-center gap-4 shadow-[0_8px_24px_rgba(11,59,120,0.06)] hover:border-[#087FC4]/55 hover:shadow-[0_12px_30px_rgba(11,59,120,0.1)] transition duration-150 group"
+                    >
+                        <div class="w-12 h-12 rounded-full bg-[#EAF5FD] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                            <RefreshCw class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="text-base sm:text-[17px] font-bold text-[#0B2559]">
+                                Cambios · Al instante
+                            </h3>
+                            <p class="text-xs sm:text-sm text-[#526071] mt-1 leading-relaxed">
+                                Entregas tus envases vacíos al repartidor y recibes garrafones llenos y sellados en la misma visita.
+                            </p>
+                        </div>
+                        <span class="w-9 h-9 rounded-full bg-[#F3F9FE] border border-[#DCEAF3] text-[#087FC4] group-hover:bg-[#0B3B78] group-hover:border-[#0B3B78] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                            <ArrowRight class="w-4 h-4" aria-hidden="true" />
+                        </span>
+                    </Link>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- 5. CÓMO FUNCIONA (3 PASOS CLAROS)                                         -->
+        <!-- ========================================================================= -->
+        <section id="como-funciona" class="scroll-mt-24 relative py-14 sm:py-20 bg-[#FAFDFF] overflow-hidden border-b border-[#DCECF9]">
+            <!-- Curvas proporcionales en móvil/tablet -->
+            <svg
+                viewBox="0 0 430 110"
+                preserveAspectRatio="xMidYMin slice"
+                class="lg:hidden absolute top-0 inset-x-0 w-full h-[110px] pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,0 L150,0 C115,42 62,70 0,88 Z"
+                    fill="#E3F3FD"
+                    fill-opacity="0.85"
+                />
+                <path
+                    d="M315,0 L430,0 L430,80 C378,66 342,35 315,0 Z"
+                    fill="#E8F5FE"
+                    fill-opacity="0.85"
+                />
+            </svg>
+            <svg
+                viewBox="0 0 430 90"
+                preserveAspectRatio="xMidYMax slice"
+                class="lg:hidden absolute bottom-0 inset-x-0 w-full h-[90px] pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M235,90 C295,60 355,34 430,22 L430,90 Z"
+                    fill="#087FC4"
+                    fill-opacity="0.16"
+                />
+                <path
+                    d="M300,90 C348,72 388,58 430,52 L430,90 Z"
+                    fill="#0B3B78"
+                    fill-opacity="0.88"
+                />
+            </svg>
+
+            <!-- Curvas limpias en escritorio -->
+            <svg
+                viewBox="0 0 1440 460"
+                preserveAspectRatio="xMidYMid slice"
+                class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,0 L300,0 C225,85 150,155 90,265 C55,325 25,365 0,395 Z"
+                    fill="#E4F4FE"
+                    fill-opacity="0.85"
+                />
+                <path
+                    d="M1195,0 L1440,0 L1440,340 C1355,275 1280,155 1235,65 C1218,30 1208,14 1195,0 Z"
+                    fill="#E9F6FE"
+                    fill-opacity="0.85"
+                />
+                <path
+                    d="M1070,460 C1175,410 1275,320 1370,265 C1400,248 1422,240 1440,236 L1440,460 Z"
+                    fill="#DDF2FC"
+                />
+                <path
+                    d="M1135,460 C1230,412 1320,335 1395,295 C1415,284 1428,280 1440,276 L1440,460 Z"
+                    fill="#0E84D4"
+                    fill-opacity="0.88"
+                />
+                <path
+                    d="M1210,460 C1290,422 1360,375 1440,348 L1440,460 Z"
+                    fill="#0B3B78"
+                />
+            </svg>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="landing-reveal text-center max-w-xl mx-auto mb-10 sm:mb-12">
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)] mb-3.5">
+                        <Settings class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
+                        <span>¿Cómo funciona?</span>
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-bold text-[#0B2559] tracking-tight">
+                        Pide tu agua en <span class="text-[#087FC4]">tres pasos</span>
+                    </h2>
+                    <p class="mt-2.5 text-sm sm:text-base text-[#526071]">
+                        Es rápido, fácil y desde nuestra PWA.
+                    </p>
+                    <div class="w-9 h-[3px] rounded-full bg-[#087FC4] mx-auto mt-3.5" aria-hidden="true"></div>
+                </div>
+
+                <div class="max-w-[960px] mx-auto relative">
+                    <img
+                        src="/images/landing-water-drops.png"
+                        alt=""
+                        class="hidden md:block absolute top-10 -left-11 w-8 h-auto -scale-x-100 pointer-events-none select-none"
+                        aria-hidden="true"
+                    />
+                    <img
+                        src="/images/landing-water-drops.png"
+                        alt=""
+                        class="hidden md:block absolute top-5 -right-11 w-8 h-auto pointer-events-none select-none"
+                        aria-hidden="true"
+                    />
+
+                    <div class="flex flex-col md:flex-row items-stretch justify-center gap-4 md:gap-2.5">
+                        <template v-for="(step, idx) in steps" :key="step.num">
+                            <div
+                                class="landing-reveal flex-1 bg-white rounded-[24px] border border-[#DCEAF3] shadow-[0_10px_28px_rgba(11,59,120,0.06)] p-6 text-center flex flex-col items-center justify-start hover:border-[#087FC4]/45 transition duration-150"
+                                :class="idx > 0 ? `landing-reveal-delay-${idx}` : ''"
+                            >
+                                <div class="relative inline-flex items-center justify-center mb-4">
+                                    <div class="w-14 h-14 rounded-full bg-[#EAF5FD] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center">
+                                        <component :is="step.icon" class="w-6 h-6" aria-hidden="true" />
+                                    </div>
+                                    <span class="absolute -left-3.5 top-2 w-7 h-7 rounded-full bg-[#087FC4] text-white text-xs font-bold shadow-[0_3px_8px_rgba(8,127,196,0.28)] flex items-center justify-center tabular-nums">
+                                        {{ step.num }}
+                                    </span>
+                                </div>
+
+                                <h3 class="text-base sm:text-[17px] font-bold text-[#0B2559]">
+                                    {{ step.title }}
+                                </h3>
+                                <p class="text-xs sm:text-sm text-[#526071] mt-1.5 leading-relaxed max-w-[230px]">
+                                    {{ step.desc }}
+                                </p>
+                            </div>
+
+                            <div
+                                v-if="idx < steps.length - 1"
+                                class="hidden md:flex items-center justify-center shrink-0 px-0.5 text-[#087FC4]/70"
+                                aria-hidden="true"
+                            >
+                                <ChevronRight class="w-5 h-5" />
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- 6 Y 7. OPINIONES DE CLIENTES Y SUCURSAL EN HOCABÁ                         -->
+        <!-- ========================================================================= -->
+        <section class="relative py-14 sm:py-20 bg-[#F2F9FE] overflow-hidden border-b border-[#DCECF9]">
+            <!-- Ondas suaves proporcionales en escritorio -->
+            <svg
+                viewBox="0 0 1440 500"
+                preserveAspectRatio="xMidYMid slice"
+                class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,180 C95,95 215,105 265,220 C315,335 205,435 90,485 L0,485 Z"
+                    fill="#E6F4FE"
+                    fill-opacity="0.85"
+                />
+                <path
+                    d="M1110,0 L1440,0 L1440,360 C1340,280 1245,155 1110,0 Z"
+                    fill="#E9F6FE"
+                    fill-opacity="0.8"
+                />
+                <path
+                    d="M1175,500 C1270,455 1355,415 1440,392 L1440,500 Z"
+                    fill="#0E84D4"
+                    fill-opacity="0.85"
+                />
+                <path
+                    d="M1265,500 C1330,472 1385,448 1440,435 L1440,500 Z"
+                    fill="#0B3B78"
+                />
+            </svg>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 xl:gap-10 items-start max-w-6xl mx-auto">
+                    <!-- 6. COLUMNA IZQUIERDA: OPINIONES -->
+                    <div id="comentarios" class="landing-reveal lg:col-span-5 scroll-mt-28">
+                        <div class="flex items-start justify-between gap-4 mb-6">
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)]">
+                                    <Star class="w-3.5 h-3.5 fill-[#087FC4] text-[#087FC4]" aria-hidden="true" />
+                                    <span>Opiniones</span>
+                                    <template v-if="(reviewsMeta?.count || comments.length) > 0">
+                                        <span class="text-[#0B2559] font-bold">· {{ Number(reviewsMeta?.average || 5).toFixed(1) }}</span>
+                                    </template>
+                                </span>
+
+                                <h2 class="text-2xl sm:text-3xl lg:text-[34px] font-bold text-[#0B2559] tracking-tight leading-[1.15]">
+                                    Lo que dicen <br class="hidden sm:inline" />
+                                    <span class="text-[#087FC4]">nuestros clientes</span>
+                                </h2>
+                                <p class="text-xs sm:text-sm text-[#526071]">
+                                    Tu confianza nos motiva.
+                                </p>
+                            </div>
+
+                            <!-- Comillas decorativas suaves -->
+                            <svg
+                                viewBox="0 0 64 48"
+                                class="w-11 sm:w-12 h-auto text-[#D4EBFB] shrink-0 mt-5 pointer-events-none select-none"
+                                fill="currentColor"
+                                aria-hidden="true"
+                            >
+                                <path d="M18,22 C18,14 22,9 28,6 L25,2 C15,6 10,15 10,26 C10,36 16,42 23,42 C29,42 33,38 33,32 C33,26 29,22 23,22 C21,22 19,22 18,22 Z" />
+                                <path d="M46,22 C46,14 50,9 56,6 L53,2 C43,6 38,15 38,26 C38,36 44,42 51,42 C57,42 61,38 61,32 C61,26 57,22 51,22 C49,22 47,22 46,22 Z" />
+                            </svg>
+                        </div>
+
+                        <!-- Estado vacío -->
+                        <div
+                            v-if="comments.length === 0"
+                            class="rounded-[24px] bg-white border border-[#DCEAF3] p-6 text-center space-y-2.5 shadow-[0_10px_28px_rgba(11,59,120,0.06)]"
+                        >
+                            <div class="w-11 h-11 rounded-full bg-[#EAF5FD] text-[#087FC4] mx-auto flex items-center justify-center">
+                                <Star class="w-5 h-5 fill-[#087FC4]" aria-hidden="true" />
+                            </div>
+                            <h3 class="text-sm sm:text-base font-bold text-[#0B2559]">
+                                Próximamente verás aquí las opiniones de nuestros clientes
+                            </h3>
+                            <p class="text-xs text-[#526071] leading-relaxed">
+                                Solo mostramos comentarios reales de pedidos realizados en nuestra plataforma y autorizados para portada.
+                            </p>
+                        </div>
+
+                        <!-- Carrusel compacto de opiniones reales -->
+                        <div v-else>
+                            <div
+                                ref="commentsTrackRef"
+                                @scroll.passive="onCommentsScroll"
+                                class="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1 no-scrollbar"
+                            >
+                                <div
+                                    v-for="(item, index) in comments"
+                                    :key="item.id || index"
+                                    class="w-full shrink-0 snap-center bg-white rounded-[24px] p-5 sm:p-6 border border-[#DCEAF3] shadow-[0_10px_28px_rgba(11,59,120,0.06)] flex flex-col justify-between space-y-4"
+                                >
+                                    <div>
+                                        <div class="flex items-center text-[#F59E0B] gap-1 mb-2.5">
+                                            <Star v-for="s in item.rating" :key="s" class="w-3.5 h-3.5 fill-[#F59E0B]" aria-hidden="true" />
+                                        </div>
+
+                                        <p
+                                            class="text-[#0B2559] text-sm leading-relaxed"
+                                            :class="{ 'line-clamp-3': !expandedComments[index] }"
+                                        >
+                                            “{{ item.comment }}”
+                                        </p>
+
+                                        <button
+                                            v-if="item.comment && item.comment.length > 110"
+                                            @click="toggleComment(index)"
+                                            type="button"
+                                            class="text-xs font-semibold text-[#087FC4] hover:underline focus:outline-none mt-2 inline-block cursor-pointer"
+                                        >
+                                            {{ expandedComments[index] ? 'Leer menos' : 'Leer más' }}
+                                        </button>
+                                    </div>
+
+                                    <div class="pt-3 border-t border-[#E7F1F9] flex items-center justify-between gap-3">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-9 h-9 rounded-full bg-[#DDF2FC] text-[#0B3B78] font-bold text-xs flex items-center justify-center shrink-0">
+                                                {{ item.avatarText }}
+                                            </div>
+                                            <div class="min-w-0">
+                                                <h4 class="text-xs sm:text-sm font-bold text-[#0B2559] truncate flex items-center gap-1">
+                                                    <span>{{ item.name }}</span>
+                                                    <CheckCircle2 v-if="item.verified" class="w-3.5 h-3.5 text-[#087FC4] shrink-0" aria-hidden="true" />
+                                                </h4>
+                                                <p class="text-[11px] text-[#5E7187] truncate">{{ item.role }}</p>
+                                            </div>
+                                        </div>
+                                        <span class="text-[11px] text-[#5E7187] shrink-0">{{ item.time }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Indicadores y flechas del carrusel -->
+                            <div v-if="comments.length > 1" class="mt-4 flex items-center justify-center gap-3">
+                                <button
+                                    type="button"
+                                    @click="scrollCommentsBy(-1)"
+                                    class="w-7 h-7 rounded-full bg-white border border-[#DCEAF3] text-[#0B2559] hover:border-[#087FC4] hover:text-[#087FC4] flex items-center justify-center transition cursor-pointer"
+                                    aria-label="Comentario anterior"
+                                >
+                                    <ChevronLeft class="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+
+                                <div class="flex items-center gap-1.5">
+                                    <button
+                                        v-for="(item, idx) in comments"
+                                        :key="`dot-${idx}`"
+                                        type="button"
+                                        @click="scrollToComment(idx)"
+                                        :aria-label="`Ver comentario ${idx + 1}`"
+                                        class="h-2 rounded-full transition-all duration-200 cursor-pointer"
+                                        :class="activeCommentIdx === idx ? 'w-5 bg-[#087FC4]' : 'w-2 bg-[#CBD5E1] hover:bg-[#94A3B8]'"
+                                    />
+                                </div>
+
+                                <button
+                                    type="button"
+                                    @click="scrollCommentsBy(1)"
+                                    class="w-7 h-7 rounded-full bg-white border border-[#DCEAF3] text-[#0B2559] hover:border-[#087FC4] hover:text-[#087FC4] flex items-center justify-center transition cursor-pointer"
+                                    aria-label="Siguiente comentario"
+                                >
+                                    <ChevronRight class="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Mapa -->
-                    <div class="rounded-3xl overflow-hidden border border-[#E7E4ED] bg-[#F5F4F8] flex flex-col justify-end relative min-h-[250px] sm:min-h-[280px] md:col-span-2 lg:col-span-1">
-                        <iframe
-                            src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3729.429274512127!2d-89.249962!3d20.814365!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMjDCsDQ4JzUxLjciTiA4OcKwMTQnNTkuOSJX!5e0!3m2!1ses-419!2smx!4v1792245980366!5m2!1ses-419!2smx"
-                            class="absolute inset-0 w-full h-full border-0"
-                            allowfullscreen=""
-                            loading="lazy"
-                            referrerpolicy="strict-origin-when-cross-origin"
-                            title="Ubicación de Puritronic en Google Maps"
-                        ></iframe>
-
-                        <div class="relative z-10 p-3">
-                            <a
-                                href="https://maps.app.goo.gl/dxB7hkU2R1xbzGr6A"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="w-full bg-white/95 backdrop-blur-md rounded-2xl py-2.5 px-4 shadow-md border border-[#E7E4ED] hover:border-[#1E1545] transition flex items-center justify-between min-h-[44px]"
-                            >
-                                <span class="inline-flex items-center gap-2 text-xs font-semibold text-[#211B35]">
-                                    <Navigation class="w-4 h-4 text-[#0071BA]" />
-                                    Cómo llegar en Google Maps
+                    <!-- 7. COLUMNA DERECHA: SUCURSAL -->
+                    <div id="sucursal" class="landing-reveal landing-reveal-delay-1 lg:col-span-7 scroll-mt-28">
+                        <div class="mb-6 space-y-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)]">
+                                    <MapPin class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
+                                    <span>Sucursal</span>
                                 </span>
-                                <ChevronRight class="w-4 h-4 text-[#777386]" />
-                            </a>
+                                <span
+                                    class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border"
+                                    :class="storeOpenBadge.pillClass"
+                                >
+                                    <span class="w-1.5 h-1.5 rounded-full" :class="storeOpenBadge.dotClass"></span>
+                                    {{ storeOpenBadge.label }}
+                                </span>
+                            </div>
+
+                            <h2 class="text-2xl sm:text-3xl lg:text-[34px] font-bold text-[#0B2559] tracking-tight leading-[1.15]">
+                                Visítanos en <span class="text-[#087FC4]">planta</span>
+                            </h2>
+                            <p class="text-xs sm:text-sm text-[#526071]">
+                                Recarga tus garrafones o adquiere envases nuevos.
+                            </p>
+                        </div>
+
+                        <div class="relative">
+                            <img
+                                src="/images/landing-water-drops.png"
+                                alt=""
+                                class="hidden md:block absolute -top-9 -right-9 w-8 h-auto pointer-events-none select-none"
+                                aria-hidden="true"
+                            />
+
+                            <div class="bg-white rounded-[24px] border border-[#DCEAF3] shadow-[0_10px_28px_rgba(11,59,120,0.06)] p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+                                <!-- Foto real de la planta o mapa interactivo -->
+                                <div class="sm:col-span-6 relative rounded-[18px] overflow-hidden border border-[#DCEAF3] bg-[#EAF5FD] min-h-[210px] sm:min-h-[235px]">
+                                    <img
+                                        v-if="!showBranchMap"
+                                        src="/images/sucursal-real.jpg"
+                                        alt="Fachada de Sucursal Puritronic Hocabá"
+                                        class="absolute inset-0 w-full h-full object-cover"
+                                        loading="lazy"
+                                    />
+                                    <iframe
+                                        v-else
+                                        src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3729.429274512127!2d-89.249962!3d20.814365!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMjDCsDQ4JzUxLjciTiA4OcKwMTQnNTkuOSJX!5e0!3m2!1ses-419!2smx!4v1792245980366!5m2!1ses-419!2smx"
+                                        class="absolute inset-0 w-full h-full border-0"
+                                        allowfullscreen=""
+                                        loading="lazy"
+                                        referrerpolicy="strict-origin-when-cross-origin"
+                                        title="Ubicación de Puritronic en Google Maps"
+                                    ></iframe>
+
+                                    <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 z-10 pointer-events-none">
+                                        <button
+                                            type="button"
+                                            @click="showBranchMap = !showBranchMap"
+                                            class="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 border border-[#DCEAF3] hover:border-[#087FC4] text-[11px] font-semibold text-[#0B2559] shadow-sm transition cursor-pointer"
+                                        >
+                                            <Camera v-if="showBranchMap" class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
+                                            <Map v-else class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
+                                            <span>{{ showBranchMap ? 'Ver foto' : 'Ver mapa' }}</span>
+                                        </button>
+
+                                        <a
+                                            href="https://maps.app.goo.gl/dxB7hkU2R1xbzGr6A"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="pointer-events-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/95 border border-[#DCEAF3] hover:border-[#087FC4] text-[11px] font-semibold text-[#087FC4] shadow-sm transition"
+                                        >
+                                            <Navigation class="w-3 h-3" aria-hidden="true" />
+                                            <span>Cómo llegar</span>
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <!-- Dirección, Horario y Teléfono -->
+                                <div class="sm:col-span-6 flex flex-col justify-center space-y-4 py-1 px-1">
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-[#EAF5FD] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                                            <MapPin class="w-4 h-4" aria-hidden="true" />
+                                        </div>
+                                        <div class="min-w-0">
+                                            <h3 class="text-xs font-bold text-[#0B2559]">Dirección</h3>
+                                            <p class="text-xs text-[#526071] mt-0.5 leading-snug">
+                                                Calle 20 #102, Centro · Hocabá, Yucatán
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-[#EAF5FD] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                                            <Clock class="w-4 h-4" aria-hidden="true" />
+                                        </div>
+                                        <div class="min-w-0">
+                                            <h3 class="text-xs font-bold text-[#0B2559]">Horario</h3>
+                                            <p class="text-xs text-[#526071] mt-0.5 leading-snug">
+                                                {{ formattedScheduleDisplay.days }}<br />
+                                                {{ formattedScheduleDisplay.hours }}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-[#EAF5FD] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                                            <Phone class="w-4 h-4" aria-hidden="true" />
+                                        </div>
+                                        <div class="min-w-0">
+                                            <h3 class="text-xs font-bold text-[#0B2559]">Teléfono</h3>
+                                            <a
+                                                href="tel:9991404397"
+                                                class="text-xs font-bold text-[#087FC4] hover:underline mt-0.5 inline-block tabular-nums"
+                                            >
+                                                9991 40 43 97
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1092,50 +1573,130 @@ const steps = [
         </section>
 
         <!-- ========================================================================= -->
-        <!-- 7. PREGUNTAS FRECUENTES                                                   -->
+        <!-- 8. PREGUNTAS FRECUENTES                                                   -->
         <!-- ========================================================================= -->
-        <section id="preguntas" class="scroll-mt-16 py-12 sm:py-16 bg-[#F5F4F8] border-b border-[#E7E4ED]">
-            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="text-center max-w-xl mx-auto mb-8 sm:mb-10">
-                    <h2 class="text-2xl sm:text-3xl font-bold text-[#211B35] tracking-tight">
-                        Preguntas frecuentes
+        <section id="preguntas" class="scroll-mt-24 relative py-14 sm:py-20 bg-[#FAFDFF] overflow-hidden border-b border-[#DCECF9]">
+            <!-- Ondas proporcionales en móvil/tablet -->
+            <svg
+                viewBox="0 0 430 96"
+                preserveAspectRatio="xMidYMax slice"
+                class="lg:hidden absolute bottom-0 inset-x-0 w-full h-[96px] pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,38 C68,54 135,76 205,96 L0,96 Z"
+                    fill="#087FC4"
+                    fill-opacity="0.16"
+                />
+                <path
+                    d="M0,62 C48,72 95,84 140,96 L0,96 Z"
+                    fill="#0B3B78"
+                    fill-opacity="0.9"
+                />
+                <path
+                    d="M245,96 C312,72 370,52 430,36 L430,96 Z"
+                    fill="#087FC4"
+                    fill-opacity="0.18"
+                />
+                <path
+                    d="M312,96 C358,80 395,68 430,60 L430,96 Z"
+                    fill="#0B3B78"
+                    fill-opacity="0.9"
+                />
+            </svg>
+
+            <!-- Burbuja de duda y ondas limpias en escritorio -->
+            <svg
+                viewBox="0 0 1440 460"
+                preserveAspectRatio="xMidYMid slice"
+                class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <!-- Fondo suave izquierda + globo ? -->
+                <path
+                    d="M0,210 C110,180 230,245 350,350 L0,460 Z"
+                    fill="#E6F4FE"
+                    fill-opacity="0.85"
+                />
+                <g opacity="0.55">
+                    <circle cx="152" cy="242" r="56" fill="#DCEFFC" />
+                    <path d="M126,286 L108,314 L152,296 Z" fill="#DCEFFC" />
+                    <text x="152" y="264" text-anchor="middle" font-size="64" font-weight="700" fill="#4BAFF5">?</text>
+                </g>
+
+                <!-- Fondo derecho suave -->
+                <path
+                    d="M1125,0 L1440,0 L1440,390 C1315,320 1210,165 1125,0 Z"
+                    fill="#E9F6FE"
+                    fill-opacity="0.8"
+                />
+
+                <!-- Ondas azul cielo y azul marino inferiores -->
+                <path
+                    d="M0,295 C95,325 195,400 325,460 L0,460 Z"
+                    fill="#0E84D4"
+                    fill-opacity="0.88"
+                />
+                <path
+                    d="M0,365 C75,390 145,425 230,460 L0,460 Z"
+                    fill="#0B3B78"
+                />
+                <path
+                    d="M1070,460 C1190,410 1315,305 1440,260 L1440,460 Z"
+                    fill="#0E84D4"
+                    fill-opacity="0.88"
+                />
+                <path
+                    d="M1185,460 C1285,418 1365,368 1440,342 L1440,460 Z"
+                    fill="#0B3B78"
+                />
+            </svg>
+
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="landing-reveal text-center max-w-xl mx-auto mb-8 sm:mb-10">
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)] mb-3.5">
+                        <HelpCircle class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
+                        <span>Preguntas frecuentes</span>
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-bold text-[#0B2559] tracking-tight">
+                        Resolvemos <span class="text-[#087FC4]">tus dudas</span>
                     </h2>
-                    <p class="mt-2 text-sm text-[#777386]">
-                        Respuestas rápidas sobre envases, entregas y pagos.
+                    <p class="mt-2.5 text-sm sm:text-base text-[#526071]">
+                        Encuentra aquí las respuestas a las preguntas más comunes.
                     </p>
+                    <div class="w-9 h-[3px] rounded-full bg-[#087FC4] mx-auto mt-3.5" aria-hidden="true"></div>
                 </div>
 
-                <div class="space-y-3">
+                <div class="space-y-2.5 max-w-2xl mx-auto">
                     <div
                         v-for="(faq, index) in faqs"
                         :key="index"
-                        class="rounded-2xl border transition-all duration-150 overflow-hidden bg-white"
-                        :class="openFaq === index ? 'border-[#1E1545] shadow-[0_4px_16px_rgba(30,21,69,0.06)]' : 'border-[#E7E4ED]'"
+                        class="landing-reveal rounded-2xl border transition-colors duration-150 overflow-hidden bg-white shadow-[0_4px_16px_rgba(11,59,120,0.05)]"
+                        :class="[openFaq === index ? 'border-[#087FC4]' : 'border-[#DCEAF3]', index > 0 ? `landing-reveal-delay-${Math.min(index, 3)}` : '']"
                     >
                         <button
                             @click="toggleFaq(index)"
                             type="button"
-                            class="w-full px-5 py-4 flex items-center justify-between text-left focus:outline-none gap-3 min-h-[52px] cursor-pointer"
+                            class="w-full px-5 py-3.5 flex items-center justify-between text-left focus:outline-none gap-3 min-h-[50px] cursor-pointer"
                             :aria-expanded="openFaq === index"
                         >
                             <span
-                                class="text-xs sm:text-sm font-semibold transition-colors"
-                                :class="openFaq === index ? 'text-[#1E1545]' : 'text-[#211B35]'"
+                                class="text-xs sm:text-sm font-bold transition-colors"
+                                :class="openFaq === index ? 'text-[#087FC4]' : 'text-[#0B2559]'"
                             >
                                 {{ faq.q }}
                             </span>
 
-                            <div
-                                class="w-7 h-7 rounded-xl flex items-center justify-center transition-transform duration-200 shrink-0"
-                                :class="openFaq === index ? 'bg-[#1E1545] text-white rotate-180' : 'bg-[#F5F4F8] text-[#777386]'"
-                            >
-                                <ChevronDown class="w-4 h-4" />
-                            </div>
+                            <ChevronDown
+                                class="w-4 h-4 shrink-0 transition-transform duration-200"
+                                :class="openFaq === index ? 'text-[#087FC4] rotate-180' : 'text-[#0B2559]'"
+                                aria-hidden="true"
+                            />
                         </button>
 
                         <div
                             v-show="openFaq === index"
-                            class="px-5 pb-4 pt-1 text-[#777386] text-xs sm:text-sm leading-relaxed border-t border-[#E7E4ED]"
+                            class="px-5 pb-4 pt-2.5 text-[#526071] text-xs sm:text-sm leading-relaxed border-t border-[#E4EFF7]"
                         >
                             {{ faq.a }}
                         </div>
@@ -1145,106 +1706,339 @@ const steps = [
         </section>
 
         <!-- ========================================================================= -->
-        <!-- 8. BLOQUE FINAL DE ACCIÓN                                                 -->
+        <!-- 9. CONTACTO Y LLAMADA A LA ACCIÓN                                         -->
         <!-- ========================================================================= -->
-        <section class="py-10 sm:py-14 bg-white">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="rounded-3xl bg-[#1E1545] p-6 sm:p-10 text-white grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative overflow-hidden">
-                    <div class="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-[#0071BA]/25 pointer-events-none" aria-hidden="true" />
+        <section id="contacto" class="scroll-mt-24 relative py-14 sm:py-20 bg-[#F2F9FE] overflow-hidden">
+            <!-- Curvas suaves superiores en escritorio -->
+            <svg
+                viewBox="0 0 1440 420"
+                preserveAspectRatio="xMidYMid slice"
+                class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none select-none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M0,0 L340,0 C255,95 165,175 75,265 C35,305 15,335 0,360 Z"
+                    fill="#E5F4FD"
+                    fill-opacity="0.85"
+                />
+                <path
+                    d="M1140,0 L1440,0 L1440,320 C1330,245 1230,130 1140,0 Z"
+                    fill="#E8F5FE"
+                    fill-opacity="0.85"
+                />
+            </svg>
 
-                    <div class="lg:col-span-7 space-y-2 text-center lg:text-left relative z-10">
-                        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">
-                            ¿Te hace falta agua hoy?
-                        </h2>
-                        <p class="text-white/80 text-sm sm:text-base max-w-md mx-auto lg:mx-0">
-                            Crea tu cuenta en menos de un minuto o inicia sesión para pedir a domicilio.
-                        </p>
-                    </div>
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="landing-reveal text-center max-w-xl mx-auto mb-10 sm:mb-12">
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)] mb-3.5">
+                        <Smartphone class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
+                        <span>Pedidos y atención</span>
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-bold text-[#0B2559] tracking-tight">
+                        ¿Te hace falta <span class="text-[#087FC4]">agua hoy?</span>
+                    </h2>
+                    <p class="mt-2.5 text-sm sm:text-base text-[#526071]">
+                        Realiza tu pedido desde nuestra plataforma web o solicita ayuda directa.
+                    </p>
+                    <div class="w-9 h-[3px] rounded-full bg-[#087FC4] mx-auto mt-3.5" aria-hidden="true"></div>
+                </div>
 
-                    <div class="lg:col-span-5 flex flex-col sm:flex-row lg:justify-end gap-3 relative z-10">
-                        <Link
-                            :href="route('register')"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white text-[#1E1545] hover:bg-[#F5F4F8] font-semibold text-sm transition min-h-[46px]"
-                        >
-                            <span>Crear cuenta</span>
-                            <ArrowRight class="w-4 h-4" />
-                        </Link>
+                <div class="landing-reveal landing-reveal-delay-1 max-w-5xl mx-auto relative">
+                    <img
+                        src="/images/landing-water-drops.png"
+                        alt=""
+                        class="hidden md:block absolute top-10 -left-11 w-8 h-auto -scale-x-100 pointer-events-none select-none"
+                        aria-hidden="true"
+                    />
+                    <img
+                        src="/images/landing-water-drops.png"
+                        alt=""
+                        class="hidden md:block absolute top-6 -right-11 w-8 h-auto pointer-events-none select-none"
+                        aria-hidden="true"
+                    />
 
-                        <Link
-                            :href="route('login')"
-                            class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 font-semibold text-sm transition min-h-[46px]"
-                        >
-                            <span>Iniciar sesión</span>
-                        </Link>
+                    <div class="bg-white rounded-[28px] border border-[#DCEAF3] shadow-[0_14px_40px_rgba(11,59,120,0.08)] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
+                        <!-- Panel izquierdo: PWA principal -->
+                        <div class="lg:col-span-7 bg-gradient-to-br from-[#EFF7FE] to-[#E2F2FD] border border-[#D4EBFB] rounded-[20px] p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                            <div class="space-y-4">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/95 border border-[#BFE8E7] text-[#089D9B] shadow-[0_2px_8px_rgba(11,59,120,0.04)]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#089D9B]"></span>
+                                        <span>App Web (PWA) · Pedido en segundos</span>
+                                    </span>
+
+                                    <span
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-white/95"
+                                        :class="storeOpenBadge.pillClass"
+                                    >
+                                        <span class="w-1.5 h-1.5 rounded-full" :class="storeOpenBadge.dotClass"></span>
+                                        {{ storeOpenBadge.label }}
+                                    </span>
+                                </div>
+
+                                <div>
+                                    <h3 class="text-xl sm:text-2xl font-bold text-[#0B2559] leading-snug">
+                                        Pide directo desde tu celular
+                                    </h3>
+                                    <p class="mt-2 text-xs sm:text-sm text-[#526071] leading-relaxed max-w-lg">
+                                        {{ $page.props.auth?.user
+                                            ? 'Ingresa a tu panel para solicitar tus garrafones de 20 L en modalidad Fijos o Cambios y seguir tu entrega en vivo.'
+                                            : 'Crea tu cuenta en menos de un minuto o inicia sesión para pedir a domicilio y consultar dónde va tu entrega en tiempo real.' }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                                <template v-if="$page.props.auth?.user">
+                                    <Link
+                                        :href="route('dashboard')"
+                                        class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#0B3B78] hover:bg-[#082E5E] text-white font-semibold text-sm shadow-[0_8px_20px_rgba(11,59,120,0.22)] transition duration-150 min-h-[48px]"
+                                    >
+                                        <Smartphone class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                        <span>Realizar mi pedido</span>
+                                        <ArrowRight class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    </Link>
+                                </template>
+                                <template v-else>
+                                    <Link
+                                        v-if="canRegister"
+                                        :href="route('register')"
+                                        class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#0B3B78] hover:bg-[#082E5E] text-white font-semibold text-sm shadow-[0_8px_20px_rgba(11,59,120,0.22)] transition duration-150 min-h-[48px]"
+                                    >
+                                        <Smartphone class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                        <span>Crear cuenta</span>
+                                        <ArrowRight class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    </Link>
+
+                                    <Link
+                                        v-if="canLogin"
+                                        :href="route('login')"
+                                        class="inline-flex items-center justify-center px-5 py-3.5 rounded-full bg-white hover:bg-[#F7FBFF] text-[#0B2559] border border-[#CFE6FA] font-semibold text-sm shadow-[0_2px_10px_rgba(11,59,120,0.05)] transition duration-150 min-h-[48px]"
+                                    >
+                                        <span>Iniciar sesión</span>
+                                    </Link>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Panel derecho: Ventajas App Web + soporte en un toque (sin repetir sucursal) -->
+                        <div class="lg:col-span-5 py-1 sm:py-2 px-1 sm:px-2 flex flex-col justify-between space-y-4">
+                            <div class="divide-y divide-[#E7F1F9]">
+                                <div class="py-3 first:pt-1 flex items-center gap-3.5">
+                                    <div class="w-10 h-10 rounded-full bg-[#EAF5FD] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                                        <Zap class="w-4 h-4" aria-hidden="true" />
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="block text-xs font-bold text-[#0B2559]">Pedido en segundos</span>
+                                        <span class="block text-xs text-[#5E7187] mt-0.5">Solicita tus garrafones desde el celular sin llamadas.</span>
+                                    </div>
+                                </div>
+
+                                <div class="py-3 flex items-center gap-3.5">
+                                    <div class="w-10 h-10 rounded-full bg-[#EAF5FD] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                                        <RefreshCw class="w-4 h-4" aria-hidden="true" />
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="block text-xs font-bold text-[#0B2559]">Fijos o Cambios en un toque</span>
+                                        <span class="block text-xs text-[#5E7187] mt-0.5">Elige tu modalidad y guarda tu domicilio en Hocabá.</span>
+                                    </div>
+                                </div>
+
+                                <div class="py-3 last:pb-1 flex items-center gap-3.5">
+                                    <div class="w-10 h-10 rounded-full bg-[#EAF5FD] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0">
+                                        <Truck class="w-4 h-4" aria-hidden="true" />
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="block text-xs font-bold text-[#0B2559]">Seguimiento en vivo</span>
+                                        <span class="block text-xs text-[#5E7187] mt-0.5">Ve en tiempo real cuando tu agua va en camino.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Acceso compacto de atención directa -->
+                            <div class="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7F1F9]">
+                                <span class="text-[11px] font-medium text-[#5E7187]">¿Necesitas ayuda?</span>
+
+                                <div class="flex items-center gap-2">
+                                    <a
+                                        href="tel:9991404397"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F3F9FE] hover:bg-[#E5F4FD] border border-[#CFE6FA] text-[11px] font-semibold text-[#0B2559] transition-colors tabular-nums"
+                                    >
+                                        <Phone class="w-3 h-3 text-[#087FC4]" aria-hidden="true" />
+                                        <span>9991 40 43 97</span>
+                                    </a>
+
+                                    <a
+                                        href="https://wa.me/529991404397?text=Hola,%20quisiera%20pedir%20un%20garrafón%20de%20agua%20a%20domicilio"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#F5FBFB] hover:bg-[#EAF6F6] border border-[#CDECEB] text-[11px] font-semibold text-[#067A79] transition-colors"
+                                    >
+                                        <span>WhatsApp</span>
+                                        <ArrowRight class="w-3 h-3" aria-hidden="true" />
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- ========================================================================= -->
-        <!-- 9. FOOTER CORPORATIVO                                                     -->
+        <!-- 10. FOOTER MODERNO EN AZUL MARINO                                         -->
         <!-- ========================================================================= -->
-        <footer id="contacto" class="scroll-mt-16 bg-[#1E1545] text-white pt-12 pb-8 border-t border-white/10">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 pb-10 border-b border-white/10">
-                    <div class="space-y-3">
-                        <img
-                            src="/images/logo.png"
-                            alt="Puritronic Agua Purificada"
-                            class="h-9 w-auto object-contain"
-                        />
-                        <p class="text-white/70 text-xs sm:text-sm max-w-sm leading-relaxed">
+        <footer class="relative bg-[#092354] text-white overflow-hidden">
+            <!-- Transición curva suave de sección clara a footer marino -->
+            <div class="bg-[#F2F9FE]" aria-hidden="true">
+                <svg
+                    viewBox="0 0 430 30"
+                    class="lg:hidden block w-full h-auto -mb-px pointer-events-none select-none"
+                >
+                    <path
+                        d="M0,12 C135,28 295,2 430,15 L430,30 L0,30 Z"
+                        fill="#0E84D4"
+                    />
+                    <path
+                        d="M0,18 C140,30 290,8 430,20 L430,30 L0,30 Z"
+                        fill="#092354"
+                    />
+                </svg>
+
+                <svg
+                    viewBox="0 0 1440 72"
+                    class="hidden lg:block w-full h-auto -mb-px pointer-events-none select-none"
+                >
+                    <path
+                        d="M0,26 C360,64 1080,0 1440,34 L1440,72 L0,72 Z"
+                        fill="#0E84D4"
+                    />
+                    <path
+                        d="M0,38 C380,72 1060,12 1440,44 L1440,72 L0,72 Z"
+                        fill="#092354"
+                    />
+                </svg>
+            </div>
+
+            <div class="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-24 sm:pb-8">
+                <div class="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-7 pb-7 border-b border-white/15">
+                    <!-- Identidad Puritronic -->
+                    <div class="col-span-2 lg:col-span-4 flex flex-col items-center text-center lg:items-start lg:text-left space-y-3 pb-5 border-b border-white/10 lg:pb-0 lg:border-b-0">
+                        <div class="inline-flex items-center bg-white rounded-xl px-3 py-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.18)]">
+                            <img
+                                src="/images/logo.png"
+                                alt="Puritronic Agua Purificada"
+                                class="h-7 w-auto object-contain"
+                            />
+                        </div>
+
+                        <p class="text-[#C7DDF3] text-xs sm:text-sm max-w-xs leading-relaxed">
                             Agua purificada de calidad y entrega puntual a domicilio en Hocabá, Yucatán.
                         </p>
+
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-[#DDF2FC] border border-white/15">
+                            <span class="w-1.5 h-1.5 rounded-full" :class="isStoreOpen ? 'bg-[#34D399]' : 'bg-white/60'"></span>
+                            <span>{{ storeOpenBadge.label }}</span>
+                        </span>
                     </div>
 
-                    <div class="space-y-3">
-                        <h3 class="text-xs font-semibold text-white uppercase tracking-wider">
-                            Secciones
+                    <!-- Navegación -->
+                    <div class="col-span-1 lg:col-span-3 space-y-2.5">
+                        <h3 class="text-[11px] font-bold text-[#6CC5FA] uppercase tracking-wider">
+                            Navegación
                         </h3>
-                        <ul class="grid grid-cols-2 gap-2 text-xs text-white/75">
-                            <li><a href="#inicio" @click="scrollToSection($event, 'inicio')" class="hover:text-white transition-colors">Inicio</a></li>
-                            <li><a href="#catalogo" @click="scrollToSection($event, 'catalogo')" class="hover:text-white transition-colors">Precios</a></li>
-                            <li><a href="#como-funciona" @click="scrollToSection($event, 'como-funciona')" class="hover:text-white transition-colors">Cómo funciona</a></li>
-                            <li><a href="#comentarios" @click="scrollToSection($event, 'comentarios')" class="hover:text-white transition-colors">Opiniones</a></li>
-                            <li><a href="#sucursal" @click="scrollToSection($event, 'sucursal')" class="hover:text-white transition-colors">Sucursal</a></li>
-                            <li><a href="#preguntas" @click="scrollToSection($event, 'preguntas')" class="hover:text-white transition-colors">Preguntas</a></li>
+                        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#D5E6F7]">
+                            <li><a href="#inicio" @click="scrollToSection($event, 'inicio')" class="inline-block py-0.5 hover:text-white transition-colors">Inicio</a></li>
+                            <li><a href="#catalogo" @click="scrollToSection($event, 'catalogo')" class="inline-block py-0.5 hover:text-white transition-colors">Precios</a></li>
+                            <li><a href="#modalidades" @click="scrollToSection($event, 'modalidades')" class="inline-block py-0.5 hover:text-white transition-colors">Modalidades</a></li>
+                            <li><a href="#como-funciona" @click="scrollToSection($event, 'como-funciona')" class="inline-block py-0.5 hover:text-white transition-colors">Cómo funciona</a></li>
+                            <li><a href="#comentarios" @click="scrollToSection($event, 'comentarios')" class="inline-block py-0.5 hover:text-white transition-colors">Opiniones</a></li>
+                            <li><a href="#sucursal" @click="scrollToSection($event, 'sucursal')" class="inline-block py-0.5 hover:text-white transition-colors">Sucursal</a></li>
+                            <li><a href="#preguntas" @click="scrollToSection($event, 'preguntas')" class="inline-block py-0.5 hover:text-white transition-colors">Preguntas</a></li>
+                            <li><a href="#contacto" @click="scrollToSection($event, 'contacto')" class="inline-block py-0.5 hover:text-white transition-colors">Contacto</a></li>
                         </ul>
                     </div>
 
-                    <div class="space-y-3">
-                        <h3 class="text-xs font-semibold text-white uppercase tracking-wider">
-                            Contacto
+                    <!-- App Web -->
+                    <div class="col-span-1 lg:col-span-2 lg:order-4 space-y-2.5">
+                        <h3 class="text-[11px] font-bold text-[#6CC5FA] uppercase tracking-wider">
+                            App Web
                         </h3>
-                        <ul class="space-y-2.5 text-xs text-white/75">
-                            <li class="flex items-start gap-2.5">
-                                <MapPin class="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />
+                        <ul class="space-y-1.5 text-xs text-[#D5E6F7]">
+                            <template v-if="$page.props.auth?.user">
+                                <li>
+                                    <Link :href="route('dashboard')" class="inline-flex items-center gap-1.5 py-0.5 font-semibold text-white hover:text-[#6CC5FA] transition-colors">
+                                        <span>Mi panel</span>
+                                        <ArrowRight class="w-3.5 h-3.5" aria-hidden="true" />
+                                    </Link>
+                                </li>
+                            </template>
+                            <template v-else>
+                                <li v-if="canRegister">
+                                    <Link :href="route('register')" class="inline-block py-0.5 font-semibold text-white hover:text-[#6CC5FA] transition-colors">
+                                        Crear cuenta
+                                    </Link>
+                                </li>
+                                <li v-if="canLogin">
+                                    <Link :href="route('login')" class="inline-block py-0.5 hover:text-white transition-colors">
+                                        Iniciar sesión
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link :href="route('auth.portal')" class="inline-block py-0.5 hover:text-white transition-colors">
+                                        Pedir en línea
+                                    </Link>
+                                </li>
+                            </template>
+                            <li>
+                                <a
+                                    href="https://wa.me/529991404397?text=Hola,%20quisiera%20pedir%20un%20garrafón%20de%20agua%20a%20domicilio"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-block py-0.5 text-[#7DE0DE] hover:text-white transition-colors"
+                                >
+                                    WhatsApp directo
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Planta Hocabá (tarjeta compacta en móvil, columna limpia en escritorio) -->
+                    <div class="col-span-2 lg:col-span-3 lg:order-3 rounded-2xl bg-white/5 border border-white/10 p-4 lg:p-0 lg:bg-transparent lg:border-0 lg:rounded-none space-y-3">
+                        <h3 class="text-[11px] font-bold text-[#6CC5FA] uppercase tracking-wider">
+                            Planta Hocabá
+                        </h3>
+                        <ul class="grid grid-cols-2 lg:grid-cols-1 gap-2.5 text-xs text-[#D5E6F7]">
+                            <li class="col-span-2 lg:col-span-1 flex items-center lg:items-start gap-2">
+                                <MapPin class="w-4 h-4 text-[#6CC5FA] shrink-0 lg:mt-0.5" aria-hidden="true" />
                                 <span>Calle 20 #102, Centro · Hocabá</span>
                             </li>
-                            <li class="flex items-start gap-2.5">
-                                <Clock class="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />
-                                <span class="flex flex-wrap items-center gap-2">
-                                    <span>{{ formattedScheduleDisplay.fullText }}</span>
-                                    <span
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                                        :class="isStoreOpen ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'"
-                                    >
-                                        <span class="w-1.5 h-1.5 rounded-full" :class="isStoreOpen ? 'bg-emerald-400' : 'bg-rose-400'" />
-                                        {{ storeOpenBadge.shortLabel }}
-                                    </span>
-                                </span>
+                            <li>
+                                <a
+                                    href="tel:9991404397"
+                                    class="flex items-center justify-center lg:justify-start gap-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-2 lg:p-0 lg:bg-transparent lg:hover:bg-transparent lg:border-0 lg:rounded-none font-semibold text-white lg:text-[#D5E6F7] lg:hover:text-white tabular-nums transition-colors"
+                                >
+                                    <Phone class="w-3.5 h-3.5 lg:w-4 lg:h-4 text-[#6CC5FA] shrink-0" aria-hidden="true" />
+                                    <span>9991 40 43 97</span>
+                                </a>
                             </li>
-                            <li class="flex items-start gap-2.5">
-                                <Phone class="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />
-                                <a href="tel:9991404397" class="hover:text-white font-medium tabular-nums">9991 40 43 97</a>
+                            <li>
+                                <a
+                                    href="https://maps.app.goo.gl/dxB7hkU2R1xbzGr6A"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="flex items-center justify-center lg:justify-start gap-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-2 lg:p-0 lg:bg-transparent lg:hover:bg-transparent lg:border-0 lg:rounded-none font-medium text-white lg:text-[#D5E6F7] lg:hover:text-white transition-colors"
+                                >
+                                    <Navigation class="w-3.5 h-3.5 lg:w-4 lg:h-4 text-[#6CC5FA] shrink-0" aria-hidden="true" />
+                                    <span>Google Maps</span>
+                                </a>
                             </li>
                         </ul>
                     </div>
                 </div>
 
-                <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/60">
-                    <p>© {{ new Date().getFullYear() }} Puritronic Hocabá. Todos los derechos reservados.</p>
-                    <div class="flex flex-wrap items-center justify-center gap-5">
+                <div class="pt-5 flex flex-col sm:flex-row items-center justify-between gap-3.5 text-xs text-[#A5C2E1] text-center sm:text-left">
+                    <div class="order-1 sm:order-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                         <button type="button" @click="openLegalModal('terms')" class="hover:text-white transition-colors cursor-pointer">
                             Términos y Condiciones
                         </button>
@@ -1252,33 +2046,16 @@ const steps = [
                             Privacidad
                         </button>
                         <a href="#inicio" @click="scrollToSection($event, 'inicio')" class="hover:text-white transition-colors">Volver arriba</a>
-                        <Link :href="$page.props.auth?.user ? route('dashboard') : route('login')" class="hover:text-white transition-colors font-semibold text-white">
-                            {{ $page.props.auth?.user ? 'Mi panel' : 'Iniciar sesión' }}
-                        </Link>
                     </div>
+                    <p class="order-2 sm:order-1">© {{ new Date().getFullYear() }} Puritronic Hocabá. Todos los derechos reservados.</p>
                 </div>
             </div>
         </footer>
 
-        <!-- Botones flotantes laterales (Plataforma arriba + WhatsApp abajo) -->
-        <div class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end gap-3.5">
-            <!-- Pedir agua por la plataforma -->
-            <Link
-                :href="$page.props.auth?.user ? route('dashboard') : route('auth.portal')"
-                :aria-label="$page.props.auth?.user ? 'Ir a mi panel' : 'Pedir agua por la plataforma'"
-                :title="$page.props.auth?.user ? 'Ir a mi panel' : 'Pedir agua por la plataforma'"
-                class="group inline-flex items-center gap-2.5 cursor-pointer"
-            >
-                <span class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-xl bg-white border border-[#E7E4ED] shadow-[0_6px_18px_rgba(33,27,53,0.08)] text-xs font-semibold text-[#211B35] opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 pointer-events-none">
-                    {{ $page.props.auth?.user ? 'Ir a mi panel' : 'Pedir en plataforma' }}
-                </span>
-
-                <span class="relative flex w-14 h-14 shrink-0 items-center justify-center rounded-full bg-[#1E1545] hover:bg-[#0071BA] text-white shadow-[0_8px_24px_rgba(30,21,69,0.28)] hover:scale-105 transition-all duration-200">
-                    <ShoppingBag class="w-6 h-6" />
-                </span>
-            </Link>
-
-            <!-- Pedir por WhatsApp -->
+        <!-- ========================================================================= -->
+        <!-- 11. BOTÓN FLOTANTE DE WHATSAPP                                            -->
+        <!-- ========================================================================= -->
+        <div class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40">
             <a
                 href="https://wa.me/529991404397?text=Hola,%20quisiera%20pedir%20un%20garrafón%20de%20agua%20a%20domicilio"
                 target="_blank"
@@ -1287,11 +2064,11 @@ const steps = [
                 title="Pedir por WhatsApp"
                 class="group inline-flex items-center gap-2.5 cursor-pointer"
             >
-                <span class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-xl bg-white border border-[#E7E4ED] shadow-[0_6px_18px_rgba(33,27,53,0.08)] text-xs font-semibold text-[#211B35] opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 pointer-events-none">
+                <span class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-xl bg-white border border-[#DCEAF3] shadow-[0_4px_12px_rgba(8,127,196,0.12)] text-xs font-semibold text-[#0B2559] opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 pointer-events-none">
                     Pedir por WhatsApp
                 </span>
 
-                <span class="relative flex w-14 h-14 shrink-0 items-center justify-center rounded-full bg-[#25D366] hover:bg-[#1EBE5B] text-white shadow-[0_8px_24px_rgba(37,211,102,0.38)] hover:scale-105 transition-all duration-200">
+                <span class="flex w-14 h-14 shrink-0 items-center justify-center rounded-full bg-[#25D366] hover:bg-[#1EBE5B] text-white shadow-[0_6px_18px_rgba(37,211,102,0.32)] hover:scale-105 transition-all duration-200">
                     <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.391c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.422 1.344-1.969 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.328-1.766-.656-3.094-1.344-5.109-4.469-5.266-4.672-.156-.203-1.266-1.688-1.266-3.219 0-1.531.797-2.281 1.078-2.594.281-.313.609-.391.813-.391.203 0 .406 0 .578.016.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.156.344-.313.531-.156.188-.328.406-.469.547-.156.156-.328.328-.141.641.188.313.844 1.391 1.813 2.25 1.25 1.109 2.297 1.453 2.609 1.609.313.156.5.125.688-.078.188-.203.797-.938 1.016-1.25.219-.313.438-.266.734-.156.297.109 1.891.891 2.219 1.047.328.156.547.234.625.359.078.125.078.734-.172 1.438z"/>
                     </svg>
@@ -1306,3 +2083,105 @@ const steps = [
         />
     </div>
 </template>
+
+<style scoped>
+.landing-puritronic {
+    font-family: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    overflow-x: clip;
+}
+
+.no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+@keyframes heroFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes heroPhotoIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.hero-anim-1 {
+    animation: heroFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-anim-2 {
+    animation: heroFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
+.hero-anim-3 {
+    animation: heroFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+.hero-anim-4 {
+    animation: heroFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+}
+
+.hero-anim-photo {
+    animation: heroPhotoIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+}
+
+.landing-reveal {
+    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-reveal.reveal-ready {
+    opacity: 0;
+    transform: translateY(20px);
+}
+
+.landing-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.landing-reveal-delay-1 {
+    transition-delay: 90ms;
+}
+
+.landing-reveal-delay-2 {
+    transition-delay: 180ms;
+}
+
+.landing-reveal-delay-3 {
+    transition-delay: 270ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-anim-1,
+    .hero-anim-2,
+    .hero-anim-3,
+    .hero-anim-4,
+    .hero-anim-photo {
+        animation: none !important;
+    }
+
+    .landing-reveal,
+    .landing-reveal.reveal-ready,
+    .landing-reveal.is-visible {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}
+</style>

@@ -40,7 +40,7 @@ export default defineConfig({
         port: 5173,
         cors: true,
         hmr: {
-            host: '10.64.134.161',
+            host: '192.168.0.101',
         },
     },
     plugins: [
@@ -65,7 +65,7 @@ export default defineConfig({
                 description: 'Sistema de Gestión Puritronic',
                 start_url: '/',
                 scope: '/',
-                theme_color: '#1E1545',
+                theme_color: '#0B3B78',
                 background_color: '#ffffff',
                 display: 'standalone',
                 orientation: 'portrait',

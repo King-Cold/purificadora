@@ -13,12 +13,12 @@
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
 
         <!-- PWA Meta Tags -->
-        <meta name="theme-color" content="#1E1545">
+        <meta name="theme-color" content="#0B3B78">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="Puritronic">
-        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="manifest" href="/manifest.webmanifest?v=3">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
