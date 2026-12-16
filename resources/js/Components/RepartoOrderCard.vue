@@ -95,8 +95,8 @@ const formattedAmount = computed(() =>
 );
 
 const locationDotClass = computed(() => {
-    if (props.mapsIsExact) return 'bg-[#4BAF58]';
-    if (props.hasRealStreet) return 'bg-[#598FEF]';
+    if (props.mapsIsExact) return 'bg-[#134EB3]';
+    if (props.hasRealStreet) return 'bg-[#134EB3]';
     return 'bg-[#94A3B8]';
 });
 
@@ -107,34 +107,30 @@ const locationBadgeLabel = computed(() => {
 });
 
 const locationBadgeClass = computed(() => {
-    if (props.mapsIsExact) return 'bg-[#EEF8EF] text-[#358840] border-[#BCE3C1]';
-    if (props.hasRealStreet) return 'bg-[#EEF4FE] text-[#3B76DF] border-[#C5DAFC]';
-    return 'bg-[#F4F3F8] text-[#64748B] border-[#E2DFEC]';
+    if (props.mapsIsExact) return 'bg-[#EAF1FC] text-[#134EB3] border-[#C5D8F5]';
+    if (props.hasRealStreet) return 'bg-[#F5F8FE] text-[#141C5C] border-[#D8E4F8]';
+    return 'bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0]';
 });
 
 const actionButtonClass = computed(() => {
     switch (props.tone) {
         case 'turquesa':
-            return 'bg-[#089D9B] hover:bg-[#078583] text-white';
+            return 'bg-[#134EB3] hover:bg-[#141C5C] text-white';
         case 'morado':
-            return 'bg-[#5F5DC4] hover:bg-[#4E4CB0] text-white';
+            return 'bg-[#141C5C] hover:bg-[#0E1445] text-white';
         case 'azul':
-            return 'bg-[#598FEF] hover:bg-[#447AE0] text-white';
+            return 'bg-[#E1014C] hover:bg-[#C20041] text-white';
         default:
-            return 'bg-[#4BAF58] hover:bg-[#3D9B4A] text-white';
+            return 'bg-[#E1014C] hover:bg-[#C20041] text-white';
     }
 });
 
 const cardHoverClass = computed(() => {
     switch (props.tone) {
-        case 'turquesa':
-            return 'hover:border-[#76DCDC]';
-        case 'morado':
-            return 'hover:border-[#B6B5EA]';
         case 'azul':
-            return 'hover:border-[#A8C6FA]';
+            return 'hover:border-[#5496F0]';
         default:
-            return 'hover:border-[#9AD8A2]';
+            return 'hover:border-[#5496F0]';
     }
 });
 
@@ -145,7 +141,7 @@ const showQuickMapsButton = computed(() =>
 
 <template>
     <article
-        class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] transition-colors p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        class="bg-white rounded-[22px] border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] transition p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         :class="cardHoverClass"
     >
         <!-- Bloque izquierdo: Identidad, cantidad, cobro, domicilio y ubicación -->
@@ -153,24 +149,24 @@ const showQuickMapsButton = computed(() =>
             <!-- Fila 1: Cliente + importe a cobrar -->
             <div class="flex items-start justify-between gap-2.5">
                 <div class="min-w-0 flex-1">
-                    <h3 class="text-[15px] sm:text-base font-extrabold text-[#1E1545] leading-snug">
+                    <h3 class="text-[15px] sm:text-base font-bold text-[#141C5C] leading-snug">
                         {{ customerName }}
                     </h3>
 
                     <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#FDECF2] text-[#C93266] border border-[#F9C4D6] tabular-nums">
-                            <Droplets class="w-3 h-3 text-[#F45288] shrink-0" aria-hidden="true" />
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EAF1FC] text-[#141C5C] border border-[#C5D8F5] tabular-nums">
+                            <Droplets class="w-3 h-3 text-[#134EB3] shrink-0" aria-hidden="true" />
                             <span>{{ quantityLabel }}</span>
                         </span>
 
                         <span
                             v-if="zone && (compactLoadMode || zone !== 'Sin zona')"
-                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-[#F6F6FA] border border-[#E6E4F0]"
-                            :class="zone === 'Sin zona' ? 'text-[#7A758E]' : 'text-[#4B475C]'"
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F5F8FE] border border-[#D8E4F8]"
+                            :class="zone === 'Sin zona' ? 'text-[#64748B]' : 'text-[#141C5C]'"
                         >
                             <MapPin
                                 class="w-3 h-3 shrink-0"
-                                :class="zone === 'Sin zona' ? 'text-[#9A96AB]' : 'text-[#598FEF]'"
+                                :class="zone === 'Sin zona' ? 'text-[#94A3B8]' : 'text-[#134EB3]'"
                                 aria-hidden="true"
                             />
                             <span>{{ zone }}</span>
@@ -178,7 +174,7 @@ const showQuickMapsButton = computed(() =>
 
                         <span
                             v-if="!compactLoadMode"
-                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
                             :class="locationBadgeClass"
                         >
                             <span class="h-1.5 w-1.5 rounded-full" :class="locationDotClass"></span>
@@ -190,41 +186,41 @@ const showQuickMapsButton = computed(() =>
                 <!-- Importe a cobrar / Pagado -->
                 <span
                     v-if="!compactLoadMode && showPaymentState && !isAdvancePaid && Number(amountDue) > 0"
-                    class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-xl bg-[#FFEED1] border border-[#F5B84E] text-[#B85C00] text-xs font-extrabold tabular-nums"
+                    class="shrink-0 inline-flex items-center px-3 py-1 rounded-full bg-[#FDF0F4] border border-[#F7C5D5] text-[#134EB3] text-xs font-bold tabular-nums"
                 >
                     Cobrar {{ formattedAmount }}
                 </span>
                 <span
                     v-else-if="!compactLoadMode && isAdvancePaid"
-                    class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#EEF8EF] border border-[#BCE3C1] text-[#358840] text-[11px] font-extrabold"
+                    class="shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EAF1FC] border border-[#C5D8F5] text-[#134EB3] text-[11px] font-bold"
                 >
-                    <CheckCircle2 class="w-3.5 h-3.5 text-[#4BAF58] shrink-0" aria-hidden="true" />
+                    <CheckCircle2 class="w-3.5 h-3.5 text-[#134EB3] shrink-0" aria-hidden="true" />
                     <span>Pagado</span>
                 </span>
             </div>
 
             <!-- Fila 2: Dirección y referencias compactas -->
-            <div v-if="!compactLoadMode" class="rounded-xl bg-[#F8F8FC] border border-[#EAE8F2] px-3 py-2 space-y-0.5">
-                <p class="text-xs text-[#1E1545] font-medium leading-snug break-words">
+            <div v-if="!compactLoadMode" class="rounded-2xl bg-[#F8FAFF] border border-[#EAF1FC] px-3.5 py-2.5 space-y-0.5">
+                <p class="text-xs text-[#141C5C] font-medium leading-snug break-words">
                     {{ address || 'Sin ubicación registrada' }}
                 </p>
-                <p v-if="reference" class="text-[11px] text-[#5E5A70] leading-snug break-words">
-                    <span class="font-bold text-[#5F5DC4]">Ref:</span> {{ reference }}
+                <p v-if="reference" class="text-[11px] text-[#4B5563] leading-snug break-words">
+                    <span class="font-bold text-[#134EB3]">Ref:</span> {{ reference }}
                 </p>
             </div>
         </div>
 
-        <!-- Bloque derecho: Google Maps (si disponible) + Acción de color + Menú (...) -->
+        <!-- Bloque derecho: Google Maps (si disponible) + Acción principal + Menú (...) -->
         <div class="flex items-center gap-2 shrink-0 sm:pt-0">
             <a
                 v-if="!compactLoadMode && showQuickMapsButton"
                 :href="mapsUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="h-10 px-3 rounded-xl inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#3B76DF] bg-[#EEF4FE] hover:bg-[#DCE9FD] border border-[#C5DAFC] transition-colors shrink-0"
+                class="h-10 px-3.5 rounded-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#134EB3] bg-[#EAF1FC] hover:bg-[#DCE7FA] border border-[#C5D8F5] transition shrink-0"
                 :title="mapsIsExact ? 'Abrir ubicación exacta en Google Maps' : 'Buscar dirección en Google Maps'"
             >
-                <Navigation class="w-3.5 h-3.5 text-[#598FEF] shrink-0" aria-hidden="true" />
+                <Navigation class="w-3.5 h-3.5 text-[#134EB3] shrink-0" aria-hidden="true" />
                 <span>{{ mapsIsExact ? 'Maps' : 'Buscar' }}</span>
             </a>
 
@@ -232,7 +228,7 @@ const showQuickMapsButton = computed(() =>
                 type="button"
                 @click="$emit('action')"
                 :disabled="actionDisabled || actionLoading"
-                class="flex-1 sm:flex-initial h-10 px-4 sm:px-5 rounded-xl inline-flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-bold active:scale-[0.98] shadow-sm transition cursor-pointer disabled:opacity-55"
+                class="flex-1 sm:flex-initial h-10 px-4 sm:px-5 rounded-full inline-flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-semibold active:scale-[0.98] shadow-sm transition cursor-pointer disabled:opacity-55"
                 :class="actionButtonClass"
             >
                 <component :is="actionIcon" v-if="actionIcon" class="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -243,7 +239,7 @@ const showQuickMapsButton = computed(() =>
                 v-if="showMenuButton"
                 type="button"
                 @click="$emit('menu')"
-                class="h-10 w-10 rounded-xl inline-flex items-center justify-center bg-[#F6F6FA] hover:bg-[#ECECFB] text-[#4B475C] hover:text-[#5F5DC4] border border-[#E6E4F0] transition-colors shrink-0 cursor-pointer"
+                class="h-10 w-10 rounded-full inline-flex items-center justify-center bg-[#F5F8FE] hover:bg-[#EAF1FC] text-[#4B5563] hover:text-[#141C5C] border border-[#D8E4F8] transition shrink-0 cursor-pointer"
                 title="Más opciones"
                 aria-label="Más opciones del pedido"
             >

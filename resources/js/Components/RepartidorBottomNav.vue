@@ -47,7 +47,7 @@ const isCurrent = (name) => {
 <template>
     <nav
         aria-label="Navegación móvil del repartidor"
-        class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E9E7F0] shadow-[0_-4px_16px_rgba(30,21,69,0.08)] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#D8E4F8] shadow-[0_-4px_16px_rgba(20,28,92,0.08)] pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
         <div class="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
             <!-- 1. Inicio (Dashboard) -->
@@ -55,11 +55,11 @@ const isCurrent = (name) => {
                 :href="route('repartidor.dashboard')"
                 :aria-current="isCurrent('dashboard') ? 'page' : undefined"
                 class="flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 px-1 transition-colors select-none"
-                :class="isCurrent('dashboard') ? 'text-[#5F5DC4] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                :class="isCurrent('dashboard') ? 'text-[#141C5C] font-bold' : 'text-[#64748B] hover:text-[#141C5C] font-medium'"
             >
                 <div
                     class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('dashboard') ? 'bg-[#ECECFB] text-[#5F5DC4]' : ''"
+                    :class="isCurrent('dashboard') ? 'bg-[#EAF1FC] text-[#134EB3]' : ''"
                 >
                     <Home class="w-[18px] h-[18px]" aria-hidden="true" />
                 </div>
@@ -71,11 +71,11 @@ const isCurrent = (name) => {
                 :href="route('repartidor.reparto')"
                 :aria-current="isCurrent('reparto') ? 'page' : undefined"
                 class="flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 px-1 transition-colors select-none"
-                :class="isCurrent('reparto') ? 'text-[#089D9B] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                :class="isCurrent('reparto') ? 'text-[#141C5C] font-bold' : 'text-[#64748B] hover:text-[#141C5C] font-medium'"
             >
                 <div
                     class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('reparto') ? 'bg-[#DCF6F6] text-[#089D9B]' : ''"
+                    :class="isCurrent('reparto') ? 'bg-[#EAF1FC] text-[#134EB3]' : ''"
                 >
                     <Truck class="w-[18px] h-[18px]" aria-hidden="true" />
                 </div>
@@ -87,16 +87,16 @@ const isCurrent = (name) => {
                 :href="route('repartidor.truck-load.index')"
                 :aria-current="isCurrent('truck') ? 'page' : undefined"
                 class="flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 px-1 transition-colors select-none"
-                :class="isCurrent('truck') ? 'text-[#598FEF] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                :class="isCurrent('truck') ? 'text-[#141C5C] font-bold' : 'text-[#64748B] hover:text-[#141C5C] font-medium'"
             >
                 <div
                     class="relative h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('truck') ? 'bg-[#EEF4FE] text-[#598FEF]' : ''"
+                    :class="isCurrent('truck') ? 'bg-[#EAF1FC] text-[#134EB3]' : ''"
                 >
                     <Boxes class="w-[18px] h-[18px]" aria-hidden="true" />
                     <span
                         v-if="pendingTransfersCount > 0"
-                        class="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#F45288] text-white text-[10px] font-black leading-none flex items-center justify-center tabular-nums shadow-sm"
+                        class="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E1014C] text-white text-[10px] font-bold leading-none flex items-center justify-center tabular-nums shadow-sm"
                         :title="`${pendingTransfersCount} cargas por confirmar`"
                     >
                         {{ pendingTransfersCount > 9 ? '9+' : pendingTransfersCount }}
@@ -110,11 +110,11 @@ const isCurrent = (name) => {
                 :href="route('repartidor.debt.index')"
                 :aria-current="isCurrent('debt') ? 'page' : undefined"
                 class="flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 px-1 transition-colors select-none"
-                :class="isCurrent('debt') ? 'text-[#4BAF58] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                :class="isCurrent('debt') ? 'text-[#141C5C] font-bold' : 'text-[#64748B] hover:text-[#141C5C] font-medium'"
             >
                 <div
                     class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('debt') ? 'bg-[#EEF8EF] text-[#4BAF58]' : ''"
+                    :class="isCurrent('debt') ? 'bg-[#EAF1FC] text-[#134EB3]' : ''"
                 >
                     <HandCoins class="w-[18px] h-[18px]" aria-hidden="true" />
                 </div>
@@ -126,11 +126,11 @@ const isCurrent = (name) => {
                 :href="route('repartidor.customers.index')"
                 :aria-current="isCurrent('customers') ? 'page' : undefined"
                 class="flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 px-1 transition-colors select-none"
-                :class="isCurrent('customers') ? 'text-[#E88300] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                :class="isCurrent('customers') ? 'text-[#141C5C] font-bold' : 'text-[#64748B] hover:text-[#141C5C] font-medium'"
             >
                 <div
                     class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('customers') ? 'bg-[#FFEED1] text-[#E88300]' : ''"
+                    :class="isCurrent('customers') ? 'bg-[#EAF1FC] text-[#134EB3]' : ''"
                 >
                     <Users class="w-[18px] h-[18px]" aria-hidden="true" />
                 </div>

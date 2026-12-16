@@ -81,87 +81,86 @@ const confirmDelete = () => {
     <Head title="Mi domicilio de entrega" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F5F4F8] py-4 sm:py-7 pb-6 lg:pb-8">
-            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-                <!-- ========================================== -->
-                <!-- 1. ENCABEZADO HERO PURITRONIC              -->
-                <!-- ========================================== -->
-                <header class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E1545] via-[#2A1E5E] to-[#3B297D] text-white shadow-md p-5 sm:p-6 border border-[#34266E]">
-                    <div
-                        aria-hidden="true"
-                        class="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-violet-400/15 blur-2xl"
-                    ></div>
+        <div class="client-addr-page bg-[#F5FAFF] min-h-full pb-8 lg:pb-10">
+            <!-- ========================================== -->
+            <!-- 1. ENCABEZADO SÓLIDO DE DOMICILIO          -->
+            <!-- ========================================== -->
+            <header class="relative -mt-px w-full overflow-hidden bg-[#07377B] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(6,46,104,0.38)]">
+                <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-6 sm:pb-7 space-y-4">
+                    <div class="addr-anim-up flex items-center justify-between gap-3">
+                        <Link
+                            :href="route('profile.edit')"
+                            class="client-display inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition"
+                        >
+                            <ArrowLeft class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>Mi cuenta</span>
+                        </Link>
 
-                    <div class="relative z-10 space-y-4">
-                        <div class="flex items-center justify-between gap-3">
-                            <Link
-                                :href="route('profile.edit')"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold bg-white/12 hover:bg-white/20 text-white border border-white/15 transition"
-                            >
-                                <ArrowLeft class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                <span>Mi cuenta</span>
-                            </Link>
+                        <Link
+                            v-if="address"
+                            :href="route('cliente.addresses.edit')"
+                            class="client-display inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-full text-xs sm:text-sm font-semibold text-[#0B3B78] bg-white hover:bg-[#E5F4FD] shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        >
+                            <PenSquare class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
+                            <span>Editar</span>
+                        </Link>
 
-                            <Link
-                                v-if="address"
-                                :href="route('cliente.addresses.edit')"
-                                class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-2xl text-xs sm:text-sm font-extrabold text-[#1E1545] bg-white hover:bg-violet-50 shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                            >
-                                <PenSquare class="w-4 h-4 text-[#6D28D9]" aria-hidden="true" />
-                                <span>Editar domicilio</span>
-                            </Link>
+                        <Link
+                            v-else
+                            :href="route('cliente.addresses.create')"
+                            class="client-display inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-full text-xs sm:text-sm font-semibold text-[#0B3B78] bg-white hover:bg-[#E5F4FD] shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        >
+                            <Plus class="w-4 h-4 text-[#087FC4]" aria-hidden="true" />
+                            <span>Registrar</span>
+                        </Link>
+                    </div>
 
-                            <Link
-                                v-else
-                                :href="route('cliente.addresses.create')"
-                                class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-2xl text-xs sm:text-sm font-extrabold text-[#1E1545] bg-white hover:bg-violet-50 shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                            >
-                                <Plus class="w-4 h-4 text-[#6D28D9]" aria-hidden="true" />
-                                <span>Registrar domicilio</span>
-                            </Link>
+                    <div class="addr-anim-up addr-delay-1 flex items-center gap-3.5 min-w-0">
+                        <div class="h-11 w-11 rounded-full bg-white/15 border border-white/20 text-[#7DD3FC] flex items-center justify-center shrink-0">
+                            <MapPin class="w-5 h-5" aria-hidden="true" />
                         </div>
-
-                        <div class="flex items-center gap-3.5 min-w-0">
-                            <div class="h-11 w-11 rounded-2xl bg-white/15 border border-white/20 text-violet-200 flex items-center justify-center shrink-0">
-                                <MapPin class="w-5 h-5" aria-hidden="true" />
-                            </div>
-                            <div class="min-w-0">
-                                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                                    Mi domicilio de entrega
-                                </h1>
-                                <p class="text-xs sm:text-sm text-violet-200 mt-0.5">
-                                    Dirección predeterminada donde recibirás tus botellones Puritronic
-                                </p>
-                            </div>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-medium uppercase tracking-[0.04em] text-[#9BC7EC]">
+                                Mi cuenta · Entrega
+                            </p>
+                            <h1 class="client-display text-[22px] sm:text-[28px] font-bold tracking-[-0.02em] text-white leading-tight">
+                                Mi domicilio de entrega
+                            </h1>
                         </div>
                     </div>
-                </header>
+                </div>
+            </header>
 
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 space-y-4 sm:space-y-5">
                 <!-- Alertas Flash -->
                 <div
                     v-if="flashSuccess"
                     role="status"
-                    class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-center gap-3 text-sm font-semibold text-emerald-950"
+                    class="addr-anim-up rounded-[20px] bg-white border border-[#BCE3C1] shadow-[0_8px_24px_-16px_rgba(21,128,61,0.16)] p-4 flex items-center gap-3 text-xs sm:text-sm font-semibold text-[#15803D]"
                 >
-                    <CheckCircle2 class="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+                    <div class="h-8 w-8 rounded-full bg-[#E8F8F0] text-[#15803D] flex items-center justify-center shrink-0">
+                        <CheckCircle2 class="w-4 h-4" aria-hidden="true" />
+                    </div>
                     <span>{{ flashSuccess }}</span>
                 </div>
 
                 <div
                     v-if="flashError"
                     role="alert"
-                    class="rounded-2xl bg-rose-50 border border-rose-200 p-4 flex items-center gap-3 text-sm font-semibold text-rose-950"
+                    class="addr-anim-up rounded-[20px] bg-white border border-[#F3D2DA] shadow-[0_8px_24px_-16px_rgba(201,31,71,0.16)] p-4 flex items-center gap-3 text-xs sm:text-sm font-semibold text-[#C91F47]"
                 >
-                    <AlertTriangle class="w-5 h-5 text-rose-600 shrink-0" aria-hidden="true" />
+                    <div class="h-8 w-8 rounded-full bg-[#FFF1F3] text-[#C91F47] flex items-center justify-center shrink-0">
+                        <AlertTriangle class="w-4 h-4" aria-hidden="true" />
+                    </div>
                     <span>{{ flashError }}</span>
                 </div>
 
                 <!-- Aviso de datos incompletos -->
                 <div
                     v-if="missingDataNotice"
-                    class="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex items-start gap-3 text-xs sm:text-sm font-medium text-amber-950"
+                    class="addr-anim-up rounded-[20px] bg-[#F4FAFE] border border-[#CFE6FA] p-4 flex items-start gap-3 text-xs sm:text-sm font-medium text-[#0B3B78]"
                 >
-                    <Info class="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                    <Info class="w-5 h-5 text-[#087FC4] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{{ missingDataNotice }}</span>
                 </div>
 
@@ -171,70 +170,75 @@ const confirmDelete = () => {
                 <section
                     v-if="address"
                     aria-label="Detalles de tu domicilio"
-                    class="rounded-2xl bg-white border border-[#E9E7F0] shadow-sm overflow-hidden"
+                    class="addr-anim-up addr-delay-1 relative overflow-hidden rounded-[22px] bg-white border border-[#DCEAF3] shadow-[0_8px_24px_-16px_rgba(11,59,120,0.14)]"
                 >
-                    <div class="p-6 sm:p-8 space-y-6">
+                    <div
+                        aria-hidden="true"
+                        class="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-[#ECFDF5]"
+                    ></div>
+
+                    <div class="relative z-10 p-5 sm:p-7 space-y-5">
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div class="flex items-start gap-3.5">
-                                <div class="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 flex items-center justify-center shrink-0">
+                                <div class="h-11 w-11 rounded-full bg-[#ECFDF5] text-[#15803D] flex items-center justify-center shrink-0">
                                     <Home class="w-5 h-5" aria-hidden="true" />
                                 </div>
                                 <div>
-                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] block">
                                         Calle y número
                                     </span>
-                                    <h2 class="text-lg sm:text-xl font-extrabold text-[#1E1545] break-words mt-0.5">
+                                    <h2 class="client-display text-lg sm:text-xl font-bold text-[#0B2559] break-words mt-0.5">
                                         {{ streetAndNumber }}
                                     </h2>
-                                    <p v-if="betweenStreets" class="text-sm text-slate-600 mt-1 break-words">
+                                    <p v-if="betweenStreets" class="text-xs sm:text-sm text-[#64748B] mt-1 break-words">
                                         {{ betweenStreets }}
                                     </p>
                                 </div>
                             </div>
 
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-800">
-                                <Navigation class="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#15803D]">
+                                <Navigation class="w-3.5 h-3.5 text-[#15803D]" aria-hidden="true" />
                                 <span>{{ address.zone_label }}</span>
                             </span>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#E9E7F0]">
-                            <div class="rounded-xl bg-[#F5F4F8] border border-[#E9E7F0] p-4">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-4 border-t border-[#EDF4FA]">
+                            <div class="rounded-2xl bg-[#F7FBFF] border border-[#E6F1F8] p-4">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] block">
                                     Localidad / Municipio
                                 </span>
-                                <p class="text-sm font-bold text-[#1E1545] mt-1">
+                                <p class="client-display text-sm font-bold text-[#0B2559] mt-1">
                                     {{ locationLine || 'Hocabá, Yucatán' }}
                                 </p>
-                                <p v-if="postalCode" class="text-xs text-slate-500 mt-0.5 tabular-nums">
+                                <p v-if="postalCode" class="text-xs text-[#64748B] mt-0.5 tabular-nums">
                                     C.P. {{ postalCode }}
                                 </p>
                             </div>
 
-                            <div class="rounded-xl bg-[#F5F4F8] border border-[#E9E7F0] p-4">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                            <div class="rounded-2xl bg-[#F7FBFF] border border-[#E6F1F8] p-4">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8] block">
                                     Referencias para entrega
                                 </span>
-                                <p class="text-sm text-slate-700 mt-1 break-words">
+                                <p class="text-xs sm:text-sm text-[#475569] mt-1 break-words">
                                     {{ address.reference || 'Sin referencias adicionales registradas.' }}
                                 </p>
                             </div>
                         </div>
 
-                        <div class="pt-4 border-t border-[#E9E7F0] flex flex-wrap items-center justify-between gap-3">
+                        <div class="pt-4 border-t border-[#EDF4FA] flex flex-wrap items-center justify-between gap-3">
                             <div class="flex flex-wrap items-center gap-3">
                                 <a
                                     v-if="address.maps_url"
                                     :href="address.maps_url"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl text-xs font-extrabold text-[#0071BA] bg-[#E9F3F8] hover:bg-[#D8EBF6] border border-[#C8E3F6] transition"
+                                    class="client-display inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-full text-xs font-semibold text-[#087FC4] bg-[#EEF7FE] hover:bg-[#E0F2FE] transition"
                                 >
-                                    <ExternalLink class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    <ExternalLink class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                     <span>Ver punto en Google Maps</span>
                                 </a>
 
-                                <p class="text-xs text-slate-500">
+                                <p class="text-xs text-[#64748B]">
                                     Los pedidos ya registrados conservan la dirección con la que fueron creados.
                                 </p>
                             </div>
@@ -242,9 +246,9 @@ const confirmDelete = () => {
                             <button
                                 type="button"
                                 @click="showDeleteModal = true"
-                                class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+                                class="client-display inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-full text-xs font-semibold text-[#C91F47] bg-[#FFF1F3] hover:bg-[#FFE4E8] border border-[#F3D2DA] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C91F47]"
                             >
-                                <Trash2 class="w-4 h-4" aria-hidden="true" />
+                                <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Eliminar domicilio</span>
                             </button>
                         </div>
@@ -254,23 +258,23 @@ const confirmDelete = () => {
                 <!-- Estado vacío -->
                 <section
                     v-else
-                    class="rounded-2xl bg-white border border-[#E9E7F0] shadow-sm p-8 sm:p-10 text-center space-y-4"
+                    class="addr-anim-up addr-delay-1 rounded-[22px] bg-white border border-[#DCEAF3] shadow-[0_8px_24px_-16px_rgba(11,59,120,0.14)] p-8 sm:p-10 text-center space-y-4"
                 >
-                    <div class="mx-auto h-14 w-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <div class="mx-auto h-14 w-14 rounded-full bg-[#EEF7FE] text-[#087FC4] flex items-center justify-center">
                         <MapPin class="w-7 h-7" aria-hidden="true" />
                     </div>
                     <div class="space-y-1 max-w-md mx-auto">
-                        <h2 class="text-base sm:text-lg font-extrabold text-[#1E1545]">
+                        <h2 class="client-display text-base sm:text-lg font-bold text-[#0B2559]">
                             Aún no has registrado tu domicilio
                         </h2>
-                        <p class="text-xs sm:text-sm text-slate-600">
+                        <p class="text-xs sm:text-sm text-[#64748B]">
                             Agrega tu dirección y zona de entrega para poder solicitar botellones a domicilio con un solo clic.
                         </p>
                     </div>
                     <div class="pt-1">
                         <Link
                             :href="route('cliente.addresses.create')"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl text-sm font-extrabold text-white bg-[#1E1545] hover:bg-[#2E2363] shadow-sm transition"
+                            class="client-display inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[46px] rounded-full text-sm font-semibold text-white bg-[#0B3B78] hover:bg-[#082E5E] shadow-sm transition"
                         >
                             <Plus class="w-4 h-4" aria-hidden="true" />
                             <span>Registrar mi domicilio</span>
@@ -286,19 +290,19 @@ const confirmDelete = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-address-title"
-            class="fixed inset-0 z-50 overflow-y-auto bg-[#1E1545]/50 backdrop-blur-sm flex items-center justify-center p-4"
+            class="fixed inset-0 z-50 overflow-y-auto bg-[#0B2559]/50 backdrop-blur-sm flex items-center justify-center p-4"
             @keydown.escape="showDeleteModal = false"
         >
-            <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white border border-[#E9E7F0] shadow-xl p-6 space-y-4">
+            <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-[24px] bg-white border border-[#DCEAF3] shadow-xl p-6 space-y-4">
                 <div class="flex items-start gap-3">
-                    <div class="h-10 w-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                    <div class="h-10 w-10 rounded-full bg-[#FFF1F3] text-[#C91F47] flex items-center justify-center shrink-0">
                         <AlertTriangle class="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div>
-                        <h3 id="delete-address-title" class="text-base font-extrabold text-[#1E1545]">
+                        <h3 id="delete-address-title" class="client-display text-base font-bold text-[#0B2559]">
                             ¿Eliminar tu domicilio registrado?
                         </h3>
-                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                        <p class="text-xs sm:text-sm text-[#64748B] mt-1">
                             Necesitarás registrar un nuevo domicilio antes de volver a pedir agua a domicilio.
                         </p>
                     </div>
@@ -308,7 +312,7 @@ const confirmDelete = () => {
                     <button
                         type="button"
                         @click="showDeleteModal = false"
-                        class="px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-[#F5F4F8] hover:bg-[#ECEAEF] transition cursor-pointer"
+                        class="client-display px-4 py-2.5 min-h-[44px] rounded-full text-xs sm:text-sm font-semibold text-[#3B4C62] bg-[#F4FAFE] hover:bg-[#E5F4FD] transition cursor-pointer"
                     >
                         Cancelar
                     </button>
@@ -316,7 +320,7 @@ const confirmDelete = () => {
                         type="button"
                         @click="confirmDelete"
                         :disabled="isDeleting"
-                        class="px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 transition cursor-pointer"
+                        class="client-display px-5 py-2.5 min-h-[44px] rounded-full text-xs sm:text-sm font-semibold text-white bg-[#C91F47] hover:bg-[#A61B3A] disabled:opacity-50 transition cursor-pointer"
                     >
                         {{ isDeleting ? 'Eliminando...' : 'Sí, eliminar' }}
                     </button>
@@ -325,3 +329,38 @@ const confirmDelete = () => {
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.client-addr-page {
+    font-family: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.client-display {
+    font-family: 'Outfit', 'Manrope', system-ui, -apple-system, sans-serif;
+}
+
+@keyframes addrFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.addr-anim-up {
+    animation: addrFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.addr-delay-1 {
+    animation-delay: 0.06s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .addr-anim-up {
+        animation: none !important;
+    }
+}
+</style>

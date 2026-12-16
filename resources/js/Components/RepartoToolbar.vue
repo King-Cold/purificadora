@@ -47,46 +47,46 @@ const toneClasses = computed(() => {
     switch (props.tone) {
         case 'turquesa':
             return {
-                activeBtn: 'bg-[#089D9B] text-white border-[#089D9B] shadow-sm',
-                hoverBtn: 'hover:bg-[#DCF6F6] hover:text-[#077B79]',
-                focusInput: 'focus:border-[#089D9B] focus:ring-[#089D9B]',
-                iconText: 'text-[#089D9B]',
-                countBadge: 'bg-white text-[#089D9B] border border-[#99E6E5]',
+                activeBtn: 'bg-[#134EB3] text-white border-[#134EB3] shadow-sm',
+                hoverBtn: 'hover:bg-[#EAF1FC] hover:text-[#141C5C]',
+                focusInput: 'focus:border-[#134EB3] focus:ring-[#134EB3]',
+                iconText: 'text-[#134EB3]',
+                countBadge: 'bg-white text-[#134EB3] border border-[#C5D8F5]',
             };
         case 'morado':
             return {
-                activeBtn: 'bg-[#5F5DC4] text-white border-[#5F5DC4] shadow-sm',
-                hoverBtn: 'hover:bg-[#ECECFB] hover:text-[#4F4DB2]',
-                focusInput: 'focus:border-[#5F5DC4] focus:ring-[#5F5DC4]',
-                iconText: 'text-[#5F5DC4]',
-                countBadge: 'bg-white text-[#5F5DC4] border border-[#C9C8EC]',
+                activeBtn: 'bg-[#141C5C] text-white border-[#141C5C] shadow-sm',
+                hoverBtn: 'hover:bg-[#EAF1FC] hover:text-[#141C5C]',
+                focusInput: 'focus:border-[#141C5C] focus:ring-[#141C5C]',
+                iconText: 'text-[#141C5C]',
+                countBadge: 'bg-white text-[#141C5C] border border-[#C5D8F5]',
             };
         default:
             return {
-                activeBtn: 'bg-[#598FEF] text-white border-[#598FEF] shadow-sm',
-                hoverBtn: 'hover:bg-[#EEF4FE] hover:text-[#3B76DF]',
-                focusInput: 'focus:border-[#598FEF] focus:ring-[#598FEF]',
-                iconText: 'text-[#598FEF]',
-                countBadge: 'bg-white text-[#3B76DF] border border-[#C5DAFC]',
+                activeBtn: 'bg-[#E1014C] text-white border-[#E1014C] shadow-sm',
+                hoverBtn: 'hover:bg-[#FDF0F4] hover:text-[#134EB3]',
+                focusInput: 'focus:border-[#E1014C] focus:ring-[#2F80ED]',
+                iconText: 'text-[#134EB3]',
+                countBadge: 'bg-white text-[#134EB3] border border-[#F7C5D5]',
             };
     }
 });
 </script>
 
 <template>
-    <div class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-2.5 sm:p-3.5 space-y-2.5">
+    <div class="bg-white rounded-[22px] border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] p-3 sm:p-4 space-y-2.5">
         <slot name="tabs" />
 
         <!-- Buscador + filtro por zona compacto -->
         <div class="flex items-center gap-2">
             <div class="relative flex-1 min-w-0">
-                <Search class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none opacity-75" :class="toneClasses.iconText" aria-hidden="true" />
+                <Search class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-80" :class="toneClasses.iconText" aria-hidden="true" />
                 <input
                     :value="searchQuery"
                     @input="$emit('update:searchQuery', $event.target.value)"
                     type="text"
                     :placeholder="searchPlaceholder"
-                    class="w-full h-10 pl-9 pr-8 rounded-xl border-[#E6E4F0] bg-[#F8F8FC] focus:bg-white text-xs sm:text-sm text-[#1E1545] placeholder:text-[#747181]"
+                    class="w-full h-10 pl-10 pr-8 rounded-full border-[#D8E4F8] bg-[#F5F8FE] focus:bg-white text-xs sm:text-sm text-[#141C5C] placeholder:text-[#64748B]"
                     :class="toneClasses.focusInput"
                 />
                 <button
@@ -94,7 +94,7 @@ const toneClasses = computed(() => {
                     type="button"
                     @click="$emit('update:searchQuery', '')"
                     aria-label="Limpiar búsqueda"
-                    class="absolute right-2 top-1/2 -translate-y-1/2 text-[#747181] hover:text-[#1E1545] p-1 cursor-pointer"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#141C5C] p-1 cursor-pointer"
                 >
                     <X class="w-4 h-4" />
                 </button>
@@ -104,10 +104,10 @@ const toneClasses = computed(() => {
                 v-if="showZoneFilter"
                 type="button"
                 @click="$emit('update:showZones', !showZones)"
-                class="h-10 px-3 rounded-xl text-xs font-bold border transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                class="h-10 px-3.5 rounded-full text-xs font-semibold border transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                 :class="activeZone !== 'all' || showZones
                     ? toneClasses.activeBtn
-                    : `bg-[#F8F8FC] text-[#334155] border-[#E6E4F0] ${toneClasses.hoverBtn}`"
+                    : `bg-[#F5F8FE] text-[#141C5C] border-[#D8E4F8] ${toneClasses.hoverBtn}`"
             >
                 <MapPin class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span class="max-w-[84px] truncate">{{ activeZone === 'all' ? 'Zona' : activeZoneLabel }}</span>
@@ -116,21 +116,21 @@ const toneClasses = computed(() => {
         </div>
 
         <!-- Selector desplegable de zonas -->
-        <div v-if="showZoneFilter && showZones" class="flex items-center gap-1.5 overflow-x-auto pt-1.5 border-t border-[#ECEAF4]">
+        <div v-if="showZoneFilter && showZones" class="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-[#EEF4FD]">
             <button
                 v-for="z in zoneTabs"
                 :key="z.key"
                 type="button"
                 @click="$emit('select-zone', z.key)"
-                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors min-h-[34px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer border"
+                class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition min-h-[34px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer border"
                 :class="activeZone === z.key
                     ? toneClasses.activeBtn
-                    : `bg-[#F8F8FC] text-[#334155] border-[#E6E4F0] ${toneClasses.hoverBtn}`"
+                    : `bg-[#F5F8FE] text-[#141C5C] border-[#D8E4F8] ${toneClasses.hoverBtn}`"
             >
                 <span>{{ z.label }}</span>
                 <span
                     v-if="zoneCounts && zoneCounts[z.key] !== undefined"
-                    class="px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums"
+                    class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
                     :class="activeZone === z.key ? 'bg-white/25 text-white' : toneClasses.countBadge"
                 >
                     {{ zoneCounts[z.key] || 0 }}

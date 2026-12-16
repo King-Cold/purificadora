@@ -604,7 +604,7 @@ const heroQualityItems = [
         <!-- ========================================================================= -->
         <section
             id="inicio"
-            class="scroll-mt-16 relative bg-[#F7FBFF] pt-[92px] sm:pt-[116px] pb-10 sm:pb-12 lg:pb-14 overflow-hidden border-b border-[#D6EAFB]"
+            class="scroll-mt-16 relative bg-[#F7FBFF] pt-[92px] sm:pt-[116px] pb-10 sm:pb-12 lg:pb-14 overflow-hidden lg:border-b lg:border-[#D6EAFB]"
         >
             <!-- Fondo curvo proporcional en móvil/tablet (sin deformación vertical) -->
             <svg
@@ -771,49 +771,15 @@ const heroQualityItems = [
                     </div>
                 </div>
             </div>
+            <!-- Difuminado suave inferior solo en celular para unir Hero con Precios sin corte -->
+            <div class="lg:hidden pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-b from-transparent to-[#F7FBFF] z-[1]" aria-hidden="true"></div>
         </section>
 
         <!-- ========================================================================= -->
         <!-- 3. PRECIOS (GARRAFÓN DE 20 LITROS)                                        -->
         <!-- ========================================================================= -->
-        <section id="catalogo" class="scroll-mt-24 relative py-14 sm:py-20 bg-[#FAFDFF] overflow-hidden border-b border-[#DCECF9]">
+        <section id="catalogo" class="scroll-mt-24 relative py-10 sm:py-12 lg:py-20 bg-[#F7FBFF] lg:bg-[#FAFDFF] overflow-hidden lg:border-b lg:border-[#DCECF9]">
             <span id="precios" class="sr-only"></span>
-
-            <!-- Curvas de fondo proporcionales en móvil/tablet -->
-            <svg
-                viewBox="0 0 430 120"
-                preserveAspectRatio="xMidYMin slice"
-                class="lg:hidden absolute top-0 inset-x-0 w-full h-[120px] pointer-events-none select-none"
-                aria-hidden="true"
-            >
-                <path
-                    d="M0,0 L165,0 C125,48 65,78 0,96 Z"
-                    fill="#E3F3FD"
-                    fill-opacity="0.85"
-                />
-                <path
-                    d="M310,0 L430,0 L430,86 C375,70 340,36 310,0 Z"
-                    fill="#E8F5FE"
-                    fill-opacity="0.9"
-                />
-            </svg>
-            <svg
-                viewBox="0 0 430 96"
-                preserveAspectRatio="xMidYMax slice"
-                class="lg:hidden absolute bottom-0 inset-x-0 w-full h-[96px] pointer-events-none select-none"
-                aria-hidden="true"
-            >
-                <path
-                    d="M225,96 C295,62 355,34 430,22 L430,96 Z"
-                    fill="#087FC4"
-                    fill-opacity="0.16"
-                />
-                <path
-                    d="M295,96 C345,76 385,60 430,54 L430,96 Z"
-                    fill="#0B3B78"
-                    fill-opacity="0.9"
-                />
-            </svg>
 
             <!-- Curvas limpias azul cielo y azul marino en escritorio -->
             <svg
@@ -848,7 +814,7 @@ const heroQualityItems = [
             </svg>
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="landing-reveal text-center max-w-xl mx-auto mb-10 sm:mb-12">
+                <div class="landing-reveal text-center max-w-xl mx-auto mb-7 sm:mb-8 lg:mb-12">
                     <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)] mb-3.5">
                         <Droplets class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
                         <span>Nuestros precios</span>
@@ -1014,36 +980,7 @@ const heroQualityItems = [
         <!-- ========================================================================= -->
         <!-- 4. MODALIDADES: FIJOS Y CAMBIOS                                           -->
         <!-- ========================================================================= -->
-        <section id="modalidades" class="scroll-mt-24 relative py-14 sm:py-20 bg-[#F2F9FE] overflow-hidden border-b border-[#DCECF9]">
-            <!-- Ondas suaves proporcionales en móvil/tablet -->
-            <svg
-                viewBox="0 0 430 96"
-                preserveAspectRatio="xMidYMax slice"
-                class="lg:hidden absolute bottom-0 inset-x-0 w-full h-[96px] pointer-events-none select-none"
-                aria-hidden="true"
-            >
-                <path
-                    d="M0,44 C65,58 125,76 190,96 L0,96 Z"
-                    fill="#087FC4"
-                    fill-opacity="0.16"
-                />
-                <path
-                    d="M0,66 C45,74 90,84 135,96 L0,96 Z"
-                    fill="#0B3B78"
-                    fill-opacity="0.88"
-                />
-                <path
-                    d="M250,96 C315,72 370,52 430,38 L430,96 Z"
-                    fill="#087FC4"
-                    fill-opacity="0.18"
-                />
-                <path
-                    d="M315,96 C360,80 395,68 430,60 L430,96 Z"
-                    fill="#0B3B78"
-                    fill-opacity="0.88"
-                />
-            </svg>
-
+        <section id="modalidades" class="scroll-mt-24 relative py-10 sm:py-12 lg:py-20 bg-[#F7FBFF] lg:bg-[#F2F9FE] overflow-hidden lg:border-b lg:border-[#DCECF9]">
             <!-- Ondas limpias en escritorio -->
             <svg
                 viewBox="0 0 1440 460"
@@ -1082,7 +1019,7 @@ const heroQualityItems = [
             </svg>
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="landing-reveal text-center max-w-xl mx-auto mb-10 sm:mb-12">
+                <div class="landing-reveal text-center max-w-xl mx-auto mb-7 sm:mb-8 lg:mb-12">
                     <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)] mb-3.5">
                         <Sparkles class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
                         <span>Nuestro servicio</span>
@@ -1143,43 +1080,7 @@ const heroQualityItems = [
         <!-- ========================================================================= -->
         <!-- 5. CÓMO FUNCIONA (3 PASOS CLAROS)                                         -->
         <!-- ========================================================================= -->
-        <section id="como-funciona" class="scroll-mt-24 relative py-14 sm:py-20 bg-[#FAFDFF] overflow-hidden border-b border-[#DCECF9]">
-            <!-- Curvas proporcionales en móvil/tablet -->
-            <svg
-                viewBox="0 0 430 110"
-                preserveAspectRatio="xMidYMin slice"
-                class="lg:hidden absolute top-0 inset-x-0 w-full h-[110px] pointer-events-none select-none"
-                aria-hidden="true"
-            >
-                <path
-                    d="M0,0 L150,0 C115,42 62,70 0,88 Z"
-                    fill="#E3F3FD"
-                    fill-opacity="0.85"
-                />
-                <path
-                    d="M315,0 L430,0 L430,80 C378,66 342,35 315,0 Z"
-                    fill="#E8F5FE"
-                    fill-opacity="0.85"
-                />
-            </svg>
-            <svg
-                viewBox="0 0 430 90"
-                preserveAspectRatio="xMidYMax slice"
-                class="lg:hidden absolute bottom-0 inset-x-0 w-full h-[90px] pointer-events-none select-none"
-                aria-hidden="true"
-            >
-                <path
-                    d="M235,90 C295,60 355,34 430,22 L430,90 Z"
-                    fill="#087FC4"
-                    fill-opacity="0.16"
-                />
-                <path
-                    d="M300,90 C348,72 388,58 430,52 L430,90 Z"
-                    fill="#0B3B78"
-                    fill-opacity="0.88"
-                />
-            </svg>
-
+        <section id="como-funciona" class="scroll-mt-24 relative py-10 sm:py-12 lg:py-20 bg-[#F7FBFF] lg:bg-[#FAFDFF] overflow-hidden lg:border-b lg:border-[#DCECF9]">
             <!-- Curvas limpias en escritorio -->
             <svg
                 viewBox="0 0 1440 460"
@@ -1213,7 +1114,7 @@ const heroQualityItems = [
             </svg>
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="landing-reveal text-center max-w-xl mx-auto mb-10 sm:mb-12">
+                <div class="landing-reveal text-center max-w-xl mx-auto mb-7 sm:mb-8 lg:mb-12">
                     <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)] mb-3.5">
                         <Settings class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
                         <span>¿Cómo funciona?</span>
@@ -1280,7 +1181,7 @@ const heroQualityItems = [
         <!-- ========================================================================= -->
         <!-- 6 Y 7. OPINIONES DE CLIENTES Y SUCURSAL EN HOCABÁ                         -->
         <!-- ========================================================================= -->
-        <section class="relative py-14 sm:py-20 bg-[#F2F9FE] overflow-hidden border-b border-[#DCECF9]">
+        <section class="relative py-10 sm:py-12 lg:py-20 bg-[#F7FBFF] lg:bg-[#F2F9FE] overflow-hidden lg:border-b lg:border-[#DCECF9]">
             <!-- Ondas suaves proporcionales en escritorio -->
             <svg
                 viewBox="0 0 1440 500"
@@ -1310,11 +1211,11 @@ const heroQualityItems = [
             </svg>
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 xl:gap-10 items-start max-w-6xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 xl:gap-10 items-start max-w-6xl mx-auto">
                     <!-- 6. COLUMNA IZQUIERDA: OPINIONES -->
                     <div id="comentarios" class="landing-reveal lg:col-span-5 scroll-mt-28">
-                        <div class="flex items-start justify-between gap-4 mb-6">
-                            <div class="space-y-2">
+                        <div class="flex flex-col lg:flex-row items-center lg:items-start justify-between gap-4 mb-6 text-center lg:text-left">
+                            <div class="space-y-2 flex flex-col items-center lg:items-start">
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)]">
                                     <Star class="w-3.5 h-3.5 fill-[#087FC4] text-[#087FC4]" aria-hidden="true" />
                                     <span>Opiniones</span>
@@ -1324,18 +1225,19 @@ const heroQualityItems = [
                                 </span>
 
                                 <h2 class="text-2xl sm:text-3xl lg:text-[34px] font-bold text-[#0B2559] tracking-tight leading-[1.15]">
-                                    Lo que dicen <br class="hidden sm:inline" />
+                                    Lo que dicen <br class="hidden lg:inline" />
                                     <span class="text-[#087FC4]">nuestros clientes</span>
                                 </h2>
                                 <p class="text-xs sm:text-sm text-[#526071]">
                                     Tu confianza nos motiva.
                                 </p>
+                                <div class="lg:hidden w-9 h-[3px] rounded-full bg-[#087FC4] mx-auto mt-1" aria-hidden="true"></div>
                             </div>
 
-                            <!-- Comillas decorativas suaves -->
+                            <!-- Comillas decorativas suaves (solo escritorio) -->
                             <svg
                                 viewBox="0 0 64 48"
-                                class="w-11 sm:w-12 h-auto text-[#D4EBFB] shrink-0 mt-5 pointer-events-none select-none"
+                                class="hidden lg:block w-12 h-auto text-[#D4EBFB] shrink-0 mt-5 pointer-events-none select-none"
                                 fill="currentColor"
                                 aria-hidden="true"
                             >
@@ -1449,8 +1351,8 @@ const heroQualityItems = [
 
                     <!-- 7. COLUMNA DERECHA: SUCURSAL -->
                     <div id="sucursal" class="landing-reveal landing-reveal-delay-1 lg:col-span-7 scroll-mt-28">
-                        <div class="mb-6 space-y-2">
-                            <div class="flex flex-wrap items-center gap-2">
+                        <div class="mb-6 space-y-2 text-center lg:text-left flex flex-col items-center lg:items-start">
+                            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)]">
                                     <MapPin class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
                                     <span>Sucursal</span>
@@ -1470,6 +1372,7 @@ const heroQualityItems = [
                             <p class="text-xs sm:text-sm text-[#526071]">
                                 Recarga tus garrafones o adquiere envases nuevos.
                             </p>
+                            <div class="lg:hidden w-9 h-[3px] rounded-full bg-[#087FC4] mx-auto mt-1" aria-hidden="true"></div>
                         </div>
 
                         <div class="relative">
@@ -1575,36 +1478,7 @@ const heroQualityItems = [
         <!-- ========================================================================= -->
         <!-- 8. PREGUNTAS FRECUENTES                                                   -->
         <!-- ========================================================================= -->
-        <section id="preguntas" class="scroll-mt-24 relative py-14 sm:py-20 bg-[#FAFDFF] overflow-hidden border-b border-[#DCECF9]">
-            <!-- Ondas proporcionales en móvil/tablet -->
-            <svg
-                viewBox="0 0 430 96"
-                preserveAspectRatio="xMidYMax slice"
-                class="lg:hidden absolute bottom-0 inset-x-0 w-full h-[96px] pointer-events-none select-none"
-                aria-hidden="true"
-            >
-                <path
-                    d="M0,38 C68,54 135,76 205,96 L0,96 Z"
-                    fill="#087FC4"
-                    fill-opacity="0.16"
-                />
-                <path
-                    d="M0,62 C48,72 95,84 140,96 L0,96 Z"
-                    fill="#0B3B78"
-                    fill-opacity="0.9"
-                />
-                <path
-                    d="M245,96 C312,72 370,52 430,36 L430,96 Z"
-                    fill="#087FC4"
-                    fill-opacity="0.18"
-                />
-                <path
-                    d="M312,96 C358,80 395,68 430,60 L430,96 Z"
-                    fill="#0B3B78"
-                    fill-opacity="0.9"
-                />
-            </svg>
-
+        <section id="preguntas" class="scroll-mt-24 relative py-10 sm:py-12 lg:py-20 bg-[#F7FBFF] lg:bg-[#FAFDFF] overflow-hidden lg:border-b lg:border-[#DCECF9]">
             <!-- Burbuja de duda y ondas limpias en escritorio -->
             <svg
                 viewBox="0 0 1440 460"
@@ -1653,7 +1527,7 @@ const heroQualityItems = [
             </svg>
 
             <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="landing-reveal text-center max-w-xl mx-auto mb-8 sm:mb-10">
+                <div class="landing-reveal text-center max-w-xl mx-auto mb-7 sm:mb-8 lg:mb-10">
                     <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)] mb-3.5">
                         <HelpCircle class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
                         <span>Preguntas frecuentes</span>
@@ -1708,7 +1582,7 @@ const heroQualityItems = [
         <!-- ========================================================================= -->
         <!-- 9. CONTACTO Y LLAMADA A LA ACCIÓN                                         -->
         <!-- ========================================================================= -->
-        <section id="contacto" class="scroll-mt-24 relative py-14 sm:py-20 bg-[#F2F9FE] overflow-hidden">
+        <section id="contacto" class="scroll-mt-24 relative py-10 sm:py-12 lg:py-20 bg-[#F7FBFF] lg:bg-[#F2F9FE] overflow-hidden">
             <!-- Curvas suaves superiores en escritorio -->
             <svg
                 viewBox="0 0 1440 420"
@@ -1729,7 +1603,7 @@ const heroQualityItems = [
             </svg>
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="landing-reveal text-center max-w-xl mx-auto mb-10 sm:mb-12">
+                <div class="landing-reveal text-center max-w-xl mx-auto mb-7 sm:mb-8 lg:mb-12">
                     <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#087FC4] border border-[#CFE6FA] shadow-[0_2px_10px_rgba(11,59,120,0.05)] mb-3.5">
                         <Smartphone class="w-3.5 h-3.5 text-[#087FC4]" aria-hidden="true" />
                         <span>Pedidos y atención</span>
@@ -1890,7 +1764,7 @@ const heroQualityItems = [
         <!-- ========================================================================= -->
         <footer class="relative bg-[#092354] text-white overflow-hidden">
             <!-- Transición curva suave de sección clara a footer marino -->
-            <div class="bg-[#F2F9FE]" aria-hidden="true">
+            <div class="bg-[#F7FBFF] lg:bg-[#F2F9FE]" aria-hidden="true">
                 <svg
                     viewBox="0 0 430 30"
                     class="lg:hidden block w-full h-auto -mb-px pointer-events-none select-none"

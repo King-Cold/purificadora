@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import InputError from '@/Components/InputError.vue';
@@ -84,64 +83,62 @@ const registerAnother = () => {
     <Head title="Nuevo cliente" />
 
     <AuthenticatedLayout>
-        <template #header>
-            <AdminPageHeader
-                title="Agregar Cliente en Ruta"
-                subtitle="Alta rápida sin trámites pesados para atención inmediata en campo."
-                icon="fa-solid fa-user-plus"
-                accent="green"
-                compact-mobile
-                :breadcrumbs="[
-                    { label: 'Reparto', href: route('repartidor.dashboard') },
-                    { label: 'Clientes', href: route('repartidor.customers.index') },
-                    { label: 'Agregar cliente' },
-                ]"
-            >
-                <template #actions>
-                    <Link
-                        :href="route('repartidor.customers.index')"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#4B475C] hover:text-[#1E1545] bg-[#F8F7FC] hover:bg-[#F4F3F8] border border-[#E7E4ED] transition"
-                    >
-                        <i class="fa-solid fa-arrow-left text-xs"></i>
-                        <span>Clientes</span>
-                    </Link>
-                </template>
-            </AdminPageHeader>
-        </template>
+        <div class="bg-[#F5F8FE] min-h-full pb-24 md:pb-14">
+            <!-- Encabezado sólido verde ruta -->
+            <header class="relative -mt-px w-full overflow-hidden bg-[#141C5C] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(20,28,92,0.4)]">
+                <div class="relative z-10 max-w-xl mx-auto px-4 sm:px-6 pt-4 pb-6 sm:pt-6 sm:pb-7 space-y-3">
+                    <div>
+                        <Link
+                            :href="route('repartidor.customers.index')"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-semibold text-white bg-white/15 hover:bg-white/25 border border-white/20 transition"
+                        >
+                            <i class="fa-solid fa-arrow-left text-xs"></i>
+                            <span>Clientes</span>
+                        </Link>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-medium uppercase tracking-[0.04em] text-[#5496F0]">
+                            Reparto · Alta rápida
+                        </p>
+                        <h1 class="text-[22px] sm:text-[28px] font-bold tracking-[-0.02em] text-white leading-tight mt-0.5">
+                            Agregar cliente en ruta
+                        </h1>
+                    </div>
+                </div>
+            </header>
 
-        <div class="bg-[#F4F3F8] min-h-full py-5 sm:py-7 pb-24 md:pb-14">
-            <div class="max-w-xl mx-auto px-3.5 sm:px-6 space-y-4">
+            <div class="max-w-xl mx-auto px-3.5 sm:px-6 pt-5 space-y-4">
 
                 <!-- 1. Confirmación minimalista tras guardar -->
                 <section
                     v-if="newlyCreated"
-                    class="bg-white rounded-2xl p-6 border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] text-center space-y-5"
+                    class="bg-white rounded-[22px] p-6 border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] text-center space-y-5"
                 >
-                    <div class="w-14 h-14 mx-auto rounded-2xl bg-[#E6F7EE] text-[#26845B] flex items-center justify-center">
+                    <div class="w-14 h-14 mx-auto rounded-full bg-[#EAF1FC] text-[#134EB3] flex items-center justify-center">
                         <CheckCircle2 class="w-7 h-7" />
                     </div>
 
                     <div class="space-y-1">
                         <span
                             v-if="newlyCreated.zone"
-                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E9F3F8] text-[#0071BA]"
+                            class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#EAF1FC] text-[#141C5C]"
                         >
-                            <MapPin class="w-3 h-3" />
+                            <MapPin class="w-3 h-3 text-[#134EB3]" />
                             <span>{{ newlyCreated.zone }}</span>
                         </span>
-                        <h3 class="text-xl font-extrabold text-[#1E1545] pt-1">
+                        <h3 class="text-xl font-bold text-[#141C5C] pt-1">
                             "{{ newlyCreated.nickname }}"
                         </h3>
-                        <p v-if="newlyCreated.name" class="text-xs text-[#747181] font-medium">
+                        <p v-if="newlyCreated.name" class="text-xs text-[#64748B] font-medium">
                             {{ newlyCreated.name }}
                         </p>
-                        <p class="text-[11px] font-mono text-[#747181]">{{ newlyCreated.code }}</p>
+                        <p class="text-[11px] font-mono text-[#64748B]">{{ newlyCreated.code }}</p>
                     </div>
 
                     <div class="space-y-2.5 pt-1">
                         <Link
                             :href="route('repartidor.direct-service.create', { customer_id: newlyCreated.id })"
-                            class="w-full h-12 px-4 rounded-xl font-bold text-sm bg-[#26845B] hover:bg-[#1E6B49] text-white transition inline-flex items-center justify-center gap-2 shadow-sm"
+                            class="w-full h-12 px-5 rounded-full font-semibold text-sm bg-[#E1014C] hover:bg-[#C20041] text-white transition inline-flex items-center justify-center gap-2 shadow-sm"
                         >
                             <Droplets class="w-4 h-4" />
                             <span>Registrar servicio ahora</span>
@@ -151,7 +148,7 @@ const registerAnother = () => {
                             <button
                                 type="button"
                                 @click="registerAnother"
-                                class="h-11 px-3 rounded-xl font-bold text-xs bg-[#F4F3F8] hover:bg-[#E9E7F0] text-[#1E1545] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                class="h-11 px-3 rounded-full font-semibold text-xs bg-[#F5F8FE] hover:bg-[#EAF1FC] text-[#141C5C] border border-[#D8E4F8] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                                 <UserPlus class="w-3.5 h-3.5" />
                                 <span>Otro cliente</span>
@@ -159,7 +156,7 @@ const registerAnother = () => {
 
                             <Link
                                 :href="route('repartidor.reparto')"
-                                class="h-11 px-3 rounded-xl font-bold text-xs bg-[#1E1545] hover:bg-[#2B1F60] text-white transition inline-flex items-center justify-center gap-1.5"
+                                class="h-11 px-3 rounded-full font-semibold text-xs bg-[#141C5C] hover:bg-[#0E1445] text-white transition inline-flex items-center justify-center gap-1.5"
                             >
                                 <Route class="w-3.5 h-3.5" />
                                 <span>Ir a Reparto</span>
@@ -172,7 +169,7 @@ const registerAnother = () => {
                 <form
                     v-else
                     @submit.prevent="submitCustomer"
-                    class="bg-white rounded-2xl p-5 sm:p-6 border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] space-y-5"
+                    class="bg-white rounded-[22px] p-5 sm:p-6 border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] space-y-5"
                 >
                     <div class="space-y-1.5">
                         <label for="nickname" class="block text-xs font-bold uppercase tracking-wider text-[#747181]">

@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed, watch, onUnmounted } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
 import CashTenderControl from '@/Components/CashTenderControl.vue';
@@ -215,28 +214,26 @@ const submitSettle = () => {
     <Head title="Cobros" />
 
     <AuthenticatedLayout>
-        <template #header>
-            <AdminPageHeader
-                title="Cobros Pendientes"
-                subtitle="Liquida botellones adeudados con sus precios históricos sin generar otro pedido."
-                icon="fa-solid fa-hand-holding-dollar"
-                accent="amber"
-                compact-mobile
-                :breadcrumbs="[
-                    { label: 'Reparto', href: route('repartidor.dashboard') },
-                    { label: 'Cobros' },
-                ]"
-            />
-        </template>
+        <div class="rep-debt-page bg-[#F5F8FE] min-h-full pb-24 md:pb-16">
+            <!-- Encabezado sólido verde ruta -->
+            <header class="relative -mt-px w-full overflow-hidden bg-[#141C5C] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(20,28,92,0.4)]">
+                <div class="relative z-10 max-w-xl mx-auto px-4 sm:px-6 pt-4 pb-6 sm:pt-6 sm:pb-7">
+                    <p class="text-[11px] sm:text-xs font-medium uppercase tracking-[0.04em] text-[#5496F0]">
+                        Reparto · Finanzas en ruta
+                    </p>
+                    <h1 class="rep-display text-[24px] sm:text-[32px] font-bold tracking-[-0.025em] text-white leading-tight mt-0.5">
+                        Cobros pendientes
+                    </h1>
+                </div>
+            </header>
 
-        <div class="bg-[#F4F3F8] min-h-full py-5 sm:py-6 pb-24 md:pb-16">
-            <div class="max-w-xl mx-auto px-3.5 sm:px-6 space-y-4">
+            <div class="max-w-xl mx-auto px-3.5 sm:px-6 pt-5 space-y-4">
 
                 <!-- Alerta de error -->
                 <div
                     v-if="formError"
                     role="alert"
-                    class="p-3.5 rounded-2xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold flex items-center gap-2.5"
+                    class="p-3.5 rounded-[20px] bg-white border border-[#F3D2DA] text-[#C91F47] text-xs font-semibold flex items-center gap-2.5 shadow-[0_8px_24px_-16px_rgba(201,31,71,0.16)]"
                 >
                     <AlertTriangle class="w-4 h-4 shrink-0" />
                     <span>{{ formError }}</span>
@@ -246,65 +243,67 @@ const submitSettle = () => {
                 <!-- VISTA 1: RESUMEN + LISTA DE CLIENTES CON ADEUDO               -->
                 <!-- ============================================================= -->
                 <div v-if="!activeCustomer" class="space-y-3.5">
-                    <!-- Resumen compacto (sin recargar) -->
-                    <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
-                        <div class="rounded-2xl border border-[#DCE0F5] bg-white p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(30,21,69,0.03)] flex items-center justify-between gap-2.5">
-                            <div class="min-w-0">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">Clientes</p>
-                                <p class="text-xl sm:text-2xl font-extrabold text-[#1E1545] tabular-nums leading-tight mt-0.5">
+                    <!-- Resumen compacto -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="relative overflow-hidden rounded-[22px] border border-[#D8E4F8] bg-white p-4 shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] flex items-center justify-between gap-2.5">
+                            <div aria-hidden="true" class="pointer-events-none absolute -right-7 -top-7 w-20 h-20 rounded-full bg-[#EAF1FC]"></div>
+                            <div class="relative z-10 min-w-0">
+                                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Clientes</p>
+                                <p class="rep-display text-2xl font-bold text-[#141C5C] tabular-nums leading-tight mt-0.5">
                                     {{ totalDebtors }}
                                 </p>
-                                <p class="text-[11px] font-medium text-[#747181] truncate mt-0.5">
+                                <p class="text-[11px] font-medium text-[#64748B] truncate mt-0.5">
                                     {{ visibleSummary.redCount > 0 ? `${visibleSummary.redCount} en límite` : 'Con saldo activo' }}
                                 </p>
                             </div>
-                            <div class="w-10 h-10 rounded-xl bg-[#ECECFB] text-[#5F5DC4] flex items-center justify-center shrink-0">
+                            <div class="relative z-10 w-10 h-10 rounded-full bg-[#EAF1FC] text-[#134EB3] flex items-center justify-center shrink-0">
                                 <Users class="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
                             </div>
                         </div>
 
-                        <div class="rounded-2xl border border-[#F3DFC2] bg-[#FFFDF9] p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(30,21,69,0.03)] flex items-center justify-between gap-2.5">
-                            <div class="min-w-0">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#A65E09] truncate">
+                        <div class="relative overflow-hidden rounded-[22px] border border-[#F7C5D5] bg-white p-4 shadow-[0_8px_24px_-16px_rgba(19,78,179,0.14)] flex items-center justify-between gap-2.5">
+                            <div aria-hidden="true" class="pointer-events-none absolute -right-7 -top-7 w-20 h-20 rounded-full bg-[#FDF0F4]"></div>
+                            <div class="relative z-10 min-w-0">
+                                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#134EB3] truncate">
                                     {{ isPaginatedList ? 'En esta vista' : 'Por cobrar' }}
                                 </p>
-                                <p class="text-xl sm:text-2xl font-extrabold text-[#784205] tabular-nums leading-tight mt-0.5 truncate">
+                                <p class="rep-display text-xl sm:text-2xl font-bold text-[#141C5C] tabular-nums leading-tight mt-0.5 truncate">
                                     ${{ formatMoney(visibleSummary.amount) }}
                                 </p>
-                                <p class="text-[11px] font-medium text-[#7D6D58] tabular-nums truncate mt-0.5">
+                                <p class="text-[11px] font-medium text-[#64748B] tabular-nums truncate mt-0.5">
                                     {{ visibleSummary.bottles }} {{ visibleSummary.bottles === 1 ? 'botellón' : 'botellones' }}
                                 </p>
                             </div>
-                            <div class="w-10 h-10 rounded-xl bg-[#FFEED1] text-[#B85C00] flex items-center justify-center shrink-0">
+                            <div class="relative z-10 w-10 h-10 rounded-full bg-[#FDF0F4] text-[#134EB3] flex items-center justify-center shrink-0">
                                 <HandCoins class="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
                             </div>
                         </div>
                     </div>
 
-                    <section class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-4 sm:p-5 space-y-4">
+                    <section class="bg-white rounded-[22px] border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] p-4 sm:p-5 space-y-4">
                         <!-- Buscador -->
                         <form @submit.prevent="onSearchSubmit" class="flex items-center gap-2">
                             <div class="relative flex-1">
-                                <Search class="w-4 h-4 text-[#8E8A9E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <Search class="w-4 h-4 text-[#134EB3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-80" />
                                 <input
                                     v-model="searchQuery"
                                     type="text"
                                     placeholder="Buscar por apodo o nombre..."
-                                    class="w-full h-11 pl-10 pr-9 text-sm rounded-xl border-[#E6E4F0] bg-[#F8F7FC] focus:bg-white text-[#1E1545] placeholder:text-[#9A96AB] focus:border-[#5F5DC4] focus:ring-[#5F5DC4]/20"
+                                    class="w-full h-11 pl-10 pr-9 text-sm rounded-full border-[#D8E4F8] bg-[#F5F8FE] focus:bg-white text-[#141C5C] placeholder:text-[#64748B] focus:border-[#134EB3] focus:ring-[#134EB3]/20"
                                 />
                                 <button
                                     v-if="searchQuery"
                                     type="button"
                                     @click="clearSearch"
                                     aria-label="Limpiar búsqueda"
-                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9A96AB] hover:text-[#1E1545] p-1 cursor-pointer"
+                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#141C5C] p-1 cursor-pointer"
                                 >
                                     <X class="w-4 h-4" />
                                 </button>
                             </div>
                             <button
                                 type="submit"
-                                class="hidden sm:inline-flex h-11 px-4 rounded-xl text-xs font-bold bg-[#5F5DC4] hover:bg-[#4E4CB0] text-white transition shrink-0 cursor-pointer items-center"
+                                class="rep-display hidden sm:inline-flex h-11 px-5 rounded-full text-xs font-semibold bg-[#134EB3] hover:bg-[#141C5C] text-white transition shrink-0 cursor-pointer items-center"
                             >
                                 Buscar
                             </button>
@@ -313,14 +312,14 @@ const submitSettle = () => {
                         <!-- Encabezado de lista -->
                         <div class="flex items-center justify-between gap-2 pt-0.5">
                             <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                                     Clientes con saldo
                                 </span>
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#ECECFB] text-[#5F5DC4] tabular-nums">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#EAF1FC] text-[#134EB3] tabular-nums">
                                     {{ totalDebtors }}
                                 </span>
                             </div>
-                            <span v-if="customerRows.length > 0" class="text-[11px] font-medium text-[#8E8A9E]">
+                            <span v-if="customerRows.length > 0" class="text-[11px] font-medium text-[#64748B]">
                                 Toca para cobrar
                             </span>
                         </div>
@@ -328,13 +327,13 @@ const submitSettle = () => {
                         <!-- Estado vacío -->
                         <div
                             v-if="customerRows.length === 0"
-                            class="py-10 px-4 text-center rounded-2xl bg-[#F8F7FC] border border-dashed border-[#E6E4F0] space-y-2"
+                            class="py-10 px-4 text-center rounded-2xl bg-[#F5F8FE] border border-dashed border-[#C0D4F4] space-y-2"
                         >
-                            <div class="w-11 h-11 rounded-2xl bg-[#EEF8EF] text-[#4BAF58] flex items-center justify-center mx-auto">
+                            <div class="w-11 h-11 rounded-full bg-[#EAF1FC] text-[#134EB3] flex items-center justify-center mx-auto">
                                 <CheckCircle2 class="w-6 h-6" />
                             </div>
-                            <p class="text-sm font-bold text-[#1E1545]">Sin cobros pendientes</p>
-                            <p class="text-xs text-[#747181]">
+                            <p class="rep-display text-sm font-bold text-[#141C5C]">Sin cobros pendientes</p>
+                            <p class="text-xs text-[#64748B]">
                                 {{ searchQuery ? 'No hay coincidencias con tu búsqueda.' : 'Todos tus clientes están al corriente.' }}
                             </p>
                         </div>
@@ -346,49 +345,49 @@ const submitSettle = () => {
                                 :key="c.id"
                                 type="button"
                                 @click="selectCustomer(c)"
-                                class="w-full text-left p-3.5 rounded-2xl border bg-[#FCFBFD] hover:bg-white transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
+                                class="w-full text-left p-3.5 rounded-2xl border bg-[#F8FAFF] hover:bg-white transition flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
                                 :class="c.traffic_light?.color === 'red'
-                                    ? 'border-[#F5CDD6] hover:border-[#E8859A]'
-                                    : 'border-[#E6E4F0] hover:border-[#C5C3EC]'"
+                                    ? 'border-[#F3D2DA] hover:border-[#C91F47]/50'
+                                    : 'border-[#D8E4F8] hover:border-[#134EB3]/50'"
                             >
                                 <div class="flex items-center gap-3 min-w-0 flex-1">
                                     <div
-                                        class="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0 border"
+                                        class="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                                         :class="c.traffic_light?.color === 'red'
-                                            ? 'bg-[#FCECEF] text-[#C81E42] border-[#F6C8D2]'
-                                            : 'bg-[#F4F3FC] text-[#5F5DC4] border-[#DCD9F4]'"
+                                            ? 'bg-[#FFF1F3] text-[#C91F47]'
+                                            : 'bg-[#EAF1FC] text-[#141C5C]'"
                                     >
                                         {{ getCustomerInitials(c) }}
                                     </div>
 
                                     <div class="min-w-0 flex-1">
                                         <div class="flex items-center gap-1.5 flex-wrap">
-                                            <p class="text-sm font-extrabold text-[#1E1545] truncate leading-snug">
+                                            <p class="rep-display text-sm font-bold text-[#141C5C] truncate leading-snug">
                                                 {{ c.nickname ? `"${c.nickname}"` : (c.name || 'Cliente') }}
                                             </p>
                                             <span
                                                 v-if="c.traffic_light?.color === 'red'"
-                                                class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#FCECEF] text-[#C81E42] border border-[#F6C8D2] shrink-0"
+                                                class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1F3] text-[#C91F47] shrink-0"
                                             >
                                                 Límite
                                             </span>
                                         </div>
 
-                                        <p v-if="c.name && c.nickname" class="text-[11px] text-[#6E6A80] truncate mt-0.5">
+                                        <p v-if="c.name && c.nickname" class="text-[11px] text-[#64748B] truncate mt-0.5">
                                             {{ c.name }}
                                         </p>
 
                                         <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#FDECF2] text-[#C93266] border border-[#F9C4D6] tabular-nums">
-                                                <Droplets class="w-3 h-3 text-[#F45288] shrink-0" aria-hidden="true" />
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EAF1FC] text-[#141C5C] tabular-nums">
+                                                <Droplets class="w-3 h-3 text-[#134EB3] shrink-0" aria-hidden="true" />
                                                 <span>{{ c.pending_bottles }} {{ c.pending_bottles === 1 ? 'botellón' : 'botellones' }}</span>
                                             </span>
 
                                             <span
                                                 v-if="c.charges?.length"
-                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-[#F4F3F8] text-[#5E5A70] border border-[#E6E4F0] tabular-nums"
+                                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white text-[#4B5563] border border-[#D8E4F8] tabular-nums"
                                             >
-                                                <ReceiptText class="w-3 h-3 text-[#8E8A9E] shrink-0" aria-hidden="true" />
+                                                <ReceiptText class="w-3 h-3 text-[#64748B] shrink-0" aria-hidden="true" />
                                                 <span>{{ c.charges.length }} {{ c.charges.length === 1 ? 'nota' : 'notas' }}</span>
                                             </span>
                                         </div>
@@ -397,14 +396,14 @@ const submitSettle = () => {
 
                                 <div class="flex items-center gap-2 shrink-0">
                                     <span
-                                        class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold tabular-nums border"
+                                        class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold tabular-nums border"
                                         :class="c.traffic_light?.color === 'red'
-                                            ? 'bg-[#FCECEF] border-[#F6C8D2] text-[#B91C3C]'
-                                            : 'bg-[#FFEED1] border-[#F5C77E] text-[#9A5508]'"
+                                            ? 'bg-[#FFF1F3] border-[#F3D2DA] text-[#C91F47]'
+                                            : 'bg-[#FDF0F4] border-[#F7C5D5] text-[#134EB3]'"
                                     >
                                         ${{ formatMoney(c.pending_amount) }}
                                     </span>
-                                    <ChevronRight class="w-4 h-4 text-[#B8B4C8] group-hover:text-[#5F5DC4] transition-colors shrink-0" />
+                                    <ChevronRight class="w-4 h-4 text-[#94A3B8] group-hover:text-[#134EB3] transition shrink-0" />
                                 </div>
                             </button>
                         </div>
@@ -422,16 +421,16 @@ const submitSettle = () => {
                 <!-- ============================================================= -->
                 <div v-else class="space-y-3.5">
                     <!-- Ficha compacta del cliente -->
-                    <section class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-4 sm:p-5 space-y-3">
+                    <section class="bg-white rounded-[22px] border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] p-4 sm:p-5 space-y-3">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#747181] block">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] block">
                                     Cliente seleccionado
                                 </span>
-                                <h2 class="text-lg font-extrabold text-[#1E1545] truncate mt-0.5">
+                                <h2 class="rep-display text-lg font-bold text-[#141C5C] truncate mt-0.5">
                                     {{ activeCustomer.nickname || activeCustomer.name || activeCustomer.code }}
                                 </h2>
-                                <p v-if="activeCustomer.name && activeCustomer.nickname" class="text-xs text-[#747181] truncate">
+                                <p v-if="activeCustomer.name && activeCustomer.nickname" class="text-xs text-[#64748B] truncate">
                                     {{ activeCustomer.name }}
                                 </p>
                             </div>
@@ -439,17 +438,17 @@ const submitSettle = () => {
                             <button
                                 type="button"
                                 @click="clearCustomer"
-                                class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#747181] hover:text-[#1E1545] bg-[#F4F3F8] hover:bg-[#E9E7F0] transition shrink-0 cursor-pointer"
+                                class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-[#134EB3] bg-[#EAF1FC] hover:bg-[#DCE7FA] transition shrink-0 cursor-pointer"
                             >
                                 Cambiar
                             </button>
                         </div>
 
-                        <div class="flex items-center justify-between pt-2.5 border-t border-[#F4F3F8] text-xs">
-                            <span class="font-semibold text-[#747181]">
+                        <div class="flex items-center justify-between pt-2.5 border-t border-[#EEF4FD] text-xs">
+                            <span class="font-semibold text-[#64748B]">
                                 Saldo pendiente ({{ activeCustomer.pending_bottles }} u.)
                             </span>
-                            <span class="text-base font-black text-[#E82147] tabular-nums">
+                            <span class="rep-display text-base font-bold text-[#C91F47] tabular-nums">
                                 ${{ formatMoney(activeCustomer.pending_amount) }}
                             </span>
                         </div>

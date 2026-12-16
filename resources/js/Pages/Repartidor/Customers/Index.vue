@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -158,15 +157,15 @@ const getCustomerInitials = (customer) => {
 };
 
 const getCardBorderClass = (color) => {
-    if (color === 'red') return 'border-[#F5CDD6] hover:border-[#E8859A]';
-    if (color === 'yellow') return 'border-[#F3DFC2] hover:border-[#E5B869]';
-    return 'border-[#E6E4F0] hover:border-[#B9CFF9]';
+    if (color === 'red') return 'border-[#F3D2DA] hover:border-[#C91F47]/50';
+    if (color === 'yellow') return 'border-[#F7C5D5] hover:border-[#E1014C]/50';
+    return 'border-[#D8E4F8] hover:border-[#134EB3]/50';
 };
 
 const getAvatarClass = (color) => {
-    if (color === 'red') return 'bg-[#FCECEF] text-[#C81E42] border-[#F6C8D2]';
-    if (color === 'yellow') return 'bg-[#FFF8EB] text-[#B85C00] border-[#F3DFC2]';
-    return 'bg-[#EEF4FE] text-[#3B76DF] border-[#D5E3FC]';
+    if (color === 'red') return 'bg-[#FFF1F3] text-[#C91F47] border-[#F3D2DA]';
+    if (color === 'yellow') return 'bg-[#FDF0F4] text-[#134EB3] border-[#F7C5D5]';
+    return 'bg-[#EAF1FC] text-[#141C5C] border-[#C5D8F5]';
 };
 
 const hasVisibleStreetAddress = (customer) => {
@@ -195,51 +194,51 @@ const trafficShortLabel = (customer) => {
     <Head title="Clientes" />
 
     <AuthenticatedLayout wide>
-        <template #header>
-            <AdminPageHeader
-                title="Clientes"
-                subtitle="Consulta clientes, su estado de saldo y registra entregas o cobros."
-                icon="fa-solid fa-users"
-                accent="blue"
-                compact-mobile
-                :breadcrumbs="[
-                    { label: 'Reparto', href: route('repartidor.dashboard') },
-                    { label: 'Clientes' },
-                ]"
-            >
-                <template #actions>
-                    <Link
-                        :href="route('repartidor.customers.create')"
-                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold sm:font-semibold bg-white text-[#1E1545] hover:bg-violet-50 sm:bg-[#1E1545] sm:text-white sm:hover:bg-[#2B1F60] shadow-sm transition min-h-[40px]"
-                    >
-                        <UserPlus class="w-4 h-4" />
-                        <span class="sm:hidden">Agregar</span>
-                        <span class="hidden sm:inline">Agregar cliente</span>
-                    </Link>
-                </template>
-            </AdminPageHeader>
-        </template>
+        <div class="rep-customers-page bg-[#F5F8FE] min-h-full pb-24 md:pb-14">
+            <!-- Encabezado sólido verde ruta -->
+            <header class="relative -mt-px w-full overflow-hidden bg-[#141C5C] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(20,28,92,0.4)]">
+                <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-6 sm:pb-7">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-[11px] sm:text-xs font-medium uppercase tracking-[0.04em] text-[#5496F0]">
+                                Reparto · Directorio
+                            </p>
+                            <h1 class="rep-display text-[24px] sm:text-[32px] font-bold tracking-[-0.025em] text-white leading-tight mt-0.5">
+                                Clientes
+                            </h1>
+                        </div>
 
-        <div class="bg-[#F4F3F8] min-h-full py-4 sm:py-6 pb-24 md:pb-14">
-            <div class="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 space-y-3.5">
+                        <Link
+                            :href="route('repartidor.customers.create')"
+                            class="rep-display inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-[#E1014C] hover:bg-[#C20041] text-white shadow-sm transition min-h-[40px] shrink-0"
+                        >
+                            <UserPlus class="w-4 h-4" />
+                            <span class="sm:hidden">Agregar</span>
+                            <span class="hidden sm:inline">Agregar cliente</span>
+                        </Link>
+                    </div>
+                </div>
+            </header>
+
+            <div class="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 space-y-3.5">
 
                 <!-- Buscador + filtros rápidos -->
-                <section class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-3.5 sm:p-4 space-y-3">
+                <section class="bg-white rounded-[22px] border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] p-3.5 sm:p-4 space-y-3">
                     <form @submit.prevent="handleSearch" class="flex items-center gap-2">
                         <div class="relative flex-1 min-w-0">
-                            <Search class="w-4 h-4 text-[#8E8A9E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <Search class="w-4 h-4 text-[#134EB3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-80" />
                             <input
                                 v-model="searchTerm"
                                 type="text"
                                 placeholder="Buscar apodo, nombre o teléfono..."
-                                class="w-full h-11 pl-10 pr-9 rounded-xl border-[#E6E4F0] bg-[#F8F7FC] focus:bg-white text-sm text-[#1E1545] placeholder:text-[#8E8A9E] focus:border-[#598FEF] focus:ring-[#598FEF]/20"
+                                class="w-full h-11 pl-10 pr-9 rounded-full border-[#D8E4F8] bg-[#F5F8FE] focus:bg-white text-sm text-[#141C5C] placeholder:text-[#64748B] focus:border-[#134EB3] focus:ring-[#134EB3]/20"
                             />
                             <button
                                 v-if="searchTerm"
                                 @click="clearSearch"
                                 type="button"
                                 aria-label="Limpiar búsqueda"
-                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8E8A9E] hover:text-[#1E1545] p-1 cursor-pointer"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#141C5C] p-1 cursor-pointer"
                             >
                                 <X class="w-4 h-4" />
                             </button>
@@ -248,10 +247,10 @@ const trafficShortLabel = (customer) => {
                         <button
                             type="button"
                             @click="showFiltersDrawer = !showFiltersDrawer"
-                            class="h-11 px-3.5 rounded-xl text-xs font-bold border transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                            class="h-11 px-4 rounded-full text-xs font-semibold border transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                             :class="(selectedZone !== 'all' || showFiltersDrawer)
-                                ? 'bg-[#EEF4FE] text-[#3B76DF] border-[#C5DAFC]'
-                                : 'bg-[#F8F7FC] text-[#4B475C] border-[#E6E4F0] hover:bg-[#F4F3F8]'"
+                                ? 'bg-[#134EB3] text-white border-[#134EB3]'
+                                : 'bg-[#F5F8FE] text-[#141C5C] border-[#D8E4F8] hover:bg-[#EAF1FC]'"
                             aria-label="Filtrar por zona"
                         >
                             <SlidersHorizontal class="w-4 h-4" />
@@ -265,47 +264,47 @@ const trafficShortLabel = (customer) => {
                             <button
                                 type="button"
                                 @click="debtOnly && toggleDebtOnly()"
-                                class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer"
+                                class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer"
                                 :class="!debtOnly
-                                    ? 'bg-[#598FEF] text-white border-[#598FEF] shadow-sm'
-                                    : 'bg-[#F8F7FC] text-[#5E5A70] border-[#E6E4F0] hover:bg-[#F4F3F8]'"
+                                    ? 'bg-[#141C5C] text-white border-[#141C5C] shadow-sm'
+                                    : 'bg-[#F5F8FE] text-[#4B5563] border-[#D8E4F8] hover:bg-[#EAF1FC]'"
                             >
                                 Todos
                             </button>
                             <button
                                 type="button"
                                 @click="!debtOnly && toggleDebtOnly()"
-                                class="px-3 py-1.5 rounded-xl text-xs font-bold border transition inline-flex items-center gap-1.5 cursor-pointer"
+                                class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition inline-flex items-center gap-1.5 cursor-pointer"
                                 :class="debtOnly
-                                    ? 'bg-[#FFEED1] text-[#9A5508] border-[#F5C77E]'
-                                    : 'bg-[#F8F7FC] text-[#5E5A70] border-[#E6E4F0] hover:bg-[#F4F3F8]'"
+                                    ? 'bg-[#FDF0F4] text-[#134EB3] border-[#F7C5D5]'
+                                    : 'bg-[#F5F8FE] text-[#4B5563] border-[#D8E4F8] hover:bg-[#EAF1FC]'"
                             >
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#E88300]"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#E1014C]"></span>
                                 <span>Con adeudo</span>
                             </button>
                         </div>
 
                         <div class="flex items-center gap-1.5">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                                 {{ searchTerm || selectedZone !== 'all' || debtOnly ? 'Resultados' : 'Clientes' }}
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#EEF4FE] text-[#3B76DF] tabular-nums">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EAF1FC] text-[#134EB3] tabular-nums">
                                 {{ customers.total ?? customers.data.length }}
                             </span>
                         </div>
                     </div>
 
                     <!-- Chips desplegables por zona -->
-                    <div v-if="showFiltersDrawer" class="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-[#F2F0F7]">
+                    <div v-if="showFiltersDrawer" class="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-[#EEF4FD]">
                         <button
                             v-for="z in zoneOptions"
                             :key="z.key"
                             type="button"
                             @click="selectZone(z.key)"
-                            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0 cursor-pointer"
+                            class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition shrink-0 cursor-pointer"
                             :class="selectedZone === z.key
-                                ? 'bg-[#5F5DC4] text-white border-[#5F5DC4]'
-                                : 'bg-[#F8F7FC] text-[#4B475C] border-[#E6E4F0] hover:bg-white'"
+                                ? 'bg-[#134EB3] text-white border-[#134EB3]'
+                                : 'bg-[#F5F8FE] text-[#141C5C] border-[#D8E4F8] hover:bg-[#EAF1FC]'"
                         >
                             {{ z.label }}
                         </button>
@@ -315,19 +314,19 @@ const trafficShortLabel = (customer) => {
                 <!-- Estado vacío -->
                 <div
                     v-if="customers.data.length === 0"
-                    class="bg-white rounded-2xl border border-[#E6E4F0] p-10 text-center space-y-2.5"
+                    class="bg-white rounded-[22px] border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] p-10 text-center space-y-2.5"
                 >
-                    <div class="w-11 h-11 rounded-2xl bg-[#EEF4FE] text-[#598FEF] flex items-center justify-center mx-auto">
+                    <div class="w-12 h-12 rounded-full bg-[#EAF1FC] text-[#134EB3] flex items-center justify-center mx-auto">
                         <Users class="w-6 h-6" />
                     </div>
-                    <p class="text-sm font-bold text-[#1E1545]">Sin clientes encontrados</p>
-                    <p class="text-xs text-[#747181]">
+                    <p class="rep-display text-sm font-bold text-[#141C5C]">Sin clientes encontrados</p>
+                    <p class="text-xs text-[#64748B]">
                         {{ searchTerm || selectedZone !== 'all' || debtOnly ? 'No hay coincidencias con los filtros actuales.' : 'Aún no hay clientes registrados.' }}
                     </p>
                     <div class="pt-1">
                         <Link
                             :href="route('repartidor.customers.create')"
-                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#598FEF] hover:bg-[#4178DC] shadow-sm transition"
+                            class="rep-display inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#E1014C] hover:bg-[#C20041] shadow-sm transition"
                         >
                             <UserPlus class="w-3.5 h-3.5" />
                             <span>Agregar cliente</span>
@@ -336,49 +335,49 @@ const trafficShortLabel = (customer) => {
                 </div>
 
                 <!-- Directorio en tarjetas compactas (tocar abre Bottom Sheet) -->
-                <section v-else class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_1px_3px_rgba(30,21,69,0.04)] p-3.5 sm:p-4 space-y-3">
+                <section v-else class="bg-white rounded-[22px] border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] p-3.5 sm:p-4 space-y-3">
                     <div class="space-y-2.5">
                         <button
                             v-for="customer in customers.data"
                             :key="customer.id"
                             type="button"
                             @click="openCustomerSheet(customer)"
-                            class="w-full text-left p-3.5 rounded-2xl border bg-[#FCFBFD] hover:bg-white active:scale-[0.99] transition-all flex items-center justify-between gap-3 cursor-pointer group"
+                            class="w-full text-left p-3.5 rounded-2xl border bg-[#F8FAFF] hover:bg-white active:scale-[0.99] transition flex items-center justify-between gap-3 cursor-pointer group"
                             :class="getCardBorderClass(customer.traffic_light?.color)"
                         >
                             <div class="flex items-center gap-3 min-w-0 flex-1">
                                 <div
-                                    class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-extrabold shrink-0"
+                                    class="w-10 h-10 rounded-full border flex items-center justify-center text-xs font-bold shrink-0"
                                     :class="getAvatarClass(customer.traffic_light?.color)"
                                 >
                                     {{ getCustomerInitials(customer) }}
                                 </div>
 
                                 <div class="min-w-0 flex-1">
-                                    <p class="text-sm font-extrabold text-[#1E1545] truncate leading-snug">
+                                    <p class="rep-display text-sm font-bold text-[#141C5C] truncate leading-snug">
                                         {{ customer.nickname || customer.name || customer.code }}
                                     </p>
 
                                     <p
                                         v-if="customer.nickname && customer.name && customer.name !== customer.nickname"
-                                        class="text-[11px] text-[#7A758E] truncate mt-0.5"
+                                        class="text-[11px] text-[#64748B] truncate mt-0.5"
                                     >
                                         {{ customer.name }}
                                     </p>
 
                                     <p
                                         v-if="hasVisibleStreetAddress(customer)"
-                                        class="text-xs text-[#5E5A70] truncate mt-0.5"
+                                        class="text-xs text-[#4B5563] truncate mt-0.5"
                                     >
                                         {{ customer.address_summary }}
                                     </p>
 
                                     <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
                                         <span
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border"
+                                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
                                             :class="customer.zone && customer.zone !== 'Sin zona'
-                                                ? 'bg-[#F4F8FF] text-[#3B6EC9] border-[#D5E3FC]'
-                                                : 'bg-[#F4F3F8] text-[#747181] border-[#E6E4F0]'"
+                                                ? 'bg-[#EAF1FC] text-[#141C5C] border-[#C5D8F5]'
+                                                : 'bg-white text-[#64748B] border-[#D8E4F8]'"
                                         >
                                             <MapPin class="w-3 h-3 shrink-0" aria-hidden="true" />
                                             <span>{{ customer.zone || 'Sin zona' }}</span>
@@ -386,7 +385,7 @@ const trafficShortLabel = (customer) => {
 
                                         <span
                                             v-if="customer.maps_is_exact"
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#E7F8F7] text-[#089D9B] border border-[#BBE9E8]"
+                                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EAF1FC] text-[#134EB3] border border-[#C5D8F5]"
                                         >
                                             <Navigation class="w-3 h-3 shrink-0" aria-hidden="true" />
                                             <span>GPS</span>
@@ -398,17 +397,17 @@ const trafficShortLabel = (customer) => {
                             <div class="flex items-center gap-2 shrink-0">
                                 <div
                                     v-if="customer.pending_debt_amount > 0"
-                                    class="px-2.5 py-1 rounded-xl border text-right tabular-nums"
+                                    class="px-2.5 py-1 rounded-2xl border text-right tabular-nums"
                                     :class="customer.traffic_light?.color === 'red'
-                                        ? 'bg-[#FCECEF] border-[#F6C8D2] text-[#B91C3C]'
-                                        : 'bg-[#FFEED1] border-[#F5C77E] text-[#9A5508]'"
+                                        ? 'bg-[#FFF1F3] border-[#F3D2DA] text-[#C91F47]'
+                                        : 'bg-[#FDF0F4] border-[#F7C5D5] text-[#134EB3]'"
                                 >
-                                    <span class="block text-xs font-extrabold leading-tight">
+                                    <span class="block text-xs font-bold leading-tight">
                                         ${{ formatMoney(customer.pending_debt_amount) }}
                                     </span>
                                     <span
                                         v-if="customer.pending_debt_bottles > 0"
-                                        class="block text-[10px] font-bold opacity-80 leading-tight"
+                                        class="block text-[10px] font-semibold opacity-80 leading-tight"
                                     >
                                         {{ customer.pending_debt_bottles }} u.
                                     </span>
@@ -416,13 +415,13 @@ const trafficShortLabel = (customer) => {
 
                                 <span
                                     v-else
-                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#EEF8EF] text-[#2F7D39] border border-[#CBE6CF]"
+                                    class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EAF1FC] text-[#134EB3] border border-[#C5D8F5]"
                                 >
-                                    <CheckCircle2 class="w-3 h-3 text-[#4BAF58] shrink-0" aria-hidden="true" />
+                                    <CheckCircle2 class="w-3 h-3 text-[#134EB3] shrink-0" aria-hidden="true" />
                                     <span>Al día</span>
                                 </span>
 
-                                <ChevronRight class="w-4 h-4 text-[#B8B4C8] group-hover:text-[#598FEF] transition-colors shrink-0" />
+                                <ChevronRight class="w-4 h-4 text-[#94A3B8] group-hover:text-[#134EB3] transition shrink-0" />
                             </div>
                         </button>
                     </div>

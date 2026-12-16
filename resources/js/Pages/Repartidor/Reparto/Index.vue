@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartoToolbar from '@/Components/RepartoToolbar.vue';
 import RepartoOrderCard from '@/Components/RepartoOrderCard.vue';
 import RepartoActionSheet from '@/Components/RepartoActionSheet.vue';
@@ -1076,44 +1075,45 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
     <Head title="Reparto" />
 
     <AuthenticatedLayout wide>
-        <template #header>
-            <AdminPageHeader
-                title="Reparto"
-                subtitle="Recoge envases vacíos, sube pedidos preparados y entrega en ruta."
-                :icon-component="Truck"
-                accent="blue"
-                compact-mobile
-                :breadcrumbs="[
-                    { label: 'Reparto', href: route('repartidor.dashboard') },
-                    { label: 'Operación diaria' },
-                ]"
-            >
-                <template #actions>
-                    <Link
-                        :href="route('repartidor.direct-service.create')"
-                        @click="(e) => { if (!isOnline) { e.preventDefault(); alertWarning('Pedido al paso requiere conexión a internet.'); } }"
-                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold sm:font-semibold bg-white text-[#1E1545] hover:bg-violet-50 sm:bg-[#1E1545] sm:text-white sm:hover:bg-[#2B1F60] shadow-sm transition min-h-[40px] shrink-0"
-                        :class="{ 'opacity-60': !isOnline }"
-                    >
-                        <Plus class="w-4 h-4" />
-                        <span class="sm:hidden">Al paso</span>
-                        <span class="hidden sm:inline">Pedido al paso</span>
-                    </Link>
-                </template>
-            </AdminPageHeader>
-        </template>
+        <div class="reparto-page bg-[#F5F8FE] min-h-full pb-24 md:pb-12">
+            <!-- Encabezado sólido verde ruta -->
+            <header class="relative -mt-px w-full overflow-hidden bg-[#141C5C] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(20,28,92,0.4)]">
+                <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-6 sm:pb-7">
+                    <div class="rep-anim-up flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-[11px] sm:text-xs font-medium uppercase tracking-[0.04em] text-[#5496F0]">
+                                Operación diaria · En ruta
+                            </p>
+                            <h1 class="rep-display text-[24px] sm:text-[32px] font-bold tracking-[-0.025em] text-white leading-tight mt-0.5">
+                                Reparto
+                            </h1>
+                        </div>
 
-        <div class="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-5 space-y-3 pb-24 md:pb-12">
+                        <Link
+                            :href="route('repartidor.direct-service.create')"
+                            @click="(e) => { if (!isOnline) { e.preventDefault(); alertWarning('Pedido al paso requiere conexión a internet.'); } }"
+                            class="rep-display inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-[#E1014C] hover:bg-[#C20041] text-white shadow-sm transition min-h-[40px] shrink-0"
+                            :class="{ 'opacity-60': !isOnline }"
+                        >
+                            <Plus class="w-4 h-4" />
+                            <span class="sm:hidden">Al paso</span>
+                            <span class="hidden sm:inline">Pedido al paso</span>
+                        </Link>
+                    </div>
+                </div>
+            </header>
+
+            <div class="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5 space-y-3.5">
 
             <div
                 v-if="formError"
-                class="p-3.5 rounded-2xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs sm:text-sm flex items-start gap-2.5"
+                class="p-3.5 rounded-[20px] bg-white border border-[#F3D2DA] text-[#C91F47] text-xs sm:text-sm flex items-start gap-2.5 shadow-[0_8px_24px_-16px_rgba(201,31,71,0.16)]"
             >
                 <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5" />
                 <div class="font-semibold">{{ formError }}</div>
             </div>
 
-            <!-- Barra compacta unificada: 3 pestañas con tu paleta + buscador + zona -->
+            <!-- Barra compacta unificada: 3 pestañas + buscador + zona -->
             <RepartoToolbar
                 v-model:search-query="routeSearchQuery"
                 v-model:show-zones="showZoneFilters"
@@ -1125,21 +1125,21 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                 @select-zone="changeZone"
             >
                 <template #tabs>
-                    <div class="grid grid-cols-3 gap-1.5 bg-[#F6F6FA] p-1 rounded-xl border border-[#E6E4F0]">
-                        <!-- Por recoger: Turquesa -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-[#F5F8FE] p-1 rounded-2xl border border-[#D8E4F8]">
+                        <!-- Por recoger: Verde ruta -->
                         <button
                             type="button"
                             @click="changeTab('por_recoger')"
-                            class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-colors min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
+                            class="rep-display px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
                             :class="currentTab === 'por_recoger'
-                                ? 'bg-[#089D9B] text-white shadow-sm'
-                                : 'text-[#4B475C] hover:bg-[#DCF6F6] hover:text-[#077B79]'"
+                                ? 'bg-[#134EB3] text-white shadow-sm'
+                                : 'text-[#4B5563] hover:bg-[#EAF1FC] hover:text-[#141C5C]'"
                         >
                             <div class="inline-flex items-center gap-1">
                                 <HandHelping class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span
                                     class="sm:hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none"
-                                    :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-[#DCF6F6] text-[#077B79]'"
+                                    :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-[#EAF1FC] text-[#134EB3]'"
                                 >
                                     {{ effectiveTabCounts.por_recoger || 0 }}
                                 </span>
@@ -1147,26 +1147,26 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                             <span class="truncate max-w-full leading-tight">Por recoger</span>
                             <span
                                 class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 leading-none"
-                                :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-[#DCF6F6] text-[#077B79]'"
+                                :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-[#EAF1FC] text-[#134EB3]'"
                             >
                                 {{ effectiveTabCounts.por_recoger || 0 }}
                             </span>
                         </button>
 
-                        <!-- Por subir: Morado -->
+                        <!-- Por subir: Verde bosque -->
                         <button
                             type="button"
                             @click="changeTab('por_recoger_planta')"
-                            class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-colors min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
+                            class="rep-display px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
                             :class="currentTab === 'por_recoger_planta'
-                                ? 'bg-[#5F5DC4] text-white shadow-sm'
-                                : 'text-[#4B475C] hover:bg-[#ECECFB] hover:text-[#4F4DB2]'"
+                                ? 'bg-[#141C5C] text-white shadow-sm'
+                                : 'text-[#4B5563] hover:bg-[#EAF1FC] hover:text-[#141C5C]'"
                         >
                             <div class="inline-flex items-center gap-1">
                                 <ArrowUpFromLine class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span
                                     class="sm:hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none"
-                                    :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-[#ECECFB] text-[#4F4DB2]'"
+                                    :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-[#EAF1FC] text-[#141C5C]'"
                                 >
                                     {{ effectiveTabCounts.por_recoger_planta || 0 }}
                                 </span>
@@ -1174,26 +1174,26 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                             <span class="truncate max-w-full leading-tight">Por subir</span>
                             <span
                                 class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 leading-none"
-                                :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-[#ECECFB] text-[#4F4DB2]'"
+                                :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-[#EAF1FC] text-[#141C5C]'"
                             >
                                 {{ effectiveTabCounts.por_recoger_planta || 0 }}
                             </span>
                         </button>
 
-                        <!-- Por entregar: Azul -->
+                        <!-- Por entregar: Naranja acento -->
                         <button
                             type="button"
                             @click="changeTab('por_entregar')"
-                            class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-colors min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
+                            class="rep-display px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
                             :class="currentTab === 'por_entregar'
-                                ? 'bg-[#598FEF] text-white shadow-sm'
-                                : 'text-[#4B475C] hover:bg-[#EEF4FE] hover:text-[#3B76DF]'"
+                                ? 'bg-[#E1014C] text-white shadow-sm'
+                                : 'text-[#4B5563] hover:bg-[#FDF0F4] hover:text-[#134EB3]'"
                         >
                             <div class="inline-flex items-center gap-1">
                                 <PackageCheck class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span
                                     class="sm:hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none"
-                                    :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-[#EEF4FE] text-[#3B76DF]'"
+                                    :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-[#FDF0F4] text-[#134EB3]'"
                                 >
                                     {{ effectiveTabCounts.por_entregar || 0 }}
                                 </span>
@@ -1201,7 +1201,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                             <span class="truncate max-w-full leading-tight">Por entregar</span>
                             <span
                                 class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 leading-none"
-                                :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-[#EEF4FE] text-[#3B76DF]'"
+                                :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-[#FDF0F4] text-[#134EB3]'"
                             >
                                 {{ effectiveTabCounts.por_entregar || 0 }}
                             </span>
@@ -1347,13 +1347,13 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
             <!-- Banner rápido en Por subir: subir todos los fijos listos desde Planta -->
             <div
                 v-if="currentTab === 'por_recoger_planta' && (effectiveTabCounts.ready_in_plant_bottles || 0) > 0"
-                class="px-3.5 py-3 bg-[#F4F4FC] border border-[#C9C8EC] rounded-2xl flex items-center justify-between gap-3 flex-wrap"
+                class="px-4 py-3 bg-white border border-[#D8E4F8] rounded-[22px] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] flex items-center justify-between gap-3 flex-wrap"
             >
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-xl bg-[#5F5DC4] text-white flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-full bg-[#EAF1FC] text-[#134EB3] flex items-center justify-center shrink-0">
                         <ArrowUpFromLine class="w-4 h-4" aria-hidden="true" />
                     </div>
-                    <p class="text-xs sm:text-sm font-extrabold text-[#1E1545] truncate">
+                    <p class="rep-display text-xs sm:text-sm font-bold text-[#141C5C] truncate">
                         {{ effectiveTabCounts.ready_in_plant_bottles }} {{ effectiveTabCounts.ready_in_plant_bottles === 1 ? 'fijo listo en Planta' : 'fijos listos en Planta' }}
                     </p>
                 </div>
@@ -1362,7 +1362,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     type="button"
                     @click="handleDirectLoadAll"
                     :disabled="batchUploading || !isOnline"
-                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#4BAF58] hover:bg-[#3D9B4A] text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 cursor-pointer min-h-[38px] disabled:opacity-50 shrink-0"
+                    class="rep-display px-4 py-2 rounded-full text-xs font-semibold bg-[#E1014C] hover:bg-[#C20041] text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 cursor-pointer min-h-[38px] disabled:opacity-50 shrink-0"
                 >
                     <CheckCheck class="w-4 h-4" aria-hidden="true" />
                     <span>{{ batchUploading ? 'Subiendo...' : 'Subir todos' }}</span>
@@ -1372,19 +1372,17 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
             <!-- Lista operativa de tarjetas compactas -->
             <div
                 v-if="filteredItems.length === 0"
-                class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] p-8 sm:p-10 text-center space-y-2"
+                class="bg-white rounded-[22px] border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] p-8 sm:p-10 text-center space-y-2.5"
             >
                 <div
-                    class="w-11 h-11 rounded-2xl border mx-auto flex items-center justify-center"
-                    :class="currentTab === 'por_recoger'
-                        ? 'bg-[#DCF6F6] text-[#089D9B] border-[#99E6E5]'
-                        : (currentTab === 'por_recoger_planta'
-                            ? 'bg-[#ECECFB] text-[#5F5DC4] border-[#C9C8EC]'
-                            : 'bg-[#EEF4FE] text-[#598FEF] border-[#C5DAFC]')"
+                    class="w-12 h-12 rounded-full mx-auto flex items-center justify-center"
+                    :class="currentTab === 'por_entregar'
+                        ? 'bg-[#FDF0F4] text-[#134EB3]'
+                        : 'bg-[#EAF1FC] text-[#134EB3]'"
                 >
                     <Truck class="w-5 h-5" aria-hidden="true" />
                 </div>
-                <p class="text-sm font-extrabold text-[#1E1545]">
+                <p class="rep-display text-sm sm:text-base font-bold text-[#141C5C]">
                     <template v-if="routeSearchQuery">
                         No hay coincidencias para "{{ routeSearchQuery }}"
                     </template>
@@ -1394,7 +1392,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                             : (currentTab === 'por_recoger_planta' ? 'No hay fijos listos por subir en Planta' : 'No hay pedidos pendientes por entregar') }}
                     </template>
                 </p>
-                <p class="text-xs text-[#6E6A80]">
+                <p class="text-xs text-[#64748B]">
                     <template v-if="routeSearchQuery">
                         Limpia el filtro de búsqueda para ver todas las paradas.
                     </template>
@@ -1442,6 +1440,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     @action="currentTab === 'por_recoger' ? openCollectModal(item) : (currentTab === 'por_recoger_planta' ? handleDirectLoadSingle(item) : handleDeliverAction(item))"
                     @menu="openActionSheet(item)"
                 />
+            </div>
             </div>
         </div>
 
@@ -2143,3 +2142,34 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <RepartidorBottomNav />
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.reparto-page {
+    font-family: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.rep-display {
+    font-family: 'Outfit', 'Manrope', system-ui, -apple-system, sans-serif;
+}
+
+@keyframes repFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.rep-anim-up {
+    animation: repFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rep-anim-up {
+        animation: none !important;
+    }
+}
+</style>

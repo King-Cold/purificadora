@@ -28,6 +28,10 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    variant: {
+        type: String,
+        default: 'default', // 'default' | 'client'
+    },
     error: {
         type: String,
         default: '',
@@ -140,7 +144,157 @@ const clearLocation = () => {
 </script>
 
 <template>
+    <!-- Variante estética exclusiva para el portal Cliente -->
     <div
+        v-if="variant === 'client'"
+        class="relative overflow-hidden rounded-[22px] border transition"
+        :class="[
+            compact ? 'p-4 space-y-3' : 'p-4 sm:p-5 space-y-3.5',
+            hasLocation
+                ? 'bg-[#F4FBF6] border-[#CDEBD6]'
+                : 'bg-[#F4FAFE] border-[#CFE6FA]',
+        ]"
+    >
+        <!-- Círculo decorativo sutil superior derecho -->
+        <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -right-7 -top-7 w-24 h-24 rounded-full"
+            :class="hasLocation ? 'bg-[#DCF5E5]' : 'bg-[#DFF0FC]'"
+        ></div>
+
+        <div class="relative z-10 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+                <div
+                    class="h-10 w-10 rounded-full flex items-center justify-center shrink-0"
+                    :class="hasLocation ? 'bg-[#E8F8F0] text-[#15803D]' : 'bg-white text-[#087FC4] shadow-sm'"
+                >
+                    <CheckCircle2 v-if="hasLocation" class="w-5 h-5" aria-hidden="true" />
+                    <MapPin v-else class="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-bold text-[#0B2559] leading-snug">
+                            {{ title }}
+                        </span>
+                        <span
+                            v-if="hasLocation"
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E8F8F0] text-[#15803D]"
+                        >
+                            Lista
+                        </span>
+                        <span
+                            v-else
+                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-[#087FC4] border border-[#CFE6FA]"
+                        >
+                            Recomendado
+                        </span>
+                    </div>
+                    <p v-if="!compact || !hasLocation" class="text-xs text-[#5E7187] leading-relaxed mt-0.5">
+                        {{ subtitle }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Acción principal llamativa 1-tap -->
+        <div class="relative z-10 flex flex-wrap items-center gap-2">
+            <button
+                type="button"
+                @click="captureCurrentLocation"
+                :disabled="isLocating"
+                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[46px] rounded-full text-xs sm:text-sm font-semibold transition cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087FC4] focus-visible:ring-offset-1"
+                :class="hasLocation
+                    ? 'bg-white border border-[#CDEBD6] text-[#15803D] hover:bg-[#E8F8F0]'
+                    : 'w-full bg-[#087FC4] hover:bg-[#076EA8] text-white shadow-[0_8px_20px_-10px_rgba(8,127,196,0.7)] active:scale-[0.99]'"
+            >
+                <Loader2 v-if="isLocating" class="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                <LocateFixed v-else class="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                    {{ isLocating ? 'Obteniendo ubicación...' : (hasLocation ? 'Actualizar ubicación' : 'Usar mi ubicación actual') }}
+                </span>
+            </button>
+
+            <a
+                v-if="resolvedMapsUrl"
+                :href="resolvedMapsUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-full text-xs font-semibold bg-white border border-[#DCEAF3] text-[#087FC4] hover:bg-[#EEF7FE] transition"
+            >
+                <ExternalLink class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Ver mapa</span>
+            </a>
+
+            <button
+                v-if="hasLocation"
+                type="button"
+                @click="clearLocation"
+                title="Quitar ubicación"
+                aria-label="Quitar ubicación"
+                class="h-[44px] w-[44px] rounded-full bg-white border border-[#F3D2DA] text-[#C91F47] hover:bg-[#FFF1F3] inline-flex items-center justify-center transition cursor-pointer"
+            >
+                <Trash2 class="w-4 h-4" aria-hidden="true" />
+            </button>
+        </div>
+
+        <p v-if="hasCoordinates" class="relative z-10 text-[11px] font-mono font-semibold text-[#15803D] tabular-nums">
+            Pin GPS: {{ formattedCoords }}
+        </p>
+        <p v-else-if="hasLocation && resolvedMapsUrl" class="relative z-10 text-[11px] font-medium text-[#15803D] truncate">
+            Enlace guardado: {{ resolvedMapsUrl }}
+        </p>
+
+        <!-- Toggle discreto para pegar link de Google Maps -->
+        <div class="relative z-10">
+            <button
+                type="button"
+                @click="showManualInput = !showManualInput"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#087FC4] hover:text-[#0B3B78] transition cursor-pointer"
+            >
+                <Link2 class="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{{ showManualInput ? 'Ocultar enlace manual' : 'O pegar enlace de Google Maps' }}</span>
+            </button>
+
+            <div v-if="showManualInput" class="mt-2.5 p-3.5 rounded-2xl bg-white border border-[#DCEAF3] space-y-2.5">
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="text-[#64748B]">Pega el enlace compartido desde Google Maps o lat, lng:</span>
+                    <a
+                        href="https://www.google.com/maps"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="font-semibold text-[#087FC4] hover:underline inline-flex items-center gap-1 shrink-0"
+                    >
+                        <span>Abrir Maps</span>
+                        <ExternalLink class="w-3 h-3" aria-hidden="true" />
+                    </a>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input
+                        v-model="manualLinkDraft"
+                        type="text"
+                        placeholder="Ej. https://maps.app.goo.gl/... o 20.8143, -89.2499"
+                        class="flex-1 min-h-[42px] px-3.5 text-base sm:text-xs rounded-2xl border border-[#DCEAF3] bg-[#F7FBFF] text-[#0B2559] focus:bg-white focus:border-[#087FC4] focus:ring-2 focus:ring-[#087FC4]/20"
+                    />
+                    <button
+                        type="button"
+                        @click="applyManualLink"
+                        class="px-4 py-2 min-h-[42px] rounded-full bg-[#0B3B78] hover:bg-[#082E5E] text-white text-xs font-semibold transition cursor-pointer shrink-0"
+                    >
+                        Usar enlace
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <p v-if="localError || error" role="alert" class="relative z-10 text-xs font-semibold text-[#C91F47]">
+            {{ localError || error }}
+        </p>
+    </div>
+
+    <!-- Variante estándar para paneles administrativos y operativos -->
+    <div
+        v-else
         class="rounded-2xl border transition"
         :class="[
             compact ? 'p-3.5 space-y-2.5' : 'p-4 space-y-3',

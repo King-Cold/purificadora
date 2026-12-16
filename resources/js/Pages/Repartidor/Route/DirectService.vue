@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import CashTenderControl from '@/Components/CashTenderControl.vue';
 import LocationCaptureField from '@/Components/LocationCaptureField.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
@@ -420,54 +419,53 @@ const submitDirectOrder = () => {
     <Head title="Pedido al paso" />
 
     <AuthenticatedLayout>
-        <template #header>
-            <AdminPageHeader
-                title="Pedido al Paso"
-                subtitle="Atención rápida en ruta sin pedido previo."
-                :icon-component="Zap"
-                accent="purple"
-                compact-mobile
-                :breadcrumbs="[
-                    { label: 'Reparto', href: route('repartidor.reparto') },
-                    { label: 'Pedido al paso' },
-                ]"
-            >
-                <template #actions>
-                    <Link
-                        :href="route('repartidor.reparto')"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold sm:font-semibold bg-white/15 text-white hover:bg-white/25 border border-white/25 sm:bg-[#F8F8FC] sm:hover:bg-[#ECECFB] sm:text-[#4B475C] sm:hover:text-[#5F5DC4] sm:border-[#E6E4F0] transition min-h-[38px]"
-                    >
-                        <ArrowLeft class="w-4 h-4" aria-hidden="true" />
-                        <span>Reparto</span>
-                    </Link>
-                </template>
-            </AdminPageHeader>
-        </template>
+        <div class="bg-[#F5F8FE] min-h-full pb-28 sm:pb-12">
+            <!-- Encabezado sólido verde ruta -->
+            <header class="relative -mt-px w-full overflow-hidden bg-[#141C5C] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(20,28,92,0.4)]">
+                <div class="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 pt-4 pb-6 sm:pt-6 sm:pb-7 space-y-3">
+                    <div>
+                        <Link
+                            :href="route('repartidor.reparto')"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/15 text-white hover:bg-white/25 border border-white/20 transition min-h-[36px]"
+                        >
+                            <ArrowLeft class="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Reparto</span>
+                        </Link>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-medium uppercase tracking-[0.04em] text-[#5496F0]">
+                            Reparto · Venta directa
+                        </p>
+                        <h1 class="text-[22px] sm:text-[28px] font-bold tracking-[-0.02em] text-white leading-tight mt-0.5">
+                            Pedido al paso
+                        </h1>
+                    </div>
+                </div>
+            </header>
 
-        <div class="bg-[#F6F6FA] min-h-full py-3.5 sm:py-6 pb-28 sm:pb-12">
-            <div class="max-w-2xl mx-auto px-3.5 sm:px-6 space-y-3.5">
+            <div class="max-w-2xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-5 space-y-3.5">
 
                 <!-- Alerta flash de error -->
                 <div
                     v-if="flashError"
                     role="alert"
-                    class="p-3.5 rounded-2xl bg-[#FDECF2] border border-[#F9C4D6] text-[#C93266] text-xs font-bold flex items-center gap-2.5"
+                    class="p-3.5 rounded-[20px] bg-white border border-[#F3D2DA] text-[#C91F47] text-xs font-bold flex items-center gap-2.5 shadow-[0_8px_24px_-16px_rgba(201,31,71,0.16)]"
                 >
-                    <AlertTriangle class="w-4 h-4 text-[#F45288] shrink-0" aria-hidden="true" />
+                    <AlertTriangle class="w-4 h-4 text-[#C91F47] shrink-0" aria-hidden="true" />
                     <span>{{ flashError }}</span>
                 </div>
 
                 <!-- Indicador compacto de carga disponible en camión -->
-                <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-[#E6E4F0] shadow-[0_1px_2px_rgba(30,21,69,0.03)] flex items-center justify-between gap-2.5">
+                <div class="bg-white rounded-[22px] px-4 py-3 border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] flex items-center justify-between gap-2.5">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div
-                            class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                            :class="truck.exchange_full_available > 0 ? 'bg-[#DCF6F6] text-[#089D9B]' : 'bg-[#FFEED1] text-[#E88300]'"
+                            class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                            :class="truck.exchange_full_available > 0 ? 'bg-[#EAF1FC] text-[#134EB3]' : 'bg-[#FDF0F4] text-[#134EB3]'"
                         >
                             <Truck class="w-4 h-4" aria-hidden="true" />
                         </div>
                         <div class="min-w-0">
-                            <span class="text-xs font-bold text-[#1E1545] block truncate">Stock en camión</span>
+                            <span class="text-xs font-bold text-[#141C5C] block truncate">Stock en camión</span>
                             <span class="text-[11px] text-[#7A758E] block truncate">Cambios llenos listos para entregar</span>
                         </div>
                     </div>

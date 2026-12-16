@@ -31,19 +31,19 @@ const isCurrent = (tab) => {
 <template>
     <nav
         aria-label="Navegación rápida del cliente"
-        class="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-[#E9E7F0] shadow-[0_-6px_24px_-6px_rgba(30,21,69,0.12)] pb-[env(safe-area-inset-bottom)]"
+        class="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-[#DCEAF3] shadow-[0_-6px_24px_-6px_rgba(11,59,120,0.12)] pb-[env(safe-area-inset-bottom)]"
     >
         <div class="grid grid-cols-4 h-16 max-w-lg mx-auto px-2">
             <!-- 1. Inicio -->
             <Link
                 :href="route('cliente.dashboard')"
                 :aria-current="isCurrent('home') ? 'page' : undefined"
-                class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
-                :class="isCurrent('home') ? 'text-[#1E1545] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087FC4]"
+                :class="isCurrent('home') ? 'text-[#0B3B78] font-extrabold' : 'text-slate-500 hover:text-[#0B3B78] font-medium'"
             >
                 <div
                     class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('home') ? 'bg-[#ECE8F8] text-[#1E1545]' : ''"
+                    :class="isCurrent('home') ? 'bg-[#E5F4FD] text-[#087FC4]' : ''"
                 >
                     <Home class="w-[18px] h-[18px]" aria-hidden="true" />
                 </div>
@@ -54,13 +54,13 @@ const isCurrent = (tab) => {
             <Link
                 :href="route('cliente.orders.create')"
                 :aria-current="isCurrent('order') ? 'page' : undefined"
-                class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
-                :class="isCurrent('order') ? 'text-[#6D28D9] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087FC4]"
+                :class="isCurrent('order') ? 'text-[#0B3B78] font-extrabold' : 'text-slate-500 hover:text-[#0B3B78] font-medium'"
             >
                 <div
                     class="h-7 w-11 rounded-full flex items-center justify-center transition-all active:scale-95"
                     :class="isCurrent('order')
-                        ? 'bg-[#6D28D9] text-white shadow-sm'
+                        ? 'bg-[#0B3B78] text-white shadow-sm'
                         : ''"
                 >
                     <Droplets class="w-[18px] h-[18px]" aria-hidden="true" />
@@ -72,12 +72,12 @@ const isCurrent = (tab) => {
             <Link
                 :href="route('cliente.orders.index')"
                 :aria-current="isCurrent('orders') ? 'page' : undefined"
-                class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
-                :class="isCurrent('orders') ? 'text-[#1E1545] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087FC4]"
+                :class="isCurrent('orders') ? 'text-[#0B3B78] font-extrabold' : 'text-slate-500 hover:text-[#0B3B78] font-medium'"
             >
                 <div
                     class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('orders') ? 'bg-[#ECE8F8] text-[#1E1545]' : ''"
+                    :class="isCurrent('orders') ? 'bg-[#E5F4FD] text-[#087FC4]' : ''"
                 >
                     <ClipboardList class="w-[18px] h-[18px]" aria-hidden="true" />
                 </div>
@@ -88,12 +88,12 @@ const isCurrent = (tab) => {
             <Link
                 :href="route('profile.edit')"
                 :aria-current="isCurrent('account') ? 'page' : undefined"
-                class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
-                :class="isCurrent('account') ? 'text-[#1E1545] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087FC4]"
+                :class="isCurrent('account') ? 'text-[#0B3B78] font-extrabold' : 'text-slate-500 hover:text-[#0B3B78] font-medium'"
             >
                 <div
                     class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('account') ? 'bg-[#ECE8F8] text-[#1E1545]' : ''"
+                    :class="isCurrent('account') ? 'bg-[#E5F4FD] text-[#087FC4]' : ''"
                 >
                     <User class="w-[18px] h-[18px]" aria-hidden="true" />
                 </div>

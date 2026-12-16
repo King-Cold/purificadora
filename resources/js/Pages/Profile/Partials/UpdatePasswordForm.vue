@@ -78,12 +78,15 @@ const updatePassword = () => {
         <header class="flex items-start gap-3">
             <div
                 v-if="variant === 'client'"
-                class="h-10 w-10 rounded-xl bg-violet-100 text-[#6D28D9] flex items-center justify-center shrink-0"
+                class="h-10 w-10 rounded-full bg-[#EEF7FE] text-[#087FC4] flex items-center justify-center shrink-0"
             >
                 <ShieldCheck class="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-                <h2 class="text-base sm:text-lg font-extrabold text-[#1E1545]">
+                <h2
+                    class="text-base sm:text-lg"
+                    :class="variant === 'client' ? 'font-bold text-[#0B2559]' : 'font-extrabold text-[#1E1545]'"
+                >
                     Actualizar contraseña
                 </h2>
                 <p class="mt-0.5 text-xs sm:text-sm text-slate-500 leading-relaxed">
@@ -180,7 +183,10 @@ const updatePassword = () => {
                 <InputError :message="form.errors.password_confirmation" class="mt-1.5" />
             </div>
 
-            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-[#E9E7F0]">
+            <div
+                class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t"
+                :class="variant === 'client' ? 'border-[#DCEAF3]' : 'border-[#E9E7F0]'"
+            >
                 <div>
                     <Transition
                         enter-active-class="transition ease-in-out duration-200"
@@ -202,7 +208,7 @@ const updatePassword = () => {
                     v-if="variant === 'client'"
                     type="submit"
                     :disabled="form.processing"
-                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-xl text-sm font-extrabold text-white bg-[#1E1545] hover:bg-[#2E2363] shadow-sm transition cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] focus-visible:ring-offset-2"
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[46px] rounded-full text-sm font-semibold text-white bg-[#0B3B78] hover:bg-[#082E5E] shadow-sm transition cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087FC4] focus-visible:ring-offset-2"
                 >
                     <span>{{ form.processing ? 'Actualizando...' : 'Actualizar contraseña' }}</span>
                 </button>

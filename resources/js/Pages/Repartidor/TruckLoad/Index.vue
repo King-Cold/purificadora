@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
@@ -330,44 +329,45 @@ useAutoRefreshOnFocus(
     <Head title="Mi carga" />
 
     <AuthenticatedLayout wide>
-        <template #header>
-            <AdminPageHeader
-                title="Mi Carga"
-                :subtitle="`Existencias actuales de 20L · ${driver.name}`"
-                icon="fa-solid fa-boxes-stacked"
-                accent="purple"
-                compact-mobile
-                :breadcrumbs="[
-                    { label: 'Reparto', href: route('repartidor.dashboard') },
-                    { label: 'Mi carga' },
-                ]"
-            />
-        </template>
+        <div class="rep-truck-page bg-[#F5F8FE] min-h-full pb-28 md:pb-16">
+            <!-- Encabezado sólido verde ruta -->
+            <header class="relative -mt-px w-full overflow-hidden bg-[#141C5C] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(20,28,92,0.4)]">
+                <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-6 sm:pb-7">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-medium uppercase tracking-[0.04em] text-[#5496F0]">
+                            Existencias 20 L · {{ driver.name }}
+                        </p>
+                        <h1 class="rep-display text-[24px] sm:text-[32px] font-bold tracking-[-0.025em] text-white leading-tight mt-0.5">
+                            Mi Carga
+                        </h1>
+                    </div>
+                </div>
+            </header>
 
-        <div class="py-4 sm:py-6 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 pb-28 md:pb-16">
+            <div class="pt-5 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
 
             <div
                 v-if="formError"
-                class="px-4 py-3.5 rounded-2xl bg-[#FCECEF] border border-[#E82147]/25 text-[#292638] text-xs sm:text-sm flex items-center gap-3"
+                class="px-4 py-3.5 rounded-[20px] bg-white border border-[#F3D2DA] text-[#C91F47] text-xs sm:text-sm flex items-center gap-3 shadow-[0_8px_24px_-16px_rgba(201,31,71,0.16)]"
             >
-                <div class="h-8 w-8 rounded-lg bg-[#E82147] text-white flex items-center justify-center shrink-0">
+                <div class="h-8 w-8 rounded-full bg-[#FFF1F3] text-[#C91F47] flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-triangle-exclamation text-xs"></i>
                 </div>
-                <div class="flex-1 font-semibold text-[#E82147] leading-relaxed">{{ formError }}</div>
+                <div class="flex-1 font-semibold leading-relaxed">{{ formError }}</div>
             </div>
 
-            <!-- Pestañas limpias para reducir fatiga visual en móvil -->
-            <div class="bg-white rounded-2xl border border-[#E9E7F0] p-1.5 shadow-sm grid grid-cols-2 gap-1.5 sm:inline-grid sm:w-auto">
+            <!-- Pestañas en píldora -->
+            <div class="bg-white rounded-full border border-[#D8E4F8] p-1 shadow-[0_6px_18px_-14px_rgba(20,28,92,0.16)] grid grid-cols-2 gap-1 sm:inline-grid sm:w-auto">
                 <button
                     type="button"
                     @click="activeSectionTab = 'camion'"
-                    class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-2"
-                    :class="activeSectionTab === 'camion' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
+                    class="rep-display px-4 py-2 min-h-[40px] rounded-full text-xs font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2"
+                    :class="activeSectionTab === 'camion' ? 'bg-[#141C5C] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#141C5C]'"
                 >
                     <span>En camión</span>
                     <span
                         v-if="pendingTransfers.length > 0"
-                        class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#E82147] text-white tabular-nums"
+                        class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E1014C] text-white tabular-nums"
                     >
                         {{ pendingTransfers.length }}
                     </span>
@@ -375,13 +375,13 @@ useAutoRefreshOnFocus(
                 <button
                     type="button"
                     @click="activeSectionTab = 'movimientos'"
-                    class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-2"
-                    :class="activeSectionTab === 'movimientos' ? 'bg-[#1E1545] text-white shadow-sm' : 'text-[#747181] hover:text-[#1E1545]'"
+                    class="rep-display px-4 py-2 min-h-[40px] rounded-full text-xs font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2"
+                    :class="activeSectionTab === 'movimientos' ? 'bg-[#141C5C] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#141C5C]'"
                 >
                     <span>Movimientos</span>
                     <span
                         class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
-                        :class="activeSectionTab === 'movimientos' ? 'bg-white/20 text-white' : 'bg-[#F4F3F8] text-[#1E1545]'"
+                        :class="activeSectionTab === 'movimientos' ? 'bg-white/20 text-white' : 'bg-[#EAF1FC] text-[#134EB3]'"
                     >
                         {{ recentMovements.length }}
                     </span>
@@ -395,21 +395,21 @@ useAutoRefreshOnFocus(
             <!-- ========================================================================= -->
             <div
                 v-if="pendingTransfers.length > 0"
-                class="bg-white rounded-2xl border border-[#A97827]/35 shadow-[0_2px_12px_-6px_rgba(30,21,69,0.06)] overflow-hidden"
+                class="bg-white rounded-[22px] border border-[#F7C5D5] shadow-[0_8px_24px_-16px_rgba(19,78,179,0.18)] overflow-hidden"
             >
-                <div class="px-4 sm:px-5 py-3.5 bg-[#F8F0DF] border-b border-[#A97827]/20 flex items-center justify-between gap-2">
+                <div class="px-4 sm:px-5 py-3.5 bg-[#FEF6F9] border-b border-[#F7C5D5] flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="h-2 w-2 rounded-full bg-[#A97827]"></span>
-                        <h3 class="font-bold text-[#292638] text-sm">
+                        <span class="h-2 w-2 rounded-full bg-[#E1014C]"></span>
+                        <h3 class="rep-display font-bold text-[#141C5C] text-sm">
                             Cargas por confirmar ({{ pendingTransfers.length }})
                         </h3>
                     </div>
-                    <span class="text-xs font-medium text-[#A97827]">
+                    <span class="text-xs font-semibold text-[#134EB3]">
                         Confirmación requerida
                     </span>
                 </div>
 
-                <div class="divide-y divide-[#E9E7F0]">
+                <div class="divide-y divide-[#EEF4FD]">
                     <div
                         v-for="transfer in pendingTransfers"
                         :key="transfer.id"
@@ -417,32 +417,32 @@ useAutoRefreshOnFocus(
                     >
                         <div class="space-y-1">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-[#F8F0DF] text-[#A97827]">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FDF0F4] text-[#134EB3]">
                                     {{ transfer.bottle_type === 'cambio' ? 'Cambio lleno' : 'Fijo de cliente' }}
                                 </span>
-                                <span class="text-xs text-[#747181]">
+                                <span class="text-xs text-[#64748B]">
                                     {{ formatDateTime(transfer.created_at) }}
                                 </span>
-                                <span v-if="transfer.user" class="text-xs text-[#747181]">
+                                <span v-if="transfer.user" class="text-xs text-[#64748B]">
                                     · Autorizó: {{ transfer.user.name }}
                                 </span>
                             </div>
 
                             <div class="flex items-baseline gap-2">
-                                <span class="text-xl font-bold text-[#292638] tabular-nums">
+                                <span class="rep-display text-xl font-bold text-[#141C5C] tabular-nums">
                                     {{ transfer.proposed_quantity || transfer.quantity }} u. de 20L
                                 </span>
-                                <span class="text-xs font-medium text-[#747181]">
+                                <span class="text-xs font-medium text-[#64748B]">
                                     enviadas por Planta
                                 </span>
                             </div>
 
-                            <div v-if="transfer.customer" class="text-xs text-[#292638] bg-[#F4F3F8] px-2.5 py-1.5 rounded-xl border border-[#E9E7F0] mt-1 inline-block">
+                            <div v-if="transfer.customer" class="text-xs text-[#141C5C] bg-[#F5F8FE] px-3 py-1.5 rounded-xl border border-[#D8E4F8] mt-1 inline-block">
                                 <span class="font-semibold">Propietario:</span>
                                 {{ transfer.customer.nickname ? `"${transfer.customer.nickname}"` : '' }}<template v-if="transfer.customer.nickname && transfer.customer.name"> · </template>{{ transfer.customer.name }}
                             </div>
 
-                            <p v-if="transfer.notes" class="text-xs text-[#747181] italic">
+                            <p v-if="transfer.notes" class="text-xs text-[#64748B] italic">
                                 Nota: {{ transfer.notes }}
                             </p>
                         </div>
@@ -451,7 +451,7 @@ useAutoRefreshOnFocus(
                             <button
                                 @click="openAcceptModal(transfer)"
                                 type="button"
-                                class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#1E1545] text-white hover:bg-[#2B205E] transition-colors min-h-[44px] cursor-pointer"
+                                class="rep-display flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#E1014C] text-white hover:bg-[#C20041] transition min-h-[42px] cursor-pointer"
                             >
                                 <i class="fa-solid fa-boxes-stacked text-xs"></i>
                                 <span>Revisar carga</span>
@@ -459,7 +459,7 @@ useAutoRefreshOnFocus(
                             <button
                                 @click="openRejectModal(transfer)"
                                 type="button"
-                                class="inline-flex items-center justify-center px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#FCECEF] text-[#E82147] hover:bg-[#F9DCE2] transition-colors min-h-[44px] cursor-pointer"
+                                class="rep-display inline-flex items-center justify-center px-4 py-2.5 rounded-full text-xs font-semibold bg-[#FFF1F3] text-[#C91F47] hover:bg-[#FFE4E8] border border-[#F3D2DA] transition min-h-[42px] cursor-pointer"
                             >
                                 Rechazar
                             </button>
@@ -471,90 +471,90 @@ useAutoRefreshOnFocus(
             <!-- ========================================================================= -->
             <!-- 2. RESUMEN COMPACTO 2x2 EN CAMIÓN (LECTURA EN 2 SEGUNDOS)                 -->
             <!-- ========================================================================= -->
-            <div class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] p-4 sm:p-5 space-y-4">
+            <div class="bg-white rounded-[22px] border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] p-4 sm:p-5 space-y-4">
                 <div class="flex items-center justify-between gap-2.5">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-xl bg-[#F1F0FA] text-[#5F5DC4] flex items-center justify-center shrink-0">
+                        <div class="w-9 h-9 rounded-full bg-[#EAF1FC] text-[#134EB3] flex items-center justify-center shrink-0">
                             <Truck class="w-4 h-4" aria-hidden="true" />
                         </div>
-                        <h3 class="text-sm sm:text-[15px] font-extrabold text-[#1E1545] truncate">
+                        <h3 class="rep-display text-[15px] font-bold text-[#141C5C] truncate">
                             Existencias de 20L en camión
                         </h3>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full bg-[#F4F3F8] border border-[#E6E4F0] text-xs font-bold text-[#1E1545] tabular-nums shrink-0">
+                    <span class="px-3 py-1 rounded-full bg-[#F5F8FE] border border-[#D8E4F8] text-xs font-bold text-[#141C5C] tabular-nums shrink-0">
                         {{ truckInventory.exchange_full_available + truckInventory.exchange_empty_collected + truckInventory.fixed_full_to_deliver_total + truckInventory.fixed_empty_collected_total }} u. totales
                     </span>
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                    <div class="bg-[#598FEF] p-3.5 sm:p-4 rounded-xl text-white shadow-sm flex flex-col justify-between gap-2.5">
+                    <div class="bg-[#134EB3] p-3.5 sm:p-4 rounded-2xl text-white shadow-sm flex flex-col justify-between gap-2.5">
                         <div class="flex items-center justify-between gap-1.5">
                             <span class="text-xs font-bold text-white/95">Cambios llenos</span>
-                            <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                            <span class="w-7 h-7 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0">
                                 <Droplets class="w-3.5 h-3.5" aria-hidden="true" />
                             </span>
                         </div>
                         <div>
-                            <div class="text-2xl sm:text-[28px] font-extrabold text-white tabular-nums leading-none">
+                            <div class="rep-display text-2xl sm:text-[28px] font-bold text-white tabular-nums leading-none">
                                 {{ truckInventory.exchange_full_available }}
                             </div>
                             <span class="text-[11px] font-medium text-white/85 block mt-1">Para entregar</span>
                         </div>
                     </div>
 
-                    <div class="bg-[#E5850B] p-3.5 sm:p-4 rounded-xl text-white shadow-sm flex flex-col justify-between gap-2.5">
+                    <div class="bg-[#134EB3] p-3.5 sm:p-4 rounded-2xl text-white shadow-sm flex flex-col justify-between gap-2.5">
                         <div class="flex items-center justify-between gap-1.5">
                             <span class="text-xs font-bold text-white/95">Cambios vacíos</span>
-                            <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                            <span class="w-7 h-7 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0">
                                 <RefreshCw class="w-3.5 h-3.5" aria-hidden="true" />
                             </span>
                         </div>
                         <div>
-                            <div class="text-2xl sm:text-[28px] font-extrabold text-white tabular-nums leading-none">
+                            <div class="rep-display text-2xl sm:text-[28px] font-bold text-white tabular-nums leading-none">
                                 {{ truckInventory.exchange_empty_collected }}
                             </div>
                             <span class="text-[11px] font-medium text-white/85 block mt-1">Para Planta</span>
                         </div>
                     </div>
 
-                    <div class="bg-[#4BAF58] p-3.5 sm:p-4 rounded-xl text-white shadow-sm flex flex-col justify-between gap-2.5">
+                    <div class="bg-[#141C5C] p-3.5 sm:p-4 rounded-2xl text-white shadow-sm flex flex-col justify-between gap-2.5">
                         <div class="flex items-center justify-between gap-1.5">
                             <span class="text-xs font-bold text-white/95">Fijos llenos</span>
-                            <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                            <span class="w-7 h-7 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0">
                                 <CheckCircle2 class="w-3.5 h-3.5" aria-hidden="true" />
                             </span>
                         </div>
                         <div>
-                            <div class="text-2xl sm:text-[28px] font-extrabold text-white tabular-nums leading-none">
+                            <div class="rep-display text-2xl sm:text-[28px] font-bold text-white tabular-nums leading-none">
                                 {{ truckInventory.fixed_full_to_deliver_total }}
                             </div>
                             <span class="text-[11px] font-medium text-white/85 block mt-1">Para devolver</span>
                         </div>
                     </div>
 
-                    <div class="bg-[#5F5DC4] p-3.5 sm:p-4 rounded-xl text-white shadow-sm flex flex-col justify-between gap-2.5">
+                    <div class="bg-[#F5F8FE] border border-[#D8E4F8] p-3.5 sm:p-4 rounded-2xl text-[#141C5C] flex flex-col justify-between gap-2.5">
                         <div class="flex items-center justify-between gap-1.5">
-                            <span class="text-xs font-bold text-white/95">Fijos vacíos</span>
-                            <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                            <span class="text-xs font-bold text-[#141C5C]">Fijos vacíos</span>
+                            <span class="w-7 h-7 rounded-full bg-[#EAF1FC] text-[#134EB3] flex items-center justify-center shrink-0">
                                 <Tag class="w-3.5 h-3.5" aria-hidden="true" />
                             </span>
                         </div>
                         <div>
-                            <div class="text-2xl sm:text-[28px] font-extrabold text-white tabular-nums leading-none">
+                            <div class="rep-display text-2xl sm:text-[28px] font-bold text-[#141C5C] tabular-nums leading-none">
                                 {{ truckInventory.fixed_empty_collected_total }}
                             </div>
-                            <span class="text-[11px] font-medium text-white/85 block mt-1">Para Planta</span>
+                            <span class="text-[11px] font-medium text-[#64748B] block mt-1">Para Planta</span>
                         </div>
                     </div>
                 </div>
 
-                <div v-if="canManage" class="pt-3 border-t border-[#F0EEF7] flex justify-end">
+                <div v-if="canManage" class="pt-3 border-t border-[#EEF4FD] flex justify-end">
                     <button
                         @click="openInconvenienceModal"
                         type="button"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF9F0] hover:bg-[#FCEFD9] border border-[#F3DFC2] text-xs font-bold text-[#9A5508] transition-colors cursor-pointer"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FEF6F9] hover:bg-[#FBE2EA] border border-[#F7C5D5] text-xs font-semibold text-[#134EB3] transition cursor-pointer"
                     >
-                        <AlertTriangle class="w-3.5 h-3.5 text-[#D98218] shrink-0" aria-hidden="true" />
+                        <AlertTriangle class="w-3.5 h-3.5 text-[#134EB3] shrink-0" aria-hidden="true" />
                         <span>Reportar botellón dañado o perdido</span>
                     </button>
                 </div>
@@ -725,7 +725,7 @@ useAutoRefreshOnFocus(
                     </div>
                 </div>
             </div>
-
+            </div>
         </div>
 
         <!-- ========================================================================= -->

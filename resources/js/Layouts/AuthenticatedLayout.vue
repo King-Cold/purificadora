@@ -275,7 +275,14 @@ const isPlantaOnly = computed(() => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-[#F4F3F8] flex flex-col antialiased text-[#292638]">
+    <div
+        class="min-h-screen flex flex-col antialiased"
+        :class="isClientOnly
+            ? 'bg-[#F7FBFF] text-[#0B2559]'
+            : isRepartidorOnly
+                ? 'bg-[#F5F8FE] text-[#141C5C]'
+                : 'bg-[#F4F3F8] text-[#292638]'"
+    >
 
         <!-- ========================================================================= -->
         <!-- 1. COMPONENTE DEL SIDEBAR                                                 -->
@@ -297,14 +304,28 @@ const isPlantaOnly = computed(() => {
         >
 
             <!-- Barra Superior Limpia y Minimalista (h-16 / 64px) -->
-            <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E9E7F0] flex items-center justify-between px-4 sm:px-6">
+            <header
+                class="sticky top-0 z-30 h-16 flex items-center justify-between px-4 sm:px-6"
+                :class="isClientOnly
+                    ? 'bg-[#07377B] border-b-0 lg:bg-white/95 lg:backdrop-blur-md lg:border-b lg:border-[#DCEAF3]'
+                    : isRepartidorOnly
+                        ? 'bg-[#141C5C] border-b-0 lg:bg-white/95 lg:backdrop-blur-md lg:border-b lg:border-[#D8E4F8]'
+                        : 'bg-white/95 backdrop-blur-md border-b border-[#E9E7F0]'"
+            >
                 <!-- Lado Izquierdo: Botón menú (oculto en móvil para Cliente PWA) + Marca / Ruta -->
                 <div class="flex items-center gap-3 min-w-0">
                     <button
                         @click="handleMenuToggle"
                         type="button"
-                        class="h-9 w-9 items-center justify-center rounded-xl bg-white hover:bg-[#E9F3F8] text-[#747181] hover:text-[#0071BA] border border-[#E9E7F0] transition-colors focus:outline-none focus:ring-2 focus:ring-[#0071BA]/25 cursor-pointer shrink-0"
-                        :class="(isClientOnly || isRepartidorOnly || isPlantaOnly) ? 'hidden lg:inline-flex' : 'inline-flex'"
+                        class="h-9 w-9 items-center justify-center rounded-xl bg-white transition-colors focus:outline-none cursor-pointer shrink-0 border"
+                        :class="[
+                            (isClientOnly || isRepartidorOnly || isPlantaOnly) ? 'hidden lg:inline-flex' : 'inline-flex',
+                            isClientOnly
+                                ? 'hover:bg-[#E5F4FD] text-[#526071] hover:text-[#087FC4] border-[#DCEAF3] focus:ring-2 focus:ring-[#087FC4]/25'
+                                : isRepartidorOnly
+                                    ? 'hover:bg-[#EAF1FC] text-[#4B5563] hover:text-[#134EB3] border-[#D8E4F8] focus:ring-2 focus:ring-[#134EB3]/25'
+                                    : 'hover:bg-[#E9F3F8] text-[#747181] hover:text-[#0071BA] border-[#E9E7F0] focus:ring-2 focus:ring-[#0071BA]/25'
+                        ]"
                         :title="sidebarCollapsed ? 'Expandir menú' : 'Contraer menú'"
                         aria-label="Alternar menú de navegación"
                     >
@@ -330,11 +351,32 @@ const isPlantaOnly = computed(() => {
                         class="items-center gap-2 min-w-0"
                         :class="(isClientOnly || isRepartidorOnly || isPlantaOnly) ? 'hidden lg:flex' : 'flex'"
                     >
-                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-[#E9F3F8] text-[#0071BA] shrink-0">
+                        <span
+                            class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium shrink-0"
+                            :class="isClientOnly
+                                ? 'bg-[#E5F4FD] text-[#087FC4]'
+                                : isRepartidorOnly
+                                    ? 'bg-[#EAF1FC] text-[#134EB3]'
+                                    : 'bg-[#E9F3F8] text-[#0071BA]'"
+                        >
                             {{ currentModuleSubtitle }}
                         </span>
-                        <i class="hidden sm:inline-block fa-solid fa-chevron-right text-[9px] text-[#A6A3B2]"></i>
-                        <h2 class="text-sm sm:text-[15px] font-semibold text-[#292638] tracking-[-0.01em] truncate">
+                        <i
+                            class="hidden sm:inline-block fa-solid fa-chevron-right text-[9px]"
+                            :class="isClientOnly
+                                ? 'text-[#8FA8C2]'
+                                : isRepartidorOnly
+                                    ? 'text-[#7DA88B]'
+                                    : 'text-[#A6A3B2]'"
+                        ></i>
+                        <h2
+                            class="text-sm sm:text-[15px] font-semibold tracking-[-0.01em] truncate"
+                            :class="isClientOnly
+                                ? 'text-[#0B2559]'
+                                : isRepartidorOnly
+                                    ? 'text-[#141C5C]'
+                                    : 'text-[#292638]'"
+                        >
                             {{ currentSectionTitle }}
                         </h2>
                     </nav>
@@ -342,18 +384,33 @@ const isPlantaOnly = computed(() => {
 
                 <!-- Lado Derecho: Fecha discreta + Perfil del usuario -->
                 <div class="flex items-center gap-3 sm:gap-4 ml-auto shrink-0">
-                    <!-- Fecha en formato discreto (no necesaria en móvil cliente PWA) -->
+                    <!-- Fecha en formato discreto (no necesaria en móvil cliente/repartidor PWA) -->
                     <div
-                        class="items-center gap-1.5 text-xs font-medium text-[#747181] px-2.5 py-1.5 rounded-lg bg-[#F4F3F8] border border-[#E9E7F0]"
-                        :class="isClientOnly ? 'hidden lg:inline-flex' : 'hidden sm:inline-flex'"
+                        class="items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border"
+                        :class="isClientOnly
+                            ? 'hidden lg:inline-flex text-[#526071] bg-[#F4FAFE] border-[#DCEAF3]'
+                            : isRepartidorOnly
+                                ? 'hidden lg:inline-flex text-[#4B5563] bg-[#F5F8FE] border-[#D8E4F8]'
+                                : 'hidden sm:inline-flex text-[#747181] bg-[#F4F3F8] border-[#E9E7F0]'"
                     >
-                        <i class="fa-regular fa-calendar text-[#0071BA] text-xs"></i>
+                        <i
+                            class="fa-regular fa-calendar text-xs"
+                            :class="isClientOnly
+                                ? 'text-[#087FC4]'
+                                : isRepartidorOnly
+                                    ? 'text-[#134EB3]'
+                                    : 'text-[#0071BA]'"
+                        ></i>
                         <span>{{ shortFormattedDate }}</span>
                     </div>
 
                     <span
-                        class="h-5 w-px bg-[#E9E7F0]"
-                        :class="isClientOnly ? 'hidden lg:block' : 'hidden sm:block'"
+                        class="h-5 w-px"
+                        :class="isClientOnly
+                            ? 'hidden lg:block bg-[#DCEAF3]'
+                            : isRepartidorOnly
+                                ? 'hidden lg:block bg-[#D8E4F8]'
+                                : 'hidden sm:block bg-[#E9E7F0]'"
                     ></span>
 
                     <!-- Menú de Usuario -->
@@ -361,38 +418,103 @@ const isPlantaOnly = computed(() => {
                         <template #trigger>
                             <button
                                 type="button"
-                                class="group inline-flex items-center gap-2.5 py-1 px-1.5 sm:pr-2.5 rounded-xl hover:bg-[#F4F3F8] border border-transparent hover:border-[#E9E7F0] transition-colors focus:outline-none focus:ring-2 focus:ring-[#0071BA]/25 cursor-pointer min-h-[40px]"
+                                class="group inline-flex items-center gap-2.5 py-1 px-1.5 sm:pr-2.5 rounded-xl border border-transparent transition-colors focus:outline-none cursor-pointer min-h-[40px]"
+                                :class="isClientOnly
+                                    ? 'hover:bg-white/10 focus:ring-2 focus:ring-white/30 lg:hover:bg-[#F4FAFE] lg:hover:border-[#DCEAF3] lg:focus:ring-[#087FC4]/25'
+                                    : isRepartidorOnly
+                                        ? 'hover:bg-white/10 focus:ring-2 focus:ring-white/30 lg:hover:bg-[#F5F8FE] lg:hover:border-[#D8E4F8] lg:focus:ring-[#134EB3]/25'
+                                        : 'hover:bg-[#F4F3F8] hover:border-[#E9E7F0] focus:ring-2 focus:ring-[#0071BA]/25'"
                             >
                                 <div
-                                    class="h-8 w-8 rounded-lg font-semibold text-xs flex items-center justify-center shrink-0"
-                                    :class="isClientOnly ? 'bg-[#ECE8F8] text-[#1E1545]' : 'bg-[#DCECF7] text-[#0071BA]'"
+                                    class="h-8 w-8 font-semibold text-xs flex items-center justify-center shrink-0"
+                                    :class="isClientOnly
+                                        ? 'rounded-full bg-white/15 text-white border border-white/25 lg:bg-[#E5F4FD] lg:text-[#0B3B78] lg:border-transparent'
+                                        : isRepartidorOnly
+                                            ? 'rounded-full bg-white/15 text-white border border-white/25 lg:bg-[#EAF1FC] lg:text-[#141C5C] lg:border-transparent'
+                                            : 'rounded-lg bg-[#DCECF7] text-[#0071BA]'"
                                 >
                                     {{ getInitials($page.props.auth.user.name) }}
                                 </div>
                                 <div class="hidden sm:flex flex-col items-start text-left leading-tight">
-                                    <span class="max-w-[130px] truncate font-semibold text-[#292638] text-xs">
+                                    <span
+                                        class="max-w-[130px] truncate font-semibold text-xs"
+                                        :class="isClientOnly
+                                            ? 'text-white lg:text-[#0B2559]'
+                                            : isRepartidorOnly
+                                                ? 'text-white lg:text-[#141C5C]'
+                                                : 'text-[#292638]'"
+                                    >
                                         {{ shortName }}
                                     </span>
-                                    <span class="text-[11px] font-normal text-[#747181] truncate max-w-[130px]">
+                                    <span
+                                        class="text-[11px] font-normal truncate max-w-[130px]"
+                                        :class="isClientOnly
+                                            ? 'text-[#CFE6FA] lg:text-[#526071]'
+                                            : isRepartidorOnly
+                                                ? 'text-[#8CB9F7] lg:text-[#4B5563]'
+                                                : 'text-[#747181]'"
+                                    >
                                         {{ $page.props.auth.user.roles?.[0] || 'Usuario' }}
                                     </span>
                                 </div>
-                                <i class="fa-solid fa-chevron-down text-[10px] text-[#A6A3B2] group-hover:text-[#0071BA] transition-colors"></i>
+                                <i
+                                    class="fa-solid fa-chevron-down text-[10px] transition-colors"
+                                    :class="isClientOnly
+                                        ? 'text-[#CFE6FA] group-hover:text-white lg:text-[#8FA8C2] lg:group-hover:text-[#087FC4]'
+                                        : isRepartidorOnly
+                                            ? 'text-[#8CB9F7] group-hover:text-white lg:text-[#6B7280] lg:group-hover:text-[#134EB3]'
+                                            : 'text-[#A6A3B2] group-hover:text-[#0071BA]'"
+                                ></i>
                             </button>
                         </template>
 
                         <template #content>
                             <!-- Información del operador -->
-                            <div class="px-4 py-3 border-b border-[#E9E7F0] bg-[#F4F3F8]/70">
-                                <p class="text-xs font-semibold text-[#292638] truncate">
+                            <div
+                                class="px-4 py-3 border-b"
+                                :class="isClientOnly
+                                    ? 'border-[#DCEAF3] bg-[#F4FAFE]/80'
+                                    : isRepartidorOnly
+                                        ? 'border-[#D8E4F8] bg-[#F5F8FE]/80'
+                                        : 'border-[#E9E7F0] bg-[#F4F3F8]/70'"
+                            >
+                                <p
+                                    class="text-xs font-semibold truncate"
+                                    :class="isClientOnly
+                                        ? 'text-[#0B2559]'
+                                        : isRepartidorOnly
+                                            ? 'text-[#141C5C]'
+                                            : 'text-[#292638]'"
+                                >
                                     {{ $page.props.auth.user.name }}
                                 </p>
-                                <p class="text-[11px] text-[#747181] truncate mt-0.5">
+                                <p
+                                    class="text-[11px] truncate mt-0.5"
+                                    :class="isClientOnly
+                                        ? 'text-[#526071]'
+                                        : isRepartidorOnly
+                                            ? 'text-[#4B6354]'
+                                            : 'text-[#747181]'"
+                                >
                                     {{ $page.props.auth.user.email }}
                                 </p>
                                 <div class="mt-2">
-                                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#DAD6E8]/70 text-[#1E1545]">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-[#1E1545]"></span>
+                                    <span
+                                        class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium"
+                                        :class="isClientOnly
+                                            ? 'bg-[#E5F4FD] text-[#0B3B78]'
+                                            : isRepartidorOnly
+                                                ? 'bg-[#EAF1FC] text-[#141C5C]'
+                                                : 'bg-[#DAD6E8]/70 text-[#1E1545]'"
+                                    >
+                                        <span
+                                            class="h-1.5 w-1.5 rounded-full"
+                                            :class="isClientOnly
+                                                ? 'bg-[#087FC4]'
+                                                : isRepartidorOnly
+                                                    ? 'bg-[#134EB3]'
+                                                    : 'bg-[#1E1545]'"
+                                        ></span>
                                         {{ $page.props.auth.user.roles?.[0] || 'Cliente' }}
                                     </span>
                                 </div>
@@ -401,13 +523,28 @@ const isPlantaOnly = computed(() => {
                             <div class="py-1 bg-white">
                                 <DropdownLink
                                     :href="route('profile.edit')"
-                                    class="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#292638] hover:bg-[#E9F3F8] hover:text-[#0071BA]"
+                                    class="flex items-center gap-2.5 px-4 py-2 text-xs font-medium"
+                                    :class="isClientOnly
+                                        ? 'text-[#0B2559] hover:bg-[#E5F4FD] hover:text-[#087FC4]'
+                                        : isRepartidorOnly
+                                            ? 'text-[#141C5C] hover:bg-[#EAF1FC] hover:text-[#134EB3]'
+                                            : 'text-[#292638] hover:bg-[#E9F3F8] hover:text-[#0071BA]'"
                                 >
-                                    <i class="fa-regular fa-user text-[#747181] text-xs w-4 text-center"></i>
+                                    <i
+                                        class="fa-regular fa-user text-xs w-4 text-center"
+                                        :class="isClientOnly
+                                            ? 'text-[#526071]'
+                                            : isRepartidorOnly
+                                                ? 'text-[#4B6354]'
+                                                : 'text-[#747181]'"
+                                    ></i>
                                     <span>Mi perfil</span>
                                 </DropdownLink>
 
-                                <div class="my-1 border-t border-[#E9E7F0]"></div>
+                                <div
+                                    class="my-1 border-t"
+                                    :class="isClientOnly ? 'border-[#DCEAF3]' : 'border-[#E9E7F0]'"
+                                ></div>
 
                                 <DropdownLink
                                     :href="route('logout')"
@@ -452,7 +589,9 @@ const isPlantaOnly = computed(() => {
             <!-- Encabezado de Página ($slots.header) -->
             <div
                 v-if="$slots.header"
-                class="bg-[#F4F3F8] sm:bg-white sm:border-b sm:border-[#E9E7F0]"
+                :class="isClientOnly
+                    ? 'bg-[#F7FBFF] sm:bg-white sm:border-b sm:border-[#DCEAF3]'
+                    : 'bg-[#F4F3F8] sm:bg-white sm:border-b sm:border-[#E9E7F0]'"
             >
                 <div
                     :class="[

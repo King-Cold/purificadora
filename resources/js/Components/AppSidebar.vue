@@ -22,6 +22,8 @@ const isAdmin = computed(() => userRoles.value.includes('Administrador') || user
 const isCliente = computed(() => userRoles.value.includes('Cliente'));
 const isRepartidor = computed(() => userRoles.value.includes('Repartidor'));
 const isPlanta = computed(() => userRoles.value.includes('Operador Planta'));
+const isClientOnly = computed(() => isCliente.value && !isAdmin.value && !isRepartidor.value && !isPlanta.value);
+const isRepartidorOnly = computed(() => isRepartidor.value && !isAdmin.value);
 const pendingFixedCount = computed(() => page.props.plant?.pending_fixed_count || 0);
 const pendingTransfersCount = computed(() => page.props.repartidor?.pending_transfers_count || 0);
 
@@ -75,8 +77,8 @@ const roleBadgeInfo = computed(() => {
         return {
             label: 'Repartidor',
             icon: 'fa-solid fa-truck-fast',
-            dotClass: 'bg-[#0071BA]',
-            avatarClass: 'bg-[#2E2363] text-white',
+            dotClass: 'bg-[#5496F0]',
+            avatarClass: 'bg-[#134EB3] text-white',
         };
     }
     if (isPlanta.value) {
@@ -90,8 +92,8 @@ const roleBadgeInfo = computed(() => {
     return {
         label: 'Portal Cliente',
         icon: 'fa-solid fa-droplet',
-        dotClass: 'bg-[#0071BA]',
-        avatarClass: 'bg-[#2E2363] text-white',
+        dotClass: 'bg-[#38BDF8]',
+        avatarClass: 'bg-[#087FC4] text-white',
     };
 });
 
@@ -402,18 +404,28 @@ onUnmounted(() => {
     >
         <div
             v-if="mobileOpen"
-            class="fixed inset-0 bg-[#1E1545]/40 backdrop-blur-[2px] z-40 lg:hidden"
+            class="fixed inset-0 backdrop-blur-[2px] z-40 lg:hidden"
+            :class="isClientOnly ? 'bg-[#0B2559]/40' : isRepartidorOnly ? 'bg-[#141C5C]/45' : 'bg-[#1E1545]/40'"
             @click="$emit('close')"
             aria-hidden="true"
         />
     </transition>
 
-    <!-- Sidebar con identidad corporativa morado profundo (#1E1545) -->
+    <!-- Sidebar con identidad por rol (azul marino #0B3B78 para Cliente, verde bosque #14532D para Repartidor) -->
     <aside
-        class="fixed top-0 bottom-0 left-0 z-40 min-h-screen h-[100dvh] flex flex-col bg-[#1E1545] border-r border-[#2E2363] select-none transition-[width,transform] duration-300 ease-in-out"
+        class="fixed top-0 bottom-0 left-0 z-40 min-h-screen h-[100dvh] flex flex-col border-r select-none transition-[width,transform] duration-300 ease-in-out"
         :class="[
+            isClientOnly
+                ? 'bg-[#0B3B78] border-[#082E5E]'
+                : isRepartidorOnly
+                    ? 'bg-[#141C5C] border-[#0E1445]'
+                    : 'bg-[#1E1545] border-[#2E2363]',
             mobileOpen
-                ? 'translate-x-0 shadow-[8px_0_32px_-8px_rgba(30,21,69,0.28)] w-64'
+                ? (isClientOnly
+                    ? 'translate-x-0 shadow-[8px_0_32px_-8px_rgba(11,59,120,0.32)] w-64'
+                    : isRepartidorOnly
+                        ? 'translate-x-0 shadow-[8px_0_32px_-8px_rgba(20,28,92,0.35)] w-64'
+                        : 'translate-x-0 shadow-[8px_0_32px_-8px_rgba(30,21,69,0.28)] w-64')
                 : '-translate-x-full lg:translate-x-0',
             collapsed ? 'lg:w-20' : 'lg:w-64'
         ]"
@@ -429,7 +441,8 @@ onUnmounted(() => {
                 v-if="collapsed"
                 :href="route('dashboard')"
                 @click="handleLinkClick"
-                class="hidden lg:flex w-10 h-10 rounded-xl bg-white/10 text-white hover:bg-[#0071BA] items-center justify-center transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-white/30"
+                class="hidden lg:flex w-10 h-10 rounded-xl bg-white/10 text-white items-center justify-center transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-white/30"
+                :class="isClientOnly ? 'hover:bg-[#087FC4]' : isRepartidorOnly ? 'hover:bg-[#134EB3]' : 'hover:bg-[#0071BA]'"
                 title="Puritronic - Ir al inicio"
                 aria-label="Puritronic"
             >
@@ -454,7 +467,8 @@ onUnmounted(() => {
                     v-if="mobileOpen"
                     @click="$emit('close')"
                     type="button"
-                    class="lg:hidden h-8 w-8 rounded-lg flex items-center justify-center text-[#DAD6E8] hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/25"
+                    class="lg:hidden h-8 w-8 rounded-lg flex items-center justify-center hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/25"
+                    :class="isClientOnly ? 'text-[#CFE6FA]' : isRepartidorOnly ? 'text-[#C8DDFB]' : 'text-[#DAD6E8]'"
                     title="Cerrar menú"
                     aria-label="Cerrar menú"
                 >
@@ -473,7 +487,8 @@ onUnmounted(() => {
                 <template v-if="group.label">
                     <div
                         v-if="!collapsed"
-                        class="px-3 mb-2 text-[11px] font-semibold tracking-[0.04em] text-[#A6A3B2]"
+                        class="px-3 mb-2 text-[11px] font-semibold tracking-[0.04em]"
+                        :class="isClientOnly ? 'text-[#9BC7EC]' : isRepartidorOnly ? 'text-[#8CB9F7]' : 'text-[#A6A3B2]'"
                     >
                         {{ group.label }}
                     </div>
@@ -498,14 +513,19 @@ onUnmounted(() => {
                             'group relative flex items-center rounded-xl text-[13.5px] transition-colors duration-150 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-white/25',
                             collapsed ? 'justify-center w-11 h-11 mx-auto' : 'gap-3 px-3 py-2',
                             item.active
-                                ? 'bg-white/[0.13] text-white font-semibold'
-                                : 'text-[#DAD6E8] hover:text-white hover:bg-white/[0.06] font-medium'
+                                ? 'bg-white/[0.14] text-white font-semibold'
+                                : (isClientOnly
+                                    ? 'text-[#D6EBFA] hover:text-white hover:bg-white/[0.08] font-medium'
+                                    : isRepartidorOnly
+                                        ? 'text-[#DCE9FC] hover:text-white hover:bg-white/[0.08] font-medium'
+                                        : 'text-[#DAD6E8] hover:text-white hover:bg-white/[0.06] font-medium')
                         ]"
                     >
                         <!-- Indicador sutil activo -->
                         <span
                             v-if="item.active && !collapsed"
-                            class="absolute left-0 top-2.5 bottom-2.5 w-[3px] bg-[#E82147] rounded-r-full"
+                            class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full"
+                            :class="isClientOnly ? 'bg-[#38BDF8]' : isRepartidorOnly ? 'bg-[#E1014C]' : 'bg-[#E82147]'"
                         ></span>
 
                         <!-- Icono consistente -->
@@ -516,7 +536,7 @@ onUnmounted(() => {
                                 item.active
                                     ? 'text-white'
                                     : 'group-hover:text-white',
-                                !item.active && (item.iconTint || 'text-[#A6A3B2]')
+                                !item.active && (item.iconTint || (isClientOnly ? 'text-[#9BC7EC]' : isRepartidorOnly ? 'text-[#8CB9F7]' : 'text-[#A6A3B2]'))
                             ]"
                         >
                             <i :class="item.icon"></i>
@@ -524,7 +544,8 @@ onUnmounted(() => {
                             <!-- Badge en modo contraído -->
                             <span
                                 v-if="collapsed && item.badge"
-                                class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold bg-[#F8F0DF] text-[#A97827] ring-2 ring-[#1E1545]"
+                                class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold ring-2"
+                                :class="isRepartidorOnly ? 'bg-[#E1014C] text-white ring-[#141C5C]' : 'bg-[#F8F0DF] text-[#A97827] ring-[#1E1545]'"
                             >
                                 {{ item.badge }}
                             </span>
@@ -538,7 +559,8 @@ onUnmounted(() => {
                         <!-- Badge en modo expandido -->
                         <span
                             v-if="!collapsed && item.badge"
-                            class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold bg-[#F8F0DF] text-[#A97827] border border-[#A97827]/25 shrink-0"
+                            class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold shrink-0"
+                            :class="isRepartidorOnly ? 'bg-[#E1014C] text-white' : 'bg-[#F8F0DF] text-[#A97827] border border-[#A97827]/25'"
                             :title="item.badgeTitle"
                         >
                             {{ item.badge }}
@@ -549,7 +571,10 @@ onUnmounted(() => {
         </div>
 
         <!-- Perfil del Operador / Usuario al pie del Sidebar -->
-        <div class="shrink-0 border-t border-white/10 bg-[#19113B] p-3">
+        <div
+            class="shrink-0 border-t border-white/10 p-3"
+            :class="isClientOnly ? 'bg-[#082E5E]' : isRepartidorOnly ? 'bg-[#0E1445]' : 'bg-[#19113B]'"
+        >
             <div
                 v-if="!collapsed"
                 class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/[0.07] border border-white/10"
@@ -562,8 +587,8 @@ onUnmounted(() => {
                         {{ userInitials }}
                     </div>
                     <span
-                        class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#19113B]"
-                        :class="roleBadgeInfo.dotClass"
+                        class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2"
+                        :class="[roleBadgeInfo.dotClass, isClientOnly ? 'ring-[#082E5E]' : isRepartidorOnly ? 'ring-[#0E1445]' : 'ring-[#19113B]']"
                         title="Sesión activa"
                     ></span>
                 </div>
@@ -572,7 +597,10 @@ onUnmounted(() => {
                     <p class="text-xs font-semibold text-white truncate leading-tight">
                         {{ user.name || 'Usuario' }}
                     </p>
-                    <p class="text-[11px] font-medium text-[#DAD6E8] truncate mt-0.5">
+                    <p
+                        class="text-[11px] font-medium truncate mt-0.5"
+                        :class="isClientOnly ? 'text-[#CFE6FA]' : isRepartidorOnly ? 'text-[#C8DDFB]' : 'text-[#DAD6E8]'"
+                    >
                         {{ roleBadgeInfo.label }}
                     </p>
                 </div>
@@ -587,8 +615,8 @@ onUnmounted(() => {
                         {{ userInitials }}
                     </div>
                     <span
-                        class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#19113B]"
-                        :class="roleBadgeInfo.dotClass"
+                        class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2"
+                        :class="[roleBadgeInfo.dotClass, isClientOnly ? 'ring-[#082E5E]' : isRepartidorOnly ? 'ring-[#0E1445]' : 'ring-[#19113B]']"
                         title="Sesión activa"
                     ></span>
                 </div>
