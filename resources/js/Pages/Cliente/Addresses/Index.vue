@@ -239,7 +239,7 @@ const confirmDelete = () => {
                                 </a>
 
                                 <p class="text-xs text-[#64748B]">
-                                    Los pedidos ya registrados conservan la dirección con la que fueron creados.
+                                    Tus pedidos en curso se actualizan automáticamente; los ya entregados conservan la dirección original.
                                 </p>
                             </div>
 

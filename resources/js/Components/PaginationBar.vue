@@ -14,18 +14,36 @@ defineProps({
         type: Boolean,
         default: true,
     },
+    theme: {
+        type: String,
+        default: 'default', // 'default' | 'repartidor' | 'client'
+    },
 });
+
+const formatLabel = (raw) => {
+    const str = String(raw || '').trim();
+    if (/previous|anterior/i.test(str)) return '‹ Anterior';
+    if (/next|siguiente/i.test(str)) return 'Siguiente ›';
+    return str;
+};
 </script>
 
 <template>
     <div
         v-if="(paginator?.total || 0) > 0"
-        class="pt-4 mt-2 border-t border-[#F4F3F8] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#747181]"
+        class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+        :class="theme === 'repartidor'
+            ? 'text-[#64748B]'
+            : 'pt-4 mt-2 border-t border-[#F4F3F8] text-[#747181]'"
     >
         <div class="tabular-nums">
-            Mostrando del <span class="font-bold text-[#1E1545]">{{ paginator.from || 0 }}</span>
-            al <span class="font-bold text-[#1E1545]">{{ paginator.to || 0 }}</span>
-            de <span class="font-bold text-[#1E1545]">{{ paginator.total }}</span> {{ itemLabel }}
+            Mostrando del
+            <span class="font-bold" :class="theme === 'repartidor' ? 'text-[#0F2942]' : 'text-[#1E1545]'">{{ paginator.from || 0 }}</span>
+            al
+            <span class="font-bold" :class="theme === 'repartidor' ? 'text-[#0F2942]' : 'text-[#1E1545]'">{{ paginator.to || 0 }}</span>
+            de
+            <span class="font-bold" :class="theme === 'repartidor' ? 'text-[#0F2942]' : 'text-[#1E1545]'">{{ paginator.total }}</span>
+            {{ itemLabel }}
         </div>
 
         <nav
@@ -36,20 +54,29 @@ defineProps({
             <template v-for="(link, key) in paginator.links" :key="key">
                 <span
                     v-if="link.url === null"
-                    class="px-3 py-1.5 rounded-lg text-xs text-[#A6A3B2] bg-white/60 border border-[#E9E7F0] cursor-not-allowed select-none tabular-nums"
-                    v-html="link.label"
-                />
+                    class="px-3 py-1.5 text-xs cursor-not-allowed select-none tabular-nums"
+                    :class="theme === 'repartidor'
+                        ? 'rounded-full text-[#94A3B8] bg-[#F4F9FD] border border-[#DCEAF6]'
+                        : 'rounded-lg text-[#A6A3B2] bg-white/60 border border-[#E9E7F0]'"
+                >
+                    {{ formatLabel(link.label) }}
+                </span>
                 <Link
                     v-else
                     :href="link.url"
                     preserve-scroll
                     :preserve-state="preserveState"
-                    class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition tabular-nums"
-                    :class="link.active
-                        ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-sm'
-                        : 'bg-white text-[#292638] border-[#E9E7F0] hover:bg-[#F4F3F8]'"
-                    v-html="link.label"
-                />
+                    class="px-3 py-1.5 text-xs font-bold border transition tabular-nums"
+                    :class="theme === 'repartidor'
+                        ? (link.active
+                            ? 'rounded-full bg-[#0F2942] text-white border-[#0F2942] shadow-sm min-w-[34px] text-center'
+                            : 'rounded-full bg-white text-[#0F2942] border-[#BFD6EC] hover:bg-[#EBF4FC] min-w-[34px] text-center')
+                        : (link.active
+                            ? 'rounded-lg bg-[#1E1545] text-white border-[#1E1545] shadow-sm'
+                            : 'rounded-lg bg-white text-[#292638] border-[#E9E7F0] hover:bg-[#F4F3F8]')"
+                >
+                    {{ formatLabel(link.label) }}
+                </Link>
             </template>
         </nav>
     </div>

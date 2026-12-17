@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Models\CustomerAddress;
+use App\Models\Order;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -68,6 +69,8 @@ class CustomerAddressService
             $this->applyLocationData($address, $data);
             $address->save();
 
+            $this->syncActiveOrdersAddress($customer, $address);
+
             return $address;
         });
     }
@@ -113,8 +116,62 @@ class CustomerAddressService
             $this->applyLocationData($address, $data);
             $address->save();
 
+            $this->syncActiveOrdersAddress($customer, $address);
+
             return $address;
         });
+    }
+
+    /**
+     * Sincroniza la dirección actualizada únicamente en los pedidos activos
+     * (sin modificar pedidos ya entregados ni cancelados).
+     */
+    private function syncActiveOrdersAddress(Customer $customer, CustomerAddress $address): void
+    {
+        $activeOrders = Order::where('customer_id', $customer->id)
+            ->whereIn('status', [
+                Order::STATUS_PENDING,
+                Order::STATUS_CONFIRMED,
+                Order::STATUS_IN_ROUTE,
+                Order::STATUS_IN_PROCESS,
+                Order::STATUS_INCIDENT,
+            ])
+            ->get();
+
+        foreach ($activeOrders as $order) {
+            $snapshot = is_array($order->address_snapshot) ? $order->address_snapshot : [];
+
+            $snapshot['delivery_street'] = $address->street;
+            $snapshot['delivery_exterior_number'] = $address->exterior_number;
+            $snapshot['delivery_interior_number'] = $address->interior_number;
+            $snapshot['delivery_neighborhood'] = $address->neighborhood;
+            $snapshot['delivery_city'] = $address->city ?: 'Hocabá';
+            $snapshot['delivery_state'] = $address->state ?: 'Yucatán';
+            $snapshot['delivery_postal_code'] = $address->postal_code;
+            $snapshot['delivery_between_streets'] = $address->between_streets;
+            $snapshot['delivery_reference'] = $address->reference;
+            $snapshot['delivery_zone'] = $address->delivery_zone;
+            $snapshot['delivery_zone_label'] = $address->zone_label;
+            $snapshot['delivery_latitude'] = $address->latitude !== null ? (float) $address->latitude : null;
+            $snapshot['delivery_longitude'] = $address->longitude !== null ? (float) $address->longitude : null;
+            $snapshot['google_maps_url'] = $address->maps_url;
+            $snapshot['snapshot_updated_at'] = now()->toIso8601String();
+
+            $order->update([
+                'customer_address_id' => $address->id,
+                'delivery_street' => $address->street,
+                'delivery_exterior_number' => $address->exterior_number,
+                'delivery_interior_number' => $address->interior_number,
+                'delivery_neighborhood' => $address->neighborhood,
+                'delivery_city' => $address->city ?: 'Hocabá',
+                'delivery_state' => $address->state ?: 'Yucatán',
+                'delivery_postal_code' => $address->postal_code,
+                'delivery_between_streets' => $address->between_streets,
+                'delivery_reference' => $address->reference,
+                'delivery_zone' => $address->delivery_zone,
+                'address_snapshot' => $snapshot,
+            ]);
+        }
     }
 
     /**

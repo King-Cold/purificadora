@@ -83,9 +83,9 @@ const registerAnother = () => {
     <Head title="Nuevo cliente" />
 
     <AuthenticatedLayout>
-        <div class="bg-[#F5F8FE] min-h-full pb-24 md:pb-14">
+        <div class="bg-[#F4F9FD] min-h-full pb-24 md:pb-14">
             <!-- Encabezado sólido verde ruta -->
-            <header class="relative -mt-px w-full overflow-hidden bg-[#141C5C] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(20,28,92,0.4)]">
+            <header class="relative -mt-px w-full overflow-hidden bg-[#0F2942] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(15,41,66,0.4)]">
                 <div class="relative z-10 max-w-xl mx-auto px-4 sm:px-6 pt-4 pb-6 sm:pt-6 sm:pb-7 space-y-3">
                     <div>
                         <Link
@@ -97,7 +97,7 @@ const registerAnother = () => {
                         </Link>
                     </div>
                     <div>
-                        <p class="text-[11px] font-medium uppercase tracking-[0.04em] text-[#5496F0]">
+                        <p class="text-[11px] font-medium uppercase tracking-[0.04em] text-[#7CC4F8]">
                             Reparto · Alta rápida
                         </p>
                         <h1 class="text-[22px] sm:text-[28px] font-bold tracking-[-0.02em] text-white leading-tight mt-0.5">
@@ -112,21 +112,21 @@ const registerAnother = () => {
                 <!-- 1. Confirmación minimalista tras guardar -->
                 <section
                     v-if="newlyCreated"
-                    class="bg-white rounded-[22px] p-6 border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] text-center space-y-5"
+                    class="bg-white rounded-[22px] p-6 border border-[#D5E8F7] shadow-[0_8px_24px_-16px_rgba(15,41,66,0.14)] text-center space-y-5"
                 >
-                    <div class="w-14 h-14 mx-auto rounded-full bg-[#EAF1FC] text-[#134EB3] flex items-center justify-center">
+                    <div class="w-14 h-14 mx-auto rounded-full bg-[#E8F4FC] text-[#2B95E0] flex items-center justify-center">
                         <CheckCircle2 class="w-7 h-7" />
                     </div>
 
                     <div class="space-y-1">
                         <span
                             v-if="newlyCreated.zone"
-                            class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#EAF1FC] text-[#141C5C]"
+                            class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#E8F4FC] text-[#0F2942]"
                         >
-                            <MapPin class="w-3 h-3 text-[#134EB3]" />
+                            <MapPin class="w-3 h-3 text-[#2B95E0]" />
                             <span>{{ newlyCreated.zone }}</span>
                         </span>
-                        <h3 class="text-xl font-bold text-[#141C5C] pt-1">
+                        <h3 class="text-xl font-bold text-[#0F2942] pt-1">
                             "{{ newlyCreated.nickname }}"
                         </h3>
                         <p v-if="newlyCreated.name" class="text-xs text-[#64748B] font-medium">
@@ -138,7 +138,7 @@ const registerAnother = () => {
                     <div class="space-y-2.5 pt-1">
                         <Link
                             :href="route('repartidor.direct-service.create', { customer_id: newlyCreated.id })"
-                            class="w-full h-12 px-5 rounded-full font-semibold text-sm bg-[#E1014C] hover:bg-[#C20041] text-white transition inline-flex items-center justify-center gap-2 shadow-sm"
+                            class="w-full h-12 px-5 rounded-full font-semibold text-sm bg-[#10B981] hover:bg-[#059669] text-white transition inline-flex items-center justify-center gap-2 shadow-sm"
                         >
                             <Droplets class="w-4 h-4" />
                             <span>Registrar servicio ahora</span>
@@ -148,7 +148,7 @@ const registerAnother = () => {
                             <button
                                 type="button"
                                 @click="registerAnother"
-                                class="h-11 px-3 rounded-full font-semibold text-xs bg-[#F5F8FE] hover:bg-[#EAF1FC] text-[#141C5C] border border-[#D8E4F8] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                class="h-11 px-3 rounded-full font-semibold text-xs bg-[#F4F9FD] hover:bg-[#E8F4FC] text-[#0F2942] border border-[#D5E8F7] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                                 <UserPlus class="w-3.5 h-3.5" />
                                 <span>Otro cliente</span>
@@ -156,7 +156,7 @@ const registerAnother = () => {
 
                             <Link
                                 :href="route('repartidor.reparto')"
-                                class="h-11 px-3 rounded-full font-semibold text-xs bg-[#141C5C] hover:bg-[#0E1445] text-white transition inline-flex items-center justify-center gap-1.5"
+                                class="h-11 px-3 rounded-full font-semibold text-xs bg-[#0F2942] hover:bg-[#0A1D30] text-white transition inline-flex items-center justify-center gap-1.5"
                             >
                                 <Route class="w-3.5 h-3.5" />
                                 <span>Ir a Reparto</span>
@@ -169,7 +169,7 @@ const registerAnother = () => {
                 <form
                     v-else
                     @submit.prevent="submitCustomer"
-                    class="bg-white rounded-[22px] p-5 sm:p-6 border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] space-y-5"
+                    class="bg-white rounded-[22px] p-5 sm:p-6 border border-[#D5E8F7] shadow-[0_8px_24px_-16px_rgba(15,41,66,0.14)] space-y-5"
                 >
                     <div class="space-y-1.5">
                         <label for="nickname" class="block text-xs font-bold uppercase tracking-wider text-[#747181]">

@@ -30,12 +30,14 @@ import {
     ChevronRight,
     ExternalLink,
     HandHelping,
+    MapPin,
     PackageCheck,
     Phone,
     Plus,
     RefreshCw,
     RotateCcw,
     SlidersHorizontal,
+    Trash2,
     Truck,
     WifiOff,
     X,
@@ -1075,13 +1077,13 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
     <Head title="Reparto" />
 
     <AuthenticatedLayout wide>
-        <div class="reparto-page bg-[#F5F8FE] min-h-full pb-24 md:pb-12">
+        <div class="reparto-page bg-[#EBF3FA] min-h-full pb-24 md:pb-12">
             <!-- Encabezado sólido verde ruta -->
-            <header class="relative -mt-px w-full overflow-hidden bg-[#141C5C] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(20,28,92,0.4)]">
+            <header class="relative -mt-px w-full overflow-hidden bg-[#0F2942] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(15,41,66,0.4)]">
                 <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-6 sm:pb-7">
                     <div class="rep-anim-up flex items-center justify-between gap-3">
                         <div class="min-w-0">
-                            <p class="text-[11px] sm:text-xs font-medium uppercase tracking-[0.04em] text-[#5496F0]">
+                            <p class="text-[11px] sm:text-xs font-medium uppercase tracking-[0.04em] text-[#7CC4F8]">
                                 Operación diaria · En ruta
                             </p>
                             <h1 class="rep-display text-[24px] sm:text-[32px] font-bold tracking-[-0.025em] text-white leading-tight mt-0.5">
@@ -1092,7 +1094,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                         <Link
                             :href="route('repartidor.direct-service.create')"
                             @click="(e) => { if (!isOnline) { e.preventDefault(); alertWarning('Pedido al paso requiere conexión a internet.'); } }"
-                            class="rep-display inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-[#E1014C] hover:bg-[#C20041] text-white shadow-sm transition min-h-[40px] shrink-0"
+                            class="rep-display inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-[#10B981] hover:bg-[#059669] text-white shadow-sm transition min-h-[40px] shrink-0"
                             :class="{ 'opacity-60': !isOnline }"
                         >
                             <Plus class="w-4 h-4" />
@@ -1125,21 +1127,21 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                 @select-zone="changeZone"
             >
                 <template #tabs>
-                    <div class="grid grid-cols-3 gap-1.5 bg-[#F5F8FE] p-1 rounded-2xl border border-[#D8E4F8]">
-                        <!-- Por recoger: Verde ruta -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-[#E6F1FA] p-1 rounded-2xl border border-[#C5DCF0]">
+                        <!-- Por recoger: Azul fuerte -->
                         <button
                             type="button"
                             @click="changeTab('por_recoger')"
-                            class="rep-display px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
+                            class="rep-display px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
                             :class="currentTab === 'por_recoger'
-                                ? 'bg-[#134EB3] text-white shadow-sm'
-                                : 'text-[#4B5563] hover:bg-[#EAF1FC] hover:text-[#141C5C]'"
+                                ? 'bg-[#0F2942] text-white shadow-sm'
+                                : 'text-[#334155] hover:bg-white/70 hover:text-[#0F2942]'"
                         >
                             <div class="inline-flex items-center gap-1">
                                 <HandHelping class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span
                                     class="sm:hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none"
-                                    :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-[#EAF1FC] text-[#134EB3]'"
+                                    :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-white text-[#0F2942]'"
                                 >
                                     {{ effectiveTabCounts.por_recoger || 0 }}
                                 </span>
@@ -1147,26 +1149,26 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                             <span class="truncate max-w-full leading-tight">Por recoger</span>
                             <span
                                 class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 leading-none"
-                                :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-[#EAF1FC] text-[#134EB3]'"
+                                :class="currentTab === 'por_recoger' ? 'bg-white/25 text-white' : 'bg-white text-[#0F2942]'"
                             >
                                 {{ effectiveTabCounts.por_recoger || 0 }}
                             </span>
                         </button>
 
-                        <!-- Por subir: Verde bosque -->
+                        <!-- Por subir: Azul cielo -->
                         <button
                             type="button"
                             @click="changeTab('por_recoger_planta')"
-                            class="rep-display px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
+                            class="rep-display px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
                             :class="currentTab === 'por_recoger_planta'
-                                ? 'bg-[#141C5C] text-white shadow-sm'
-                                : 'text-[#4B5563] hover:bg-[#EAF1FC] hover:text-[#141C5C]'"
+                                ? 'bg-[#2B95E0] text-white shadow-sm'
+                                : 'text-[#334155] hover:bg-white/70 hover:text-[#0F2942]'"
                         >
                             <div class="inline-flex items-center gap-1">
                                 <ArrowUpFromLine class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span
                                     class="sm:hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none"
-                                    :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-[#EAF1FC] text-[#141C5C]'"
+                                    :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-white text-[#2B95E0]'"
                                 >
                                     {{ effectiveTabCounts.por_recoger_planta || 0 }}
                                 </span>
@@ -1174,26 +1176,26 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                             <span class="truncate max-w-full leading-tight">Por subir</span>
                             <span
                                 class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 leading-none"
-                                :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-[#EAF1FC] text-[#141C5C]'"
+                                :class="currentTab === 'por_recoger_planta' ? 'bg-white/25 text-white' : 'bg-white text-[#2B95E0]'"
                             >
                                 {{ effectiveTabCounts.por_recoger_planta || 0 }}
                             </span>
                         </button>
 
-                        <!-- Por entregar: Naranja acento -->
+                        <!-- Por entregar: Verde esmeralda -->
                         <button
                             type="button"
                             @click="changeTab('por_entregar')"
-                            class="rep-display px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
+                            class="rep-display px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition min-h-[44px] sm:min-h-[40px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
                             :class="currentTab === 'por_entregar'
-                                ? 'bg-[#E1014C] text-white shadow-sm'
-                                : 'text-[#4B5563] hover:bg-[#FDF0F4] hover:text-[#134EB3]'"
+                                ? 'bg-[#10B981] text-white shadow-sm'
+                                : 'text-[#334155] hover:bg-white/70 hover:text-[#059669]'"
                         >
                             <div class="inline-flex items-center gap-1">
                                 <PackageCheck class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span
                                     class="sm:hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none"
-                                    :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-[#FDF0F4] text-[#134EB3]'"
+                                    :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-[#ECFDF5] text-[#059669]'"
                                 >
                                     {{ effectiveTabCounts.por_entregar || 0 }}
                                 </span>
@@ -1201,7 +1203,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                             <span class="truncate max-w-full leading-tight">Por entregar</span>
                             <span
                                 class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 leading-none"
-                                :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-[#FDF0F4] text-[#134EB3]'"
+                                :class="currentTab === 'por_entregar' ? 'bg-white/25 text-white' : 'bg-[#ECFDF5] text-[#059669]'"
                             >
                                 {{ effectiveTabCounts.por_entregar || 0 }}
                             </span>
@@ -1347,13 +1349,13 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
             <!-- Banner rápido en Por subir: subir todos los fijos listos desde Planta -->
             <div
                 v-if="currentTab === 'por_recoger_planta' && (effectiveTabCounts.ready_in_plant_bottles || 0) > 0"
-                class="px-4 py-3 bg-white border border-[#D8E4F8] rounded-[22px] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] flex items-center justify-between gap-3 flex-wrap"
+                class="px-4 py-3 bg-white border border-[#D5E8F7] rounded-[22px] shadow-[0_8px_24px_-16px_rgba(15,41,66,0.14)] flex items-center justify-between gap-3 flex-wrap"
             >
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-full bg-[#EAF1FC] text-[#134EB3] flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-full bg-[#E8F4FC] text-[#2B95E0] flex items-center justify-center shrink-0">
                         <ArrowUpFromLine class="w-4 h-4" aria-hidden="true" />
                     </div>
-                    <p class="rep-display text-xs sm:text-sm font-bold text-[#141C5C] truncate">
+                    <p class="rep-display text-xs sm:text-sm font-bold text-[#0F2942] truncate">
                         {{ effectiveTabCounts.ready_in_plant_bottles }} {{ effectiveTabCounts.ready_in_plant_bottles === 1 ? 'fijo listo en Planta' : 'fijos listos en Planta' }}
                     </p>
                 </div>
@@ -1362,7 +1364,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     type="button"
                     @click="handleDirectLoadAll"
                     :disabled="batchUploading || !isOnline"
-                    class="rep-display px-4 py-2 rounded-full text-xs font-semibold bg-[#E1014C] hover:bg-[#C20041] text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 cursor-pointer min-h-[38px] disabled:opacity-50 shrink-0"
+                    class="rep-display px-4 py-2 rounded-full text-xs font-semibold bg-[#10B981] hover:bg-[#059669] text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 cursor-pointer min-h-[38px] disabled:opacity-50 shrink-0"
                 >
                     <CheckCheck class="w-4 h-4" aria-hidden="true" />
                     <span>{{ batchUploading ? 'Subiendo...' : 'Subir todos' }}</span>
@@ -1372,17 +1374,17 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
             <!-- Lista operativa de tarjetas compactas -->
             <div
                 v-if="filteredItems.length === 0"
-                class="bg-white rounded-[22px] border border-[#D8E4F8] shadow-[0_8px_24px_-16px_rgba(20,28,92,0.14)] p-8 sm:p-10 text-center space-y-2.5"
+                class="bg-white rounded-[22px] border border-[#D5E8F7] shadow-[0_8px_24px_-16px_rgba(15,41,66,0.14)] p-8 sm:p-10 text-center space-y-2.5"
             >
                 <div
                     class="w-12 h-12 rounded-full mx-auto flex items-center justify-center"
                     :class="currentTab === 'por_entregar'
-                        ? 'bg-[#FDF0F4] text-[#134EB3]'
-                        : 'bg-[#EAF1FC] text-[#134EB3]'"
+                        ? 'bg-[#ECFDF5] text-[#2B95E0]'
+                        : 'bg-[#E8F4FC] text-[#2B95E0]'"
                 >
                     <Truck class="w-5 h-5" aria-hidden="true" />
                 </div>
-                <p class="rep-display text-sm sm:text-base font-bold text-[#141C5C]">
+                <p class="rep-display text-sm sm:text-base font-bold text-[#0F2942]">
                     <template v-if="routeSearchQuery">
                         No hay coincidencias para "{{ routeSearchQuery }}"
                     </template>
@@ -1411,6 +1413,8 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     v-for="item in filteredItems"
                     :key="item.id"
                     :customer-name="item.customer_nickname || item.customer_name || 'Cliente'"
+                    :customer-full-name="item.customer_name || ''"
+                    :folio="item.folio || ''"
                     :quantity-label="currentTab === 'por_recoger'
                         ? `${item.fixed_to_collect || item.fixed_quantity} ${(item.fixed_to_collect || item.fixed_quantity) === 1 ? 'fijo' : 'fijos'}`
                         : (currentTab === 'por_recoger_planta'
@@ -1468,18 +1472,18 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     v-if="currentTab === 'por_recoger_planta' && actionSheetItem && (actionSheetItem.fixed_ready_to_load || actionSheetItem.fixed_quantity) > 1"
                     type="button"
                     @click="() => { const it = actionSheetItem; closeActionSheet(); openPlantLoadModal(it); }"
-                    class="w-full p-2.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EAF4FB]/60 border border-[#E2E8F0] hover:border-[#BCE0F7] text-left flex items-center justify-between gap-3 transition cursor-pointer"
+                    class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#F8FBFE] border border-[#D4E4F4] shadow-[0_2px_8px_rgba(15,41,66,0.05)] text-left flex items-center justify-between gap-3 transition cursor-pointer"
                 >
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-[#EEF0FE] text-[#5B4CE6] flex items-center justify-center shrink-0">
+                        <div class="w-10 h-10 rounded-xl bg-[#0F2942] text-white flex items-center justify-center shrink-0 shadow-sm">
                             <SlidersHorizontal class="w-4 h-4" aria-hidden="true" />
                         </div>
                         <div class="min-w-0">
-                            <span class="block text-xs font-extrabold text-[#0F2442]">Subir cantidad parcial</span>
-                            <span class="block text-[11px] text-[#64748B] truncate">Elegir cuántos envases subir al camión</span>
+                            <span class="block text-sm font-bold text-[#0F2942] leading-tight">Subir cantidad parcial</span>
+                            <span class="block text-xs text-[#64748B] truncate mt-0.5">Elegir cuántos envases subir</span>
                         </div>
                     </div>
-                    <ChevronRight class="w-4 h-4 text-[#94A3B8] shrink-0" aria-hidden="true" />
+                    <ChevronRight class="w-4 h-4 text-[#2B95E0] shrink-0" aria-hidden="true" />
                 </button>
             </template>
         </RepartoActionSheet>
@@ -1488,97 +1492,98 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showDetailModal && selectedDetailItem"
             @click.self="closeDetailModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2442]/45 backdrop-blur-[2px] p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2942]/55 backdrop-blur-[2px] p-4"
         >
-            <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#DCE6F0] space-y-4">
-                <div class="flex items-start justify-between gap-3 border-b border-[#E6EEF5] pb-3">
-                    <div>
-                        <span class="text-[11px] font-bold text-[#0071BA] uppercase tracking-wider block">Detalle de entrega</span>
-                        <h3 class="text-base font-extrabold text-[#0F2442]">
-                            {{ selectedDetailItem.customer_nickname || selectedDetailItem.customer_name || 'Cliente' }}
-                        </h3>
-                        <p v-if="selectedDetailItem.customer_nickname && selectedDetailItem.customer_name" class="text-xs text-[#64748B]">
-                            {{ selectedDetailItem.customer_name }}
-                        </p>
+            <div class="bg-[#EDF4FB] rounded-[26px] max-w-md w-full max-h-[90dvh] overflow-hidden shadow-2xl">
+                <div class="bg-white px-5 pt-5 pb-4 shadow-[0_1px_0_rgba(15,41,66,0.06)] flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-[#2B95E0] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                            <MapPin class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span
+                                    v-if="selectedDetailItem.folio"
+                                    class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[#0F2942] text-white"
+                                >
+                                    {{ selectedDetailItem.folio }}
+                                </span>
+                                <span
+                                    v-if="selectedDetailItem.zone_label && selectedDetailItem.zone_label !== 'Sin zona'"
+                                    class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#DCEEFB] text-[#0F2942]"
+                                >
+                                    {{ selectedDetailItem.zone_label }}
+                                </span>
+                            </div>
+                            <h3 class="rep-display text-lg font-bold text-[#0F2942] leading-tight truncate mt-1.5">
+                                {{ selectedDetailItem.customer_nickname || selectedDetailItem.customer_name || 'Cliente' }}
+                            </h3>
+                            <p v-if="selectedDetailItem.customer_nickname && selectedDetailItem.customer_name" class="text-xs font-medium text-[#64748B] truncate mt-0.5">
+                                {{ selectedDetailItem.customer_name }}
+                            </p>
+                        </div>
                     </div>
                     <button
                         @click="closeDetailModal"
                         type="button"
-                        class="h-9 w-9 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#475569] flex items-center justify-center cursor-pointer"
+                        aria-label="Cerrar detalle"
+                        class="h-9 w-9 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0F2942] flex items-center justify-center cursor-pointer shrink-0 transition"
                     >
                         <X class="w-4 h-4" />
                     </button>
                 </div>
 
-                <div class="space-y-3 text-xs">
-                    <div class="p-3 bg-[#F8FAFC] border border-[#E6EEF5] rounded-xl flex items-center justify-between">
-                        <span class="text-[#64748B] font-semibold">Folio</span>
-                        <span class="font-mono font-bold text-[#0F2442]">{{ selectedDetailItem.folio }}</span>
-                    </div>
-
-                    <div class="p-3 bg-[#F8FAFC] border border-[#E6EEF5] rounded-xl space-y-2.5">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                                <span class="text-[#64748B] font-semibold block">Domicilio completo</span>
-                                <span class="text-[#0F2442] leading-relaxed block">{{ selectedDetailItem.address_summary || 'Sin ubicación registrada' }}</span>
-                                <span v-if="selectedDetailItem.address_reference" class="text-[#475569] italic block mt-0.5">Ref: {{ selectedDetailItem.address_reference }}</span>
-                            </div>
-                            <span
-                                v-if="selectedDetailItem.zone_label && selectedDetailItem.zone_label !== 'Sin zona'"
-                                class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white border border-[#DCE6F0] text-[#0071BA] shrink-0"
-                            >
-                                {{ selectedDetailItem.zone_label }}
+                <div class="p-4 sm:p-5 space-y-3 overflow-y-auto max-h-[70dvh]">
+                    <div class="p-4 bg-white border border-[#D4E4F4] rounded-2xl shadow-[0_2px_8px_rgba(15,41,66,0.05)] space-y-3">
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#2B95E0] block">Domicilio</span>
+                            <span class="text-sm font-bold text-[#0F2942] leading-snug block mt-0.5">
+                                {{ selectedDetailItem.address_summary || 'Sin ubicación registrada' }}
+                            </span>
+                            <span v-if="selectedDetailItem.address_reference" class="text-xs text-[#475569] block mt-1">
+                                <span class="font-bold text-[#0F2942]">Ref:</span> {{ selectedDetailItem.address_reference }}
                             </span>
                         </div>
 
-                        <div v-if="selectedDetailItem.maps_url" class="space-y-1">
+                        <div v-if="selectedDetailItem.maps_url && selectedDetailItem.maps_is_exact">
                             <a
                                 :href="selectedDetailItem.maps_url"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="w-full py-2.5 px-3 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 text-xs transition"
-                                :class="selectedDetailItem.maps_is_exact
-                                    ? 'bg-[#0071BA] hover:bg-[#005B96] text-white shadow-sm'
-                                    : 'bg-white border border-[#C8E3F6] text-[#0071BA] hover:bg-[#EAF4FB]'"
+                                class="w-full h-11 px-4 rounded-full bg-[#2B95E0] hover:bg-[#1E7EC4] text-white font-bold inline-flex items-center justify-center gap-2 text-xs shadow-sm transition"
                             >
-                                <ExternalLink class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                <span>
-                                    {{ selectedDetailItem.maps_is_exact
-                                        ? 'Cómo llegar en Google Maps (Pin GPS)'
-                                        : (selectedDetailItem.has_real_street ? 'Buscar dirección en Google Maps' : 'Abrir Google Maps') }}
-                                </span>
+                                <ExternalLink class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span>Cómo llegar en Google Maps (GPS)</span>
                             </a>
-                            <p v-if="!selectedDetailItem.maps_is_exact" class="text-[11px] text-[#64748B] leading-snug">
-                                {{ selectedDetailItem.has_real_street
-                                    ? 'Sin coordenadas GPS exactas: Google Maps buscará la calle escrita.'
-                                    : 'Este pedido no tiene pin GPS ni calle registrada; se abrirá Google Maps en la localidad.' }}
-                            </p>
                         </div>
                     </div>
 
-                    <div v-if="selectedDetailItem.customer_phone" class="p-3 bg-[#EAF4FB]/70 border border-[#C8E3F6] rounded-xl flex items-center justify-between">
-                        <div>
-                            <span class="text-[#64748B] font-semibold block">Teléfono</span>
-                            <span class="font-mono text-[#0F2442] font-bold">{{ selectedDetailItem.customer_phone }}</span>
+                    <div
+                        v-if="selectedDetailItem.customer_phone"
+                        class="p-4 bg-white border border-[#D4E4F4] rounded-2xl shadow-[0_2px_8px_rgba(15,41,66,0.05)] flex items-center justify-between gap-3"
+                    >
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#2B95E0] block">Teléfono</span>
+                            <span class="font-mono text-sm text-[#0F2942] font-bold block mt-0.5">{{ selectedDetailItem.customer_phone }}</span>
                         </div>
                         <a
                             :href="`tel:${selectedDetailItem.customer_phone}`"
-                            class="px-3.5 py-2 rounded-xl bg-[#0071BA] hover:bg-[#005B96] text-white font-bold inline-flex items-center gap-1.5 text-xs"
+                            class="h-10 px-4 rounded-full bg-[#0F2942] hover:bg-[#173A5C] text-white font-bold inline-flex items-center gap-1.5 text-xs shadow-sm shrink-0 transition"
                         >
-                            <Phone class="w-3.5 h-3.5" />
+                            <Phone class="w-3.5 h-3.5 text-[#7CC4F8]" />
                             <span>Llamar</span>
                         </a>
                     </div>
-                </div>
 
-                <div class="flex justify-end pt-2 border-t border-[#E6EEF5]">
-                    <button
-                        @click="closeDetailModal"
-                        type="button"
-                        class="px-4 py-2 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F2442] text-xs font-semibold min-h-[40px] cursor-pointer"
-                    >
-                        Cerrar
-                    </button>
+                    <div class="pt-1">
+                        <button
+                            @click="closeDetailModal"
+                            type="button"
+                            class="w-full h-11 rounded-full bg-white hover:bg-[#E2EFFB] text-[#0F2942] border border-[#BFD6EC] text-sm font-bold shadow-sm cursor-pointer transition"
+                        >
+                            Cerrar
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1587,95 +1592,118 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showCollectModal && itemToCollect"
             @click.self="closeCollectModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2442]/45 backdrop-blur-[2px] p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2942]/55 backdrop-blur-[2px] p-4"
         >
-            <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#DCE6F0] space-y-4">
-                <div class="flex items-start justify-between gap-3 border-b border-[#E6EEF5] pb-3">
-                    <div>
-                        <span class="text-[11px] font-bold text-[#0D9488] uppercase tracking-wider block">Recogida de fijos</span>
-                        <h3 class="text-base font-extrabold text-[#0F2442]">
-                            {{ itemToCollect.customer_nickname || itemToCollect.customer_name || 'Cliente' }}
-                        </h3>
-                        <p class="text-xs text-[#64748B]">Pendientes: {{ itemToCollect.fixed_to_collect || itemToCollect.fixed_quantity }} envases</p>
+            <div class="bg-[#EDF4FB] rounded-[26px] max-w-md w-full max-h-[90dvh] overflow-hidden shadow-2xl flex flex-col">
+                <div class="bg-white px-5 pt-5 pb-4 shadow-[0_1px_0_rgba(15,41,66,0.06)] flex items-start justify-between gap-3 shrink-0">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-[#0F2942] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                            <HandHelping class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold text-[#2B95E0] uppercase tracking-wider block">
+                                Recogida de fijos
+                            </span>
+                            <h3 class="rep-display text-lg font-bold text-[#0F2942] leading-tight break-words mt-0.5">
+                                {{ itemToCollect.customer_nickname || itemToCollect.customer_name || 'Cliente' }}
+                            </h3>
+                            <p class="text-xs text-[#64748B] mt-0.5">
+                                Pendientes: {{ itemToCollect.fixed_to_collect || itemToCollect.fixed_quantity }} envases
+                            </p>
+                        </div>
                     </div>
                     <button
                         @click="closeCollectModal"
                         type="button"
-                        class="h-9 w-9 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#475569] flex items-center justify-center cursor-pointer"
+                        aria-label="Cerrar"
+                        class="h-9 w-9 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0F2942] flex items-center justify-center cursor-pointer shrink-0 transition"
                     >
                         <X class="w-4 h-4" />
                     </button>
                 </div>
 
-                <div class="p-4 bg-[#F8FAFC] border border-[#E6EEF5] rounded-xl text-center space-y-2.5">
-                    <span class="text-xs font-semibold text-[#64748B] block">Botellones vacíos recogidos</span>
-                    <div class="flex items-center justify-center gap-4">
-                        <button
-                            @click="decrementCollectQty"
-                            :disabled="collectForm.quantity <= 1"
-                            type="button"
-                            class="h-11 w-11 rounded-xl bg-white border border-[#DCE6F0] text-[#0F2442] font-bold disabled:opacity-40 cursor-pointer"
-                        >-</button>
-                        <span class="text-3xl font-black text-[#0F2442] tabular-nums w-12 text-center">{{ collectForm.quantity }}</span>
-                        <button
-                            @click="incrementCollectQty"
-                            :disabled="collectForm.quantity >= (itemToCollect.fixed_to_collect || itemToCollect.fixed_quantity)"
-                            type="button"
-                            class="h-11 w-11 rounded-xl bg-white border border-[#DCE6F0] text-[#0F2442] font-bold disabled:opacity-40 cursor-pointer"
-                        >+</button>
+                <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
+                    <!-- Selector de cantidad con contraste firme -->
+                    <div class="p-4 bg-white border border-[#D4E4F4] rounded-2xl shadow-[0_2px_8px_rgba(15,41,66,0.05)] text-center space-y-3">
+                        <span class="text-xs font-bold text-[#0F2942] block">Botellones vacíos recogidos</span>
+                        <div class="flex items-center justify-center gap-5">
+                            <button
+                                @click="decrementCollectQty"
+                                :disabled="collectForm.quantity <= 1"
+                                type="button"
+                                class="h-11 w-11 rounded-full bg-[#0F2942] hover:bg-[#173A5C] text-white text-lg font-bold disabled:opacity-30 cursor-pointer transition flex items-center justify-center shadow-sm"
+                            >-</button>
+                            <span class="rep-display text-4xl font-bold text-[#0F2942] tabular-nums w-14 text-center leading-none">
+                                {{ collectForm.quantity }}
+                            </span>
+                            <button
+                                @click="incrementCollectQty"
+                                :disabled="collectForm.quantity >= (itemToCollect.fixed_to_collect || itemToCollect.fixed_quantity)"
+                                type="button"
+                                class="h-11 w-11 rounded-full bg-[#0F2942] hover:bg-[#173A5C] text-white text-lg font-bold disabled:opacity-30 cursor-pointer transition flex items-center justify-center shadow-sm"
+                            >+</button>
+                        </div>
                     </div>
-                </div>
 
-                <!-- Pago anticipado opcional -->
-                <div class="p-3 bg-[#EAF4FB]/70 rounded-xl border border-[#C8E3F6] flex items-center justify-between gap-3">
-                    <div>
-                        <span class="text-xs font-bold text-[#0F2442] block">¿Pagó por adelantado?</span>
-                        <span class="text-[11px] text-[#64748B]">
-                            {{ isAdvancePaymentMode ? `Cobra ${formatCurrency(collectForm.quantity * unitPrice)} ahora` : 'Se cobrará al entregar' }}
-                        </span>
+                    <!-- Pago anticipado opcional -->
+                    <div
+                        class="p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition shadow-[0_2px_8px_rgba(15,41,66,0.04)]"
+                        :class="isAdvancePaymentMode
+                            ? 'bg-white border-2 border-[#2B95E0]'
+                            : 'bg-white border-[#D4E4F4]'"
+                    >
+                        <div class="min-w-0">
+                            <span class="text-xs font-bold text-[#0F2942] block">¿Pagó por adelantado?</span>
+                            <span class="text-[11px] font-medium" :class="isAdvancePaymentMode ? 'text-[#2B95E0]' : 'text-[#64748B]'">
+                                {{ isAdvancePaymentMode ? `Cobra ${formatCurrency(collectForm.quantity * unitPrice)} ahora` : 'Se cobrará al entregar' }}
+                            </span>
+                        </div>
+                        <button
+                            @click="toggleAdvanceMode"
+                            type="button"
+                            class="px-3.5 py-2 rounded-full text-xs font-bold border transition cursor-pointer min-h-[38px] shrink-0"
+                            :class="isAdvancePaymentMode
+                                ? 'bg-[#2B95E0] text-white border-[#2B95E0] shadow-sm'
+                                : 'bg-[#F4F8FC] text-[#0F2942] border-[#BFD6EC] hover:bg-[#E8F4FC]'"
+                        >
+                            {{ isAdvancePaymentMode ? 'Sí, pagado' : 'Al entregar' }}
+                        </button>
                     </div>
-                    <button
-                        @click="toggleAdvanceMode"
-                        type="button"
-                        class="px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer min-h-[38px]"
-                        :class="isAdvancePaymentMode ? 'bg-[#0071BA] text-white border-[#0071BA]' : 'bg-white text-[#0F2442] border-[#DCE6F0]'"
-                    >
-                        {{ isAdvancePaymentMode ? 'Sí, pagado' : 'Al entregar' }}
-                    </button>
-                </div>
 
-                <CashTenderControl
-                    v-if="isAdvancePaymentMode"
-                    v-model="collectForm.cash_tendered"
-                    :amount-due="collectForm.quantity * unitPrice"
-                    label="Efectivo recibido (pago adelantado)"
-                    compact
-                />
+                    <CashTenderControl
+                        v-if="isAdvancePaymentMode"
+                        v-model="collectForm.cash_tendered"
+                        :amount-due="collectForm.quantity * unitPrice"
+                        label="Efectivo recibido (pago adelantado)"
+                        theme="repartidor"
+                        compact
+                    />
 
-                <div
-                    v-if="Object.keys(collectForm.errors || {}).length > 0"
-                    role="alert"
-                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
-                >
-                    <p v-for="(err, key) in collectForm.errors" :key="key">{{ err }}</p>
-                </div>
+                    <div
+                        v-if="Object.keys(collectForm.errors || {}).length > 0"
+                        role="alert"
+                        class="p-3 rounded-2xl bg-[#FFF1F3] border border-[#F0BAC7] text-[#C91F47] text-xs font-semibold space-y-1"
+                    >
+                        <p v-for="(err, key) in collectForm.errors" :key="key">{{ err }}</p>
+                    </div>
 
-                <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E6EEF5]">
-                    <button
-                        @click="closeCollectModal"
-                        type="button"
-                        class="px-4 py-2 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F2442] text-xs font-semibold min-h-[40px] cursor-pointer"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        @click="submitCollection"
-                        :disabled="collectForm.processing || (isAdvancePaymentMode && Number(collectForm.cash_tendered || 0) < (collectForm.quantity * unitPrice))"
-                        type="button"
-                        class="px-4 py-2 rounded-xl bg-[#26845B] hover:bg-[#1E6C4A] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
-                    >
-                        {{ collectForm.processing ? 'Guardando...' : `Confirmar (${collectForm.quantity})` }}
-                    </button>
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button
+                            @click="closeCollectModal"
+                            type="button"
+                            class="h-11 px-4 rounded-full bg-white hover:bg-[#E2EFFB] text-[#0F2942] border border-[#BFD6EC] text-xs sm:text-sm font-bold shadow-sm cursor-pointer transition"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            @click="submitCollection"
+                            :disabled="collectForm.processing || (isAdvancePaymentMode && Number(collectForm.cash_tendered || 0) < (collectForm.quantity * unitPrice))"
+                            type="button"
+                            class="rep-display h-11 px-4 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold disabled:opacity-50 cursor-pointer transition shadow-sm"
+                        >
+                            {{ collectForm.processing ? 'Guardando...' : `Confirmar (${collectForm.quantity})` }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1684,60 +1712,68 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showCancelModal && itemToCancel"
             @click.self="closeCancelModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2442]/45 backdrop-blur-[2px] p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2942]/55 backdrop-blur-[2px] p-4"
         >
-            <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#F6C8D2] space-y-4">
-                <div class="flex items-start justify-between gap-3 border-b border-[#E6EEF5] pb-3">
-                    <div>
-                        <span class="text-[11px] font-bold text-[#E82147] uppercase tracking-wider block">Cancelar pedido</span>
-                        <h3 class="text-base font-extrabold text-[#0F2442]">
-                            {{ itemToCancel.customer_nickname || itemToCancel.customer_name || 'Cliente' }}
-                        </h3>
-                        <p class="text-xs text-[#64748B] font-mono">{{ itemToCancel.folio }}</p>
+            <div class="bg-[#EDF4FB] rounded-[26px] max-w-md w-full max-h-[90dvh] overflow-hidden shadow-2xl">
+                <div class="bg-white px-5 pt-5 pb-4 shadow-[0_1px_0_rgba(15,41,66,0.06)] flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-[#C91F47] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                            <Trash2 class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold text-[#C91F47] uppercase tracking-wider block">Cancelar pedido</span>
+                            <h3 class="rep-display text-lg font-bold text-[#0F2942] leading-tight truncate mt-0.5">
+                                {{ itemToCancel.customer_nickname || itemToCancel.customer_name || 'Cliente' }}
+                            </h3>
+                            <p class="text-xs text-[#64748B] font-mono mt-0.5">{{ itemToCancel.folio }}</p>
+                        </div>
                     </div>
                     <button
                         @click="closeCancelModal"
                         type="button"
-                        class="h-9 w-9 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#475569] flex items-center justify-center cursor-pointer"
+                        aria-label="Cerrar"
+                        class="h-9 w-9 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0F2942] flex items-center justify-center cursor-pointer shrink-0 transition"
                     >
                         <X class="w-4 h-4" />
                     </button>
                 </div>
 
-                <div class="space-y-2 text-xs">
-                    <label class="font-semibold text-[#0F2442] block">Motivo obligatorio:</label>
-                    <textarea
-                        v-model="cancelForm.reason"
-                        rows="3"
-                        placeholder="Ej. Cliente canceló por teléfono..."
-                        class="w-full text-xs rounded-xl border-[#DCE6F0] focus:border-[#E82147] focus:ring-[#E82147]/20"
-                    ></textarea>
-                </div>
+                <div class="p-4 sm:p-5 space-y-4 overflow-y-auto max-h-[70dvh]">
+                    <div class="p-4 bg-white border border-[#D4E4F4] rounded-2xl shadow-[0_2px_8px_rgba(15,41,66,0.05)] space-y-2">
+                        <label class="text-xs font-bold text-[#0F2942] block">Motivo obligatorio</label>
+                        <textarea
+                            v-model="cancelForm.reason"
+                            rows="3"
+                            placeholder="Ej. Cliente canceló por teléfono..."
+                            class="w-full p-3 text-sm text-[#0F2942] bg-[#F7FAFD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#C91F47] focus:ring-2 focus:ring-[#C91F47]/20 placeholder:text-[#94A3B8]"
+                        ></textarea>
+                    </div>
 
-                <div
-                    v-if="Object.keys(cancelForm.errors || {}).length > 0"
-                    role="alert"
-                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
-                >
-                    <p v-for="(err, key) in cancelForm.errors" :key="key">{{ err }}</p>
-                </div>
+                    <div
+                        v-if="Object.keys(cancelForm.errors || {}).length > 0"
+                        role="alert"
+                        class="p-3 rounded-2xl bg-[#FFF1F3] border border-[#F0BAC7] text-[#C91F47] text-xs font-semibold space-y-1"
+                    >
+                        <p v-for="(err, key) in cancelForm.errors" :key="key">{{ err }}</p>
+                    </div>
 
-                <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E6EEF5]">
-                    <button
-                        @click="closeCancelModal"
-                        type="button"
-                        class="px-4 py-2 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F2442] text-xs font-semibold min-h-[40px] cursor-pointer"
-                    >
-                        Volver
-                    </button>
-                    <button
-                        @click="submitCancelOrder"
-                        :disabled="cancelForm.processing"
-                        type="button"
-                        class="px-4 py-2 rounded-xl bg-[#E82147] hover:bg-[#C91A3B] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
-                    >
-                        {{ cancelForm.processing ? 'Cancelando...' : 'Confirmar cancelación' }}
-                    </button>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button
+                            @click="closeCancelModal"
+                            type="button"
+                            class="h-11 px-4 rounded-full bg-white hover:bg-[#E2EFFB] text-[#0F2942] border border-[#BFD6EC] text-xs sm:text-sm font-bold shadow-sm cursor-pointer transition"
+                        >
+                            Volver
+                        </button>
+                        <button
+                            @click="submitCancelOrder"
+                            :disabled="cancelForm.processing"
+                            type="button"
+                            class="rep-display h-11 px-4 rounded-full bg-[#C91F47] hover:bg-[#A61739] text-white text-xs sm:text-sm font-bold disabled:opacity-50 cursor-pointer shadow-sm transition"
+                        >
+                            {{ cancelForm.processing ? 'Cancelando...' : 'Confirmar' }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1746,74 +1782,85 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showIncidentModal && itemForIncident"
             @click.self="closeIncidentModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2442]/45 backdrop-blur-[2px] p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2942]/55 backdrop-blur-[2px] p-4"
         >
-            <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#F5DFB5] space-y-4">
-                <div class="flex items-start justify-between gap-3 border-b border-[#E6EEF5] pb-3">
-                    <div>
-                        <span class="text-[11px] font-bold text-[#9A670E] uppercase tracking-wider block">
-                            {{ incidentTabType === 'por_recoger' ? 'Incidencia en recogida' : 'Incidencia en entrega' }}
-                        </span>
-                        <h3 class="text-base font-extrabold text-[#0F2442]">
-                            {{ itemForIncident.customer_nickname || itemForIncident.customer_name || 'Cliente' }}
-                        </h3>
-                        <p class="text-xs text-[#64748B] font-mono">{{ itemForIncident.folio }}</p>
+            <div class="bg-[#EDF4FB] rounded-[26px] max-w-md w-full max-h-[90dvh] overflow-hidden shadow-2xl">
+                <div class="bg-white px-5 pt-5 pb-4 shadow-[0_1px_0_rgba(15,41,66,0.06)] flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-[#D97706] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                            <AlertTriangle class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold text-[#B45309] uppercase tracking-wider block">
+                                {{ incidentTabType === 'por_recoger' ? 'Incidencia en recogida' : 'Incidencia en entrega' }}
+                            </span>
+                            <h3 class="rep-display text-lg font-bold text-[#0F2942] leading-tight truncate mt-0.5">
+                                {{ itemForIncident.customer_nickname || itemForIncident.customer_name || 'Cliente' }}
+                            </h3>
+                            <p class="text-xs text-[#64748B] font-mono mt-0.5">{{ itemForIncident.folio }}</p>
+                        </div>
                     </div>
                     <button
                         @click="closeIncidentModal"
                         type="button"
-                        class="h-9 w-9 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#475569] flex items-center justify-center cursor-pointer"
+                        aria-label="Cerrar"
+                        class="h-9 w-9 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0F2942] flex items-center justify-center cursor-pointer shrink-0 transition"
                     >
                         <X class="w-4 h-4" />
                     </button>
                 </div>
 
-                <div class="space-y-3 text-xs">
-                    <div>
-                        <label class="font-semibold text-[#0F2442] block mb-1">Motivo</label>
-                        <select v-model="incidentForm.reason" class="w-full text-xs rounded-xl border-[#DCE6F0] focus:border-[#0071BA] focus:ring-[#0071BA]">
-                            <option value="Cliente ausente en domicilio">Cliente ausente en domicilio</option>
-                            <option value="Cliente no entregó envases completos">Cliente no entregó envases completos</option>
-                            <option value="Envase con daño visible">Envase con daño visible</option>
-                            <option value="Dirección inaccesible">Dirección inaccesible</option>
-                            <option value="Otro motivo">Otro motivo</option>
-                        </select>
+                <div class="p-4 sm:p-5 space-y-4 overflow-y-auto max-h-[70dvh]">
+                    <div class="p-4 bg-white border border-[#D4E4F4] rounded-2xl shadow-[0_2px_8px_rgba(15,41,66,0.05)] space-y-3.5">
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-bold text-[#0F2942] block">Motivo</label>
+                            <select
+                                v-model="incidentForm.reason"
+                                class="w-full h-11 px-3.5 text-sm font-medium text-[#0F2942] bg-[#F7FAFD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20"
+                            >
+                                <option value="Cliente ausente en domicilio">Cliente ausente en domicilio</option>
+                                <option value="Cliente no entregó envases completos">Cliente no entregó envases completos</option>
+                                <option value="Envase con daño visible">Envase con daño visible</option>
+                                <option value="Dirección inaccesible">Dirección inaccesible</option>
+                                <option value="Otro motivo">Otro motivo</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-bold text-[#0F2942] block">Observaciones (opcional)</label>
+                            <textarea
+                                v-model="incidentForm.notes"
+                                rows="3"
+                                placeholder="Detalles adicionales..."
+                                class="w-full p-3 text-sm text-[#0F2942] bg-[#F7FAFD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20 placeholder:text-[#94A3B8]"
+                            ></textarea>
+                        </div>
                     </div>
-                    <div>
-                        <label class="font-semibold text-[#0F2442] block mb-1">Observaciones (opcional)</label>
-                        <textarea
-                            v-model="incidentForm.notes"
-                            rows="2"
-                            placeholder="Detalles adicionales..."
-                            class="w-full text-xs rounded-xl border-[#DCE6F0] focus:border-[#0071BA] focus:ring-[#0071BA]"
-                        ></textarea>
+
+                    <div
+                        v-if="Object.keys(incidentForm.errors || {}).length > 0"
+                        role="alert"
+                        class="p-3 rounded-2xl bg-[#FFF1F3] border border-[#F0BAC7] text-[#C91F47] text-xs font-semibold space-y-1"
+                    >
+                        <p v-for="(err, key) in incidentForm.errors" :key="key">{{ err }}</p>
                     </div>
-                </div>
 
-                <div
-                    v-if="Object.keys(incidentForm.errors || {}).length > 0"
-                    role="alert"
-                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
-                >
-                    <p v-for="(err, key) in incidentForm.errors" :key="key">{{ err }}</p>
-                </div>
-
-                <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E6EEF5]">
-                    <button
-                        @click="closeIncidentModal"
-                        type="button"
-                        class="px-4 py-2 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F2442] text-xs font-semibold min-h-[40px] cursor-pointer"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        @click="submitIncident"
-                        :disabled="incidentForm.processing"
-                        type="button"
-                        class="px-4 py-2 rounded-xl bg-[#D99A27] hover:bg-[#C0851B] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
-                    >
-                        {{ incidentForm.processing ? 'Guardando...' : 'Guardar incidencia' }}
-                    </button>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button
+                            @click="closeIncidentModal"
+                            type="button"
+                            class="h-11 px-4 rounded-full bg-white hover:bg-[#E2EFFB] text-[#0F2942] border border-[#BFD6EC] text-xs sm:text-sm font-bold shadow-sm cursor-pointer transition"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            @click="submitIncident"
+                            :disabled="incidentForm.processing"
+                            type="button"
+                            class="rep-display h-11 px-4 rounded-full bg-[#D97706] hover:bg-[#B45309] text-white text-xs sm:text-sm font-bold disabled:opacity-50 cursor-pointer shadow-sm transition"
+                        >
+                            {{ incidentForm.processing ? 'Guardando...' : 'Guardar incidencia' }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1822,156 +1869,177 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showDeliverModal && itemToDeliver"
             @click.self="closeDeliverModal()"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2442]/45 backdrop-blur-[2px] p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2942]/55 backdrop-blur-[2px] p-4"
         >
-            <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-[#DCE6F0] space-y-4 max-h-[90dvh] overflow-y-auto">
-                <div class="flex items-start justify-between gap-3 border-b border-[#E6EEF5] pb-3">
-                    <div>
-                        <span class="text-[11px] font-bold text-[#0071BA] uppercase tracking-wider block">Entrega y cobro</span>
-                        <h3 class="text-base font-extrabold text-[#0F2442]">
-                            {{ itemToDeliver.customer_nickname || itemToDeliver.customer_name || 'Cliente' }}
-                        </h3>
-                        <p v-if="isDeliverExchange" class="text-xs text-[#64748B]">
-                            En camión: {{ exchangeTruckStock }} cambios · Pedido: {{ itemToDeliver.exchange_pending || itemToDeliver.exchange_quantity }}
-                        </p>
-                        <p v-else class="text-xs text-[#64748B]">
-                            En camión: {{ itemToDeliver.fixed_in_truck || itemToDeliver.fixed_to_deliver }} fijos
-                        </p>
+            <div class="bg-[#EDF4FB] rounded-[26px] max-w-md w-full max-h-[90dvh] overflow-hidden shadow-2xl flex flex-col">
+                <div class="bg-white px-5 pt-5 pb-4 shadow-[0_1px_0_rgba(15,41,66,0.06)] flex items-start justify-between gap-3 shrink-0">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-[#10B981] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                            <PackageCheck class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold text-[#059669] uppercase tracking-wider block">Entrega y cobro</span>
+                            <h3 class="rep-display text-lg font-bold text-[#0F2942] leading-tight break-words mt-0.5">
+                                {{ itemToDeliver.customer_nickname || itemToDeliver.customer_name || 'Cliente' }}
+                            </h3>
+                            <p v-if="isDeliverExchange" class="text-xs text-[#64748B] mt-0.5">
+                                En camión: {{ exchangeTruckStock }} cambios · Pedido: {{ itemToDeliver.exchange_pending || itemToDeliver.exchange_quantity }}
+                            </p>
+                            <p v-else class="text-xs text-[#64748B] mt-0.5">
+                                En camión: {{ itemToDeliver.fixed_in_truck || itemToDeliver.fixed_to_deliver }} fijos
+                            </p>
+                        </div>
                     </div>
                     <button
                         @click="closeDeliverModal()"
                         :disabled="deliverForm.processing"
                         type="button"
-                        class="h-9 w-9 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#475569] flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                        aria-label="Cerrar"
+                        class="h-9 w-9 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0F2942] flex items-center justify-center disabled:opacity-40 cursor-pointer shrink-0 transition"
                     >
                         <X class="w-4 h-4" />
                     </button>
                 </div>
 
-                <div
-                    v-if="isExchangeOutOfStock"
-                    class="p-3.5 rounded-xl bg-[#FEF5E6] border border-[#F5DFB5] text-[#9A670E] text-xs font-semibold flex items-center gap-2"
-                >
-                    <AlertTriangle class="w-4 h-4 shrink-0" />
-                    <span>No tienes botellones de cambio llenos disponibles en el camión para entregar este pedido.</span>
-                </div>
-
-                <div class="p-3 bg-[#F8FAFC] border border-[#E6EEF5] rounded-xl text-center space-y-2">
-                    <span class="text-xs font-semibold text-[#64748B] block">Unidades entregadas</span>
-                    <div class="flex items-center justify-center gap-4">
-                        <button
-                            @click="onQuantityDeliveredChange(-1)"
-                            :disabled="deliverForm.quantity_delivered <= 1"
-                            type="button"
-                            class="h-10 w-10 rounded-xl bg-white border border-[#DCE6F0] text-[#0F2442] font-bold disabled:opacity-40 cursor-pointer"
-                        >-</button>
-                        <span class="text-2xl font-black text-[#0F2442] tabular-nums w-12 text-center">{{ deliverForm.quantity_delivered }}</span>
-                        <button
-                            @click="onQuantityDeliveredChange(1)"
-                            :disabled="deliverForm.quantity_delivered >= maxAvailableInTruck"
-                            type="button"
-                            class="h-10 w-10 rounded-xl bg-white border border-[#DCE6F0] text-[#0F2442] font-bold disabled:opacity-40 cursor-pointer"
-                        >+</button>
-                    </div>
-                    <p v-if="isDeliverExchange" class="text-[11px] font-medium text-[#0071BA]">
-                        Política 1:1 · Recibes {{ deliverForm.quantity_delivered }} {{ deliverForm.quantity_delivered === 1 ? 'botellón vacío' : 'botellones vacíos' }}
-                    </p>
-                </div>
-
-                <div v-if="unpaidUnitsToDeliver === 0" class="p-3.5 bg-[#E8F5EE] rounded-xl border border-[#BFE6D0] text-center text-xs text-[#26845B] font-semibold">
-                    Pagado por adelantado · Saldo $0.00
-                </div>
-
-                <div v-else class="space-y-3 text-xs">
-                    <div class="p-3 bg-[#EAF4FB] rounded-xl flex items-center justify-between">
-                        <span class="font-semibold text-[#0F2442]">Total ({{ unpaidUnitsToDeliver }} × ${{ deliverUnitPrice }})</span>
-                        <span class="text-base font-black text-[#0071BA] tabular-nums">{{ formatCurrency(pendingAmountTotal) }}</span>
+                <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
+                    <div
+                        v-if="isExchangeOutOfStock"
+                        class="p-3.5 rounded-2xl bg-[#FFFBEB] border border-[#F59E0B] text-[#92400E] text-xs font-semibold flex items-center gap-2"
+                    >
+                        <AlertTriangle class="w-4 h-4 text-[#D97706] shrink-0" />
+                        <span>No tienes botellones de cambio llenos disponibles en el camión para entregar este pedido.</span>
                     </div>
 
-                    <div class="space-y-2">
-                        <button
-                            type="button"
-                            @click="selectPaymentAction('full_cash')"
-                            class="w-full p-3 rounded-xl border text-left flex items-center justify-between cursor-pointer"
-                            :class="deliverForm.payment_action === 'full_cash' ? 'bg-[#EAF4FB] border-[#0071BA] font-bold text-[#0F2442]' : 'bg-white border-[#DCE6F0] text-[#334155]'"
-                        >
-                            <span>Efectivo completo ({{ formatCurrency(pendingAmountTotal) }})</span>
-                            <CheckCircle2 v-if="deliverForm.payment_action === 'full_cash'" class="w-4 h-4 text-[#0071BA]" />
-                        </button>
+                    <!-- Unidades entregadas -->
+                    <div class="p-4 bg-white border border-[#D4E4F4] rounded-2xl shadow-[0_2px_8px_rgba(15,41,66,0.05)] text-center space-y-2.5">
+                        <span class="text-xs font-bold text-[#0F2942] block">Unidades entregadas</span>
+                        <div class="flex items-center justify-center gap-5">
+                            <button
+                                @click="onQuantityDeliveredChange(-1)"
+                                :disabled="deliverForm.quantity_delivered <= 1"
+                                type="button"
+                                class="h-11 w-11 rounded-full bg-[#0F2942] hover:bg-[#173A5C] text-white text-lg font-bold disabled:opacity-30 cursor-pointer transition flex items-center justify-center shadow-sm"
+                            >-</button>
+                            <span class="rep-display text-4xl font-bold text-[#0F2942] tabular-nums w-14 text-center leading-none">
+                                {{ deliverForm.quantity_delivered }}
+                            </span>
+                            <button
+                                @click="onQuantityDeliveredChange(1)"
+                                :disabled="deliverForm.quantity_delivered >= maxAvailableInTruck"
+                                type="button"
+                                class="h-11 w-11 rounded-full bg-[#0F2942] hover:bg-[#173A5C] text-white text-lg font-bold disabled:opacity-30 cursor-pointer transition flex items-center justify-center shadow-sm"
+                            >+</button>
+                        </div>
+                        <p v-if="isDeliverExchange" class="text-[11px] font-semibold text-[#2B95E0]">
+                            Política 1:1 · Recibes {{ deliverForm.quantity_delivered }} {{ deliverForm.quantity_delivered === 1 ? 'botellón vacío' : 'botellones vacíos' }}
+                        </p>
+                    </div>
 
-                        <button
-                            v-if="unpaidUnitsToDeliver > 1"
-                            type="button"
-                            @click="selectPaymentAction('partial_cash')"
-                            class="w-full p-3 rounded-xl border text-left flex items-center justify-between cursor-pointer"
-                            :class="deliverForm.payment_action === 'partial_cash' ? 'bg-[#EAF4FB] border-[#0071BA] font-bold text-[#0F2442]' : 'bg-white border-[#DCE6F0] text-[#334155]'"
-                        >
-                            <span>Pago parcial + fiado</span>
-                            <CheckCircle2 v-if="deliverForm.payment_action === 'partial_cash'" class="w-4 h-4 text-[#0071BA]" />
-                        </button>
+                    <div v-if="unpaidUnitsToDeliver === 0" class="p-3.5 bg-[#ECFDF5] rounded-2xl border border-[#A7F3D0] text-center text-xs text-[#059669] font-bold flex items-center justify-center gap-1.5">
+                        <CheckCircle2 class="w-4 h-4 text-[#10B981] shrink-0" />
+                        <span>Pagado por adelantado · Saldo $0.00</span>
+                    </div>
 
-                        <div v-if="deliverForm.payment_action === 'partial_cash'" class="p-3 bg-[#FEF5E6] rounded-xl border border-[#F5DFB5] flex items-center justify-between">
-                            <span class="font-semibold text-[#9A670E]">Paga hoy:</span>
-                            <div class="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    @click="deliverForm.units_paid_cash = Math.max(1, deliverForm.units_paid_cash - 1); deliverForm.cash_tendered = deliverForm.units_paid_cash * deliverUnitPrice"
-                                    class="h-8 w-8 rounded-lg bg-white border border-[#DCE6F0] font-bold cursor-pointer"
-                                >-</button>
-                                <span class="font-bold tabular-nums">{{ deliverForm.units_paid_cash }} ({{ formatCurrency(deliverForm.units_paid_cash * deliverUnitPrice) }})</span>
-                                <button
-                                    type="button"
-                                    @click="deliverForm.units_paid_cash = Math.min(unpaidUnitsToDeliver - 1, deliverForm.units_paid_cash + 1); deliverForm.cash_tendered = deliverForm.units_paid_cash * deliverUnitPrice"
-                                    class="h-8 w-8 rounded-lg bg-white border border-[#DCE6F0] font-bold cursor-pointer"
-                                >+</button>
-                            </div>
+                    <div v-else class="space-y-3 text-xs">
+                        <!-- Total en franja marino sólido -->
+                        <div class="px-4 py-3 bg-[#0F2942] text-white rounded-2xl flex items-center justify-between shadow-sm">
+                            <span class="font-semibold text-[#C8E4FA]">Total ({{ unpaidUnitsToDeliver }} × ${{ deliverUnitPrice }})</span>
+                            <span class="rep-display text-lg font-bold text-white tabular-nums">{{ formatCurrency(pendingAmountTotal) }}</span>
                         </div>
 
-                        <button
-                            type="button"
-                            @click="selectPaymentAction('defer')"
-                            class="w-full p-3 rounded-xl border text-left flex items-center justify-between cursor-pointer"
-                            :class="deliverForm.payment_action === 'defer' ? 'bg-[#EAF4FB] border-[#0071BA] font-bold text-[#0F2442]' : 'bg-white border-[#DCE6F0] text-[#334155]'"
-                        >
-                            <span>Dejar fiado</span>
-                            <CheckCircle2 v-if="deliverForm.payment_action === 'defer'" class="w-4 h-4 text-[#0071BA]" />
-                        </button>
+                        <!-- Opciones de cobro -->
+                        <div class="space-y-2">
+                            <button
+                                type="button"
+                                @click="selectPaymentAction('full_cash')"
+                                class="w-full px-4 py-3 rounded-2xl border text-left flex items-center justify-between cursor-pointer transition"
+                                :class="deliverForm.payment_action === 'full_cash'
+                                    ? 'bg-white border-2 border-[#10B981] font-bold text-[#0F2942] shadow-sm'
+                                    : 'bg-white/85 border-[#D4E4F4] text-[#475569] hover:bg-white'"
+                            >
+                                <span>Efectivo completo ({{ formatCurrency(pendingAmountTotal) }})</span>
+                                <CheckCircle2 v-if="deliverForm.payment_action === 'full_cash'" class="w-4 h-4 text-[#10B981] shrink-0" />
+                            </button>
+
+                            <button
+                                v-if="unpaidUnitsToDeliver > 1"
+                                type="button"
+                                @click="selectPaymentAction('partial_cash')"
+                                class="w-full px-4 py-3 rounded-2xl border text-left flex items-center justify-between cursor-pointer transition"
+                                :class="deliverForm.payment_action === 'partial_cash'
+                                    ? 'bg-white border-2 border-[#2B95E0] font-bold text-[#0F2942] shadow-sm'
+                                    : 'bg-white/85 border-[#D4E4F4] text-[#475569] hover:bg-white'"
+                            >
+                                <span>Pago parcial + fiado</span>
+                                <CheckCircle2 v-if="deliverForm.payment_action === 'partial_cash'" class="w-4 h-4 text-[#2B95E0] shrink-0" />
+                            </button>
+
+                            <div v-if="deliverForm.payment_action === 'partial_cash'" class="p-3 bg-[#FFFBEB] rounded-2xl border border-[#F59E0B] flex items-center justify-between">
+                                <span class="font-bold text-[#92400E]">Paga hoy:</span>
+                                <div class="flex items-center gap-2.5">
+                                    <button
+                                        type="button"
+                                        @click="deliverForm.units_paid_cash = Math.max(1, deliverForm.units_paid_cash - 1); deliverForm.cash_tendered = deliverForm.units_paid_cash * deliverUnitPrice"
+                                        class="h-8 w-8 rounded-full bg-white border border-[#F59E0B] text-[#0F2942] font-bold cursor-pointer"
+                                    >-</button>
+                                    <span class="font-bold text-[#0F2942] tabular-nums">{{ deliverForm.units_paid_cash }} ({{ formatCurrency(deliverForm.units_paid_cash * deliverUnitPrice) }})</span>
+                                    <button
+                                        type="button"
+                                        @click="deliverForm.units_paid_cash = Math.min(unpaidUnitsToDeliver - 1, deliverForm.units_paid_cash + 1); deliverForm.cash_tendered = deliverForm.units_paid_cash * deliverUnitPrice"
+                                        class="h-8 w-8 rounded-full bg-white border border-[#F59E0B] text-[#0F2942] font-bold cursor-pointer"
+                                    >+</button>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                @click="selectPaymentAction('defer')"
+                                class="w-full px-4 py-3 rounded-2xl border text-left flex items-center justify-between cursor-pointer transition"
+                                :class="deliverForm.payment_action === 'defer'
+                                    ? 'bg-white border-2 border-[#D97706] font-bold text-[#0F2942] shadow-sm'
+                                    : 'bg-white/85 border-[#D4E4F4] text-[#475569] hover:bg-white'"
+                            >
+                                <span>Dejar fiado</span>
+                                <CheckCircle2 v-if="deliverForm.payment_action === 'defer'" class="w-4 h-4 text-[#D97706] shrink-0" />
+                            </button>
+                        </div>
+
+                        <CashTenderControl
+                            v-if="deliverForm.payment_action === 'full_cash' || deliverForm.payment_action === 'partial_cash'"
+                            v-model="deliverForm.cash_tendered"
+                            :amount-due="deliverForm.units_paid_cash * deliverUnitPrice"
+                            label="Efectivo recibido"
+                            theme="repartidor"
+                            compact
+                        />
                     </div>
 
-                    <CashTenderControl
-                        v-if="deliverForm.payment_action === 'full_cash' || deliverForm.payment_action === 'partial_cash'"
-                        v-model="deliverForm.cash_tendered"
-                        :amount-due="deliverForm.units_paid_cash * deliverUnitPrice"
-                        label="Efectivo recibido:"
-                        compact
-                    />
-                </div>
-
-                <div
-                    v-if="Object.keys(deliverForm.errors || {}).length > 0"
-                    role="alert"
-                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
-                >
-                    <p v-for="(err, key) in deliverForm.errors" :key="key">{{ err }}</p>
-                </div>
-
-                <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E6EEF5]">
-                    <button
-                        @click="closeDeliverModal()"
-                        :disabled="deliverForm.processing"
-                        type="button"
-                        class="px-4 py-2 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F2442] text-xs font-semibold min-h-[40px] disabled:opacity-40 cursor-pointer"
+                    <div
+                        v-if="Object.keys(deliverForm.errors || {}).length > 0"
+                        role="alert"
+                        class="p-3 rounded-2xl bg-[#FFF1F3] border border-[#F0BAC7] text-[#C91F47] text-xs font-semibold space-y-1"
                     >
-                        Cancelar
-                    </button>
-                    <button
-                        @click="submitDeliver"
-                        :disabled="deliverForm.processing || isExchangeOutOfStock || ((deliverForm.payment_action === 'full_cash' || deliverForm.payment_action === 'partial_cash') && Number(deliverForm.cash_tendered || 0) < (deliverForm.units_paid_cash * deliverUnitPrice))"
-                        type="button"
-                        class="px-4 py-2 rounded-xl bg-[#0071BA] hover:bg-[#005B96] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
-                    >
-                        {{ deliverForm.processing ? 'Guardando...' : 'Confirmar entrega' }}
-                    </button>
+                        <p v-for="(err, key) in deliverForm.errors" :key="key">{{ err }}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button
+                            @click="closeDeliverModal()"
+                            :disabled="deliverForm.processing"
+                            type="button"
+                            class="h-11 px-4 rounded-full bg-white hover:bg-[#E2EFFB] text-[#0F2942] border border-[#BFD6EC] text-xs sm:text-sm font-bold shadow-sm disabled:opacity-40 cursor-pointer transition"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            @click="submitDeliver"
+                            :disabled="deliverForm.processing || isExchangeOutOfStock || ((deliverForm.payment_action === 'full_cash' || deliverForm.payment_action === 'partial_cash') && Number(deliverForm.cash_tendered || 0) < (deliverForm.units_paid_cash * deliverUnitPrice))"
+                            type="button"
+                            class="rep-display h-11 px-4 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold disabled:opacity-50 cursor-pointer shadow-sm transition"
+                        >
+                            {{ deliverForm.processing ? 'Guardando...' : 'Confirmar entrega' }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1980,78 +2048,86 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showPlantLoadModal && itemToPlantLoad"
             @click.self="closePlantLoadModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2442]/45 backdrop-blur-[2px] p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2942]/55 backdrop-blur-[2px] p-4"
         >
-            <div class="bg-white rounded-2xl max-w-sm w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#DCE6F0] space-y-4">
-                <div class="flex items-start justify-between gap-3 border-b border-[#E6EEF5] pb-3">
-                    <div>
-                        <span class="text-[11px] font-bold text-[#5B4CE6] uppercase tracking-wider block">Subir al camión</span>
-                        <h3 class="text-base font-extrabold text-[#0F2442]">
-                            {{ itemToPlantLoad.customer_nickname || itemToPlantLoad.customer_name || 'Cliente' }}
-                        </h3>
+            <div class="bg-[#EDF4FB] rounded-[26px] max-w-sm w-full max-h-[90dvh] overflow-hidden shadow-2xl flex flex-col">
+                <div class="bg-white px-5 pt-5 pb-4 shadow-[0_1px_0_rgba(15,41,66,0.06)] flex items-start justify-between gap-3 shrink-0">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-[#2B95E0] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                            <ArrowUpFromLine class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold text-[#2B95E0] uppercase tracking-wider block">Subir al camión</span>
+                            <h3 class="rep-display text-lg font-bold text-[#0F2942] leading-tight break-words mt-0.5">
+                                {{ itemToPlantLoad.customer_nickname || itemToPlantLoad.customer_name || 'Cliente' }}
+                            </h3>
+                        </div>
                     </div>
                     <button
                         @click="closePlantLoadModal"
                         type="button"
-                        class="h-9 w-9 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#475569] flex items-center justify-center cursor-pointer"
+                        aria-label="Cerrar"
+                        class="h-9 w-9 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0F2942] flex items-center justify-center cursor-pointer shrink-0 transition"
                     >
                         <X class="w-4 h-4" />
                     </button>
                 </div>
 
-                <div class="p-4 bg-[#F8FAFC] border border-[#E6EEF5] rounded-xl text-center space-y-2">
-                    <span class="text-xs font-semibold text-[#64748B] block">Listos en Planta: {{ maxPlantReady }}</span>
-                    <div class="flex items-center justify-center gap-4">
-                        <button
-                            type="button"
-                            @click="decrementPlantLoadQty"
-                            :disabled="plantLoadForm.quantity <= 1"
-                            class="w-11 h-11 rounded-xl bg-white border border-[#DCE6F0] text-[#0F2442] font-bold disabled:opacity-40 cursor-pointer"
-                        >-</button>
-                        <span class="text-3xl font-black text-[#0F2442] tabular-nums w-12 text-center">{{ plantLoadForm.quantity }}</span>
-                        <button
-                            type="button"
-                            @click="incrementPlantLoadQty"
-                            :disabled="plantLoadForm.quantity >= maxPlantReady"
-                            class="w-11 h-11 rounded-xl bg-white border border-[#DCE6F0] text-[#0F2442] font-bold disabled:opacity-40 cursor-pointer"
-                        >+</button>
+                <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
+                    <div class="p-4 bg-white border border-[#D4E4F4] rounded-2xl shadow-[0_2px_8px_rgba(15,41,66,0.05)] text-center space-y-3">
+                        <span class="text-xs font-bold text-[#0F2942] block">Listos en Planta: {{ maxPlantReady }}</span>
+                        <div class="flex items-center justify-center gap-5">
+                            <button
+                                type="button"
+                                @click="decrementPlantLoadQty"
+                                :disabled="plantLoadForm.quantity <= 1"
+                                class="w-11 h-11 rounded-full bg-[#0F2942] hover:bg-[#173A5C] text-white text-lg font-bold disabled:opacity-30 cursor-pointer transition flex items-center justify-center shadow-sm"
+                            >-</button>
+                            <span class="rep-display text-4xl font-bold text-[#0F2942] tabular-nums w-14 text-center leading-none">{{ plantLoadForm.quantity }}</span>
+                            <button
+                                type="button"
+                                @click="incrementPlantLoadQty"
+                                :disabled="plantLoadForm.quantity >= maxPlantReady"
+                                class="w-11 h-11 rounded-full bg-[#0F2942] hover:bg-[#173A5C] text-white text-lg font-bold disabled:opacity-30 cursor-pointer transition flex items-center justify-center shadow-sm"
+                            >+</button>
+                        </div>
                     </div>
-                </div>
 
-                <div v-if="plantLoadForm.quantity < maxPlantReady" class="text-xs">
-                    <label class="block font-semibold text-[#0F2442] mb-1">Motivo de diferencia (opcional)</label>
-                    <input
-                        v-model="plantLoadForm.difference_reason"
-                        type="text"
-                        placeholder="Ej. Espacio en camión..."
-                        class="w-full text-xs rounded-xl border-[#DCE6F0] focus:border-[#5B4CE6] focus:ring-[#5B4CE6]"
-                    />
-                </div>
+                    <div v-if="plantLoadForm.quantity < maxPlantReady" class="p-3.5 bg-white border border-[#D4E4F4] rounded-2xl text-xs space-y-1.5">
+                        <label class="block font-bold text-[#0F2942]">Motivo de diferencia (opcional)</label>
+                        <input
+                            v-model="plantLoadForm.difference_reason"
+                            type="text"
+                            placeholder="Ej. Espacio en camión..."
+                            class="w-full h-10 px-3 text-sm text-[#0F2942] bg-[#F7FAFD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#2B95E0] focus:ring-2 focus:ring-[#2B95E0]/20"
+                        />
+                    </div>
 
-                <div
-                    v-if="Object.keys(plantLoadForm.errors || {}).length > 0"
-                    role="alert"
-                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
-                >
-                    <p v-for="(err, key) in plantLoadForm.errors" :key="key">{{ err }}</p>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-2 border-t border-[#E6EEF5]">
-                    <button
-                        type="button"
-                        @click="closePlantLoadModal"
-                        class="px-4 py-2 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F2442] text-xs font-semibold min-h-[40px] cursor-pointer"
+                    <div
+                        v-if="Object.keys(plantLoadForm.errors || {}).length > 0"
+                        role="alert"
+                        class="p-3 rounded-2xl bg-[#FFF1F3] border border-[#F0BAC7] text-[#C91F47] text-xs font-semibold space-y-1"
                     >
-                        Cancelar
-                    </button>
-                    <button
-                        type="button"
-                        @click="submitPlantLoad"
-                        :disabled="plantLoadForm.processing"
-                        class="px-4 py-2 rounded-xl bg-[#26845B] hover:bg-[#1E6C4A] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
-                    >
-                        {{ plantLoadForm.processing ? 'Guardando...' : `Subir (${plantLoadForm.quantity})` }}
-                    </button>
+                        <p v-for="(err, key) in plantLoadForm.errors" :key="key">{{ err }}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button
+                            type="button"
+                            @click="closePlantLoadModal"
+                            class="h-11 px-4 rounded-full bg-white hover:bg-[#E2EFFB] text-[#0F2942] border border-[#BFD6EC] text-xs sm:text-sm font-bold shadow-sm cursor-pointer transition"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            @click="submitPlantLoad"
+                            :disabled="plantLoadForm.processing"
+                            class="rep-display h-11 px-4 rounded-full bg-[#2B95E0] hover:bg-[#1E7EC4] text-white text-xs sm:text-sm font-bold disabled:opacity-50 cursor-pointer shadow-sm transition"
+                        >
+                            {{ plantLoadForm.processing ? 'Guardando...' : `Subir (${plantLoadForm.quantity})` }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2060,81 +2136,89 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
         <div
             v-if="showPlantIncidentModal && itemForPlantIncident"
             @click.self="closePlantLoadIncidentModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2442]/45 backdrop-blur-[2px] p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2942]/55 backdrop-blur-[2px] p-4"
         >
-            <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#F5DFB5] space-y-4">
-                <div class="flex items-start justify-between gap-3 border-b border-[#E6EEF5] pb-3">
-                    <div>
-                        <span class="text-[11px] font-bold text-[#9A670E] uppercase tracking-wider block">Incidencia en Planta</span>
-                        <h3 class="text-base font-extrabold text-[#0F2442]">
-                            {{ itemForPlantIncident.customer_nickname || itemForPlantIncident.customer_name || 'Cliente' }}
-                        </h3>
+            <div class="bg-[#EDF4FB] rounded-[26px] max-w-md w-full max-h-[90dvh] overflow-hidden shadow-2xl flex flex-col">
+                <div class="bg-white px-5 pt-5 pb-4 shadow-[0_1px_0_rgba(15,41,66,0.06)] flex items-start justify-between gap-3 shrink-0">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-[#D97706] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                            <AlertTriangle class="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold text-[#B45309] uppercase tracking-wider block">Incidencia en Planta</span>
+                            <h3 class="rep-display text-lg font-bold text-[#0F2942] leading-tight break-words mt-0.5">
+                                {{ itemForPlantIncident.customer_nickname || itemForPlantIncident.customer_name || 'Cliente' }}
+                            </h3>
+                        </div>
                     </div>
                     <button
                         @click="closePlantLoadIncidentModal"
                         type="button"
-                        class="h-9 w-9 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#475569] flex items-center justify-center cursor-pointer"
+                        aria-label="Cerrar"
+                        class="h-9 w-9 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0F2942] flex items-center justify-center cursor-pointer shrink-0 transition"
                     >
                         <X class="w-4 h-4" />
                     </button>
                 </div>
 
-                <div class="space-y-3 text-xs">
-                    <div>
-                        <label class="block font-semibold text-[#0F2442] mb-1">Cantidad (máx. {{ maxPlantIncidentQty }})</label>
-                        <input
-                            v-model.number="plantIncidentForm.quantity"
-                            type="number"
-                            min="1"
-                            :max="maxPlantIncidentQty"
-                            class="w-24 text-center font-bold rounded-xl border-[#DCE6F0] focus:border-[#0071BA] focus:ring-[#0071BA]"
-                        />
+                <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
+                    <div class="p-4 bg-white border border-[#D4E4F4] rounded-2xl shadow-[0_2px_8px_rgba(15,41,66,0.05)] space-y-3.5 text-xs">
+                        <div>
+                            <label class="block font-bold text-[#0F2942] mb-1.5">Cantidad (máx. {{ maxPlantIncidentQty }})</label>
+                            <input
+                                v-model.number="plantIncidentForm.quantity"
+                                type="number"
+                                min="1"
+                                :max="maxPlantIncidentQty"
+                                class="w-24 h-10 text-center font-bold text-sm text-[#0F2942] bg-[#F7FAFD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20"
+                            />
+                        </div>
+                        <div>
+                            <label class="block font-bold text-[#0F2942] mb-1.5">Tipo</label>
+                            <select v-model="plantIncidentForm.damage_type" class="w-full h-11 px-3.5 text-sm font-medium text-[#0F2942] bg-[#F7FAFD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20">
+                                <option value="rotura">Rotura / Roto</option>
+                                <option value="fisura">Fisura / Gotea</option>
+                                <option value="contaminacion">Contaminación</option>
+                                <option value="falta_no_localizado">No localizado en Planta</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-[#0F2942] mb-1.5">Observaciones</label>
+                            <textarea
+                                v-model="plantIncidentForm.notes"
+                                rows="2"
+                                placeholder="Detalla lo sucedido..."
+                                class="w-full p-3 text-sm text-[#0F2942] bg-[#F7FAFD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20 placeholder:text-[#94A3B8]"
+                            ></textarea>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block font-semibold text-[#0F2442] mb-1">Tipo</label>
-                        <select v-model="plantIncidentForm.damage_type" class="w-full text-xs rounded-xl border-[#DCE6F0] focus:border-[#0071BA] focus:ring-[#0071BA]">
-                            <option value="rotura">Rotura / Roto</option>
-                            <option value="fisura">Fisura / Gotea</option>
-                            <option value="contaminacion">Contaminación</option>
-                            <option value="falta_no_localizado">No localizado en Planta</option>
-                            <option value="otro">Otro</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-[#0F2442] mb-1">Observaciones</label>
-                        <textarea
-                            v-model="plantIncidentForm.notes"
-                            rows="2"
-                            placeholder="Detalla lo sucedido..."
-                            class="w-full text-xs rounded-xl border-[#DCE6F0] focus:border-[#0071BA] focus:ring-[#0071BA]"
-                        ></textarea>
-                    </div>
-                </div>
 
-                <div
-                    v-if="Object.keys(plantIncidentForm.errors || {}).length > 0"
-                    role="alert"
-                    class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs font-semibold space-y-1"
-                >
-                    <p v-for="(err, key) in plantIncidentForm.errors" :key="key">{{ err }}</p>
-                </div>
+                    <div
+                        v-if="Object.keys(plantIncidentForm.errors || {}).length > 0"
+                        role="alert"
+                        class="p-3 rounded-2xl bg-[#FFF1F3] border border-[#F0BAC7] text-[#C91F47] text-xs font-semibold space-y-1"
+                    >
+                        <p v-for="(err, key) in plantIncidentForm.errors" :key="key">{{ err }}</p>
+                    </div>
 
-                <div class="flex justify-end gap-2 pt-2 border-t border-[#E6EEF5]">
-                    <button
-                        type="button"
-                        @click="closePlantLoadIncidentModal"
-                        class="px-4 py-2 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F2442] text-xs font-semibold min-h-[40px] cursor-pointer"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="button"
-                        @click="submitPlantIncident"
-                        :disabled="plantIncidentForm.processing"
-                        class="px-4 py-2 rounded-xl bg-[#D99A27] hover:bg-[#C0851B] text-white text-xs font-bold min-h-[40px] disabled:opacity-50 cursor-pointer"
-                    >
-                        {{ plantIncidentForm.processing ? 'Guardando...' : 'Registrar incidencia' }}
-                    </button>
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button
+                            type="button"
+                            @click="closePlantLoadIncidentModal"
+                            class="h-11 px-4 rounded-full bg-white hover:bg-[#E2EFFB] text-[#0F2942] border border-[#BFD6EC] text-xs sm:text-sm font-bold shadow-sm cursor-pointer transition"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            @click="submitPlantIncident"
+                            :disabled="plantIncidentForm.processing"
+                            class="rep-display h-11 px-4 rounded-full bg-[#D97706] hover:bg-[#B45309] text-white text-xs sm:text-sm font-bold disabled:opacity-50 cursor-pointer shadow-sm transition"
+                        >
+                            {{ plantIncidentForm.processing ? 'Guardando...' : 'Registrar incidencia' }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

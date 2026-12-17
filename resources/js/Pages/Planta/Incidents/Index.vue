@@ -191,58 +191,58 @@ const translateStage = (stage) => {
     <Head title="Incidencias - Puritronic" />
 
     <AuthenticatedLayout :wide="true">
-        <template #header>
-            <AdminPageHeader
-                title="Incidencias"
-                :icon-component="AlertTriangle"
-                accent="amber"
-                compact-mobile
-                :breadcrumbs="[
-                    { label: 'Planta', href: route('planta.dashboard') },
-                    { label: 'Incidencias' },
-                ]"
-            >
-                <template v-if="canReportIncident" #actions>
+        <div class="planta-page bg-[#EBF3FA] min-h-full pb-28 md:pb-12">
+            <!-- Encabezado sólido marino profundo -->
+            <header class="relative -mt-px w-full overflow-hidden bg-[#0C2D48] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(12,45,72,0.45)]">
+                <div class="relative z-10 mx-auto w-full max-w-[98%] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-6 sm:pb-7 flex items-end justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.05em] text-[#7CC4F8]">
+                            Planta · Control y Almacén
+                        </p>
+                        <h1 class="planta-display text-[24px] sm:text-[32px] font-bold tracking-[-0.025em] text-white leading-tight mt-0.5">
+                            Incidencias
+                        </h1>
+                    </div>
+
                     <button
+                        v-if="canReportIncident"
                         type="button"
                         @click="openIncidentModal"
-                        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer min-h-[40px]"
+                        class="planta-display inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#C91F47] hover:bg-[#A61739] text-white font-bold text-xs shadow-sm transition cursor-pointer shrink-0"
                     >
                         <Plus class="w-4 h-4" />
                         <span class="sm:hidden">Reportar</span>
                         <span class="hidden sm:inline">Reportar incidencia</span>
                     </button>
-                </template>
-            </AdminPageHeader>
-        </template>
+                </div>
+            </header>
 
-        <div class="bg-[#F5F4F8] min-h-full py-4 sm:py-7">
-            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
+            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1600px] px-3.5 sm:px-6 lg:px-8 pt-5 space-y-4">
 
                 <!-- Errores globales -->
                 <div
                     v-if="Object.keys(page.props.errors || {}).length > 0"
-                    class="p-4 rounded-2xl bg-[#FCECEF] border border-[#E82147]/25 text-[#9F1239] flex items-center gap-3"
+                    class="p-4 rounded-2xl bg-[#FCECEF] border border-[#C91F47]/25 text-[#9F1239] flex items-center gap-3"
                     role="alert"
                 >
-                    <AlertTriangle class="w-5 h-5 text-[#E82147] shrink-0" />
+                    <AlertTriangle class="w-5 h-5 text-[#C91F47] shrink-0" />
                     <div class="text-xs sm:text-sm font-semibold">
                         <p v-for="(err, key) in page.props.errors" :key="key">{{ err }}</p>
                     </div>
                 </div>
 
                 <!-- MÓVIL: TIRA COMPACTA DE 3 CIFRAS -->
-                <section class="sm:hidden bg-white rounded-2xl border border-[#E9E7F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-sm">
+                <section class="sm:hidden bg-white rounded-2xl border border-[#D4E4F4] p-3 grid grid-cols-3 divide-x divide-[#F4F9FD] text-center shadow-sm">
                     <div class="px-1">
-                        <span class="text-[11px] font-semibold text-[#747181] block">Pendientes</span>
+                        <span class="text-[11px] font-semibold text-[#64748B] block">Pendientes</span>
                         <span class="text-xl font-black tabular-nums" :class="totalOpenIssues > 0 ? 'text-[#D99A27]' : 'text-[#26845B]'">{{ totalOpenIssues }}</span>
                     </div>
                     <div class="px-1">
-                        <span class="text-[11px] font-semibold text-[#747181] block">Sin localizar</span>
-                        <span class="text-xl font-black text-[#1E1545] tabular-nums">{{ totalUnlocated }}</span>
+                        <span class="text-[11px] font-semibold text-[#64748B] block">Sin localizar</span>
+                        <span class="text-xl font-black text-[#0C2D48] tabular-nums">{{ totalUnlocated }}</span>
                     </div>
                     <div class="px-1">
-                        <span class="text-[11px] font-semibold text-[#747181] block">Resueltas</span>
+                        <span class="text-[11px] font-semibold text-[#64748B] block">Resueltas</span>
                         <span class="text-xl font-black text-[#26845B] tabular-nums">{{ resolvedIncidents.length }}</span>
                     </div>
                 </section>
@@ -259,7 +259,7 @@ const translateStage = (stage) => {
                             <p class="text-2xl sm:text-3xl font-bold tabular-nums" :class="totalOpenIssues > 0 ? 'text-[#C25E0A]' : 'text-[#26845B]'">
                                 {{ totalOpenIssues }}
                             </p>
-                            <span class="text-xs text-[#747181]">Por autorizar</span>
+                            <span class="text-xs text-[#64748B]">Por autorizar</span>
                         </div>
                     </div>
 
@@ -269,8 +269,8 @@ const translateStage = (stage) => {
                             <span class="px-2 py-0.5 rounded-md bg-white/85 border border-[#F3C5D7] text-[10px] font-bold text-[#C8235D]">En revisión</span>
                         </div>
                         <div class="p-5 flex items-baseline justify-between gap-2">
-                            <p class="text-2xl sm:text-3xl font-bold text-[#1E1545] tabular-nums">{{ totalUnlocated }}</p>
-                            <span class="text-xs text-[#747181]">Unidades</span>
+                            <p class="text-2xl sm:text-3xl font-bold text-[#0C2D48] tabular-nums">{{ totalUnlocated }}</p>
+                            <span class="text-xs text-[#64748B]">Unidades</span>
                         </div>
                     </div>
 
@@ -281,22 +281,22 @@ const translateStage = (stage) => {
                         </div>
                         <div class="p-5 flex items-baseline justify-between gap-2">
                             <p class="text-2xl sm:text-3xl font-bold text-[#26845B] tabular-nums">{{ resolvedIncidents.length }}</p>
-                            <span class="text-xs text-[#747181]">Cerradas</span>
+                            <span class="text-xs text-[#64748B]">Cerradas</span>
                         </div>
                     </div>
                 </section>
 
                 <!-- LISTA DE INCIDENCIAS -->
-                <section class="rounded-2xl border border-[#E9E7F0] bg-white overflow-hidden">
-                    <div class="bg-[#F8F7FC] px-5 sm:px-6 py-3.5 border-b border-[#ECEAF3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <h2 class="text-sm font-bold text-[#1E1545]">Bitácora de incidencias</h2>
+                <section class="rounded-2xl border border-[#D4E4F4] bg-white overflow-hidden">
+                    <div class="bg-[#F4F9FD] px-5 sm:px-6 py-3.5 border-b border-[#ECEAF3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h2 class="text-sm font-bold text-[#0C2D48]">Bitácora de incidencias</h2>
 
                         <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#E7E4ED] self-start sm:self-auto">
                             <button
                                 type="button"
                                 @click="incidentFilter = 'pendientes'"
                                 class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'pendientes' ? 'bg-[#1E1545] text-white' : 'text-[#747181] hover:text-[#1E1545]'"
+                                :class="incidentFilter === 'pendientes' ? 'bg-[#0C2D48] text-white' : 'text-[#64748B] hover:text-[#0C2D48]'"
                             >
                                 Pendientes ({{ pendingIncidents.length }})
                             </button>
@@ -304,7 +304,7 @@ const translateStage = (stage) => {
                                 type="button"
                                 @click="incidentFilter = 'resueltas'"
                                 class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'resueltas' ? 'bg-[#1E1545] text-white' : 'text-[#747181] hover:text-[#1E1545]'"
+                                :class="incidentFilter === 'resueltas' ? 'bg-[#0C2D48] text-white' : 'text-[#64748B] hover:text-[#0C2D48]'"
                             >
                                 Resueltas ({{ resolvedIncidents.length }})
                             </button>
@@ -312,7 +312,7 @@ const translateStage = (stage) => {
                                 type="button"
                                 @click="incidentFilter = 'todas'"
                                 class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'todas' ? 'bg-[#1E1545] text-white' : 'text-[#747181] hover:text-[#1E1545]'"
+                                :class="incidentFilter === 'todas' ? 'bg-[#0C2D48] text-white' : 'text-[#64748B] hover:text-[#0C2D48]'"
                             >
                                 Todas
                             </button>
@@ -331,13 +331,13 @@ const translateStage = (stage) => {
 
                     <div v-if="filteredIncidents.length === 0" class="py-10 text-center space-y-1.5">
                         <CheckCircle2 class="w-7 h-7 text-[#26845B] mx-auto" />
-                        <p class="text-sm font-bold text-[#1E1545]">
+                        <p class="text-sm font-bold text-[#0C2D48]">
                             {{ incidentFilter === 'pendientes' ? 'Sin incidencias pendientes' : 'No hay incidencias en esta vista' }}
                         </p>
-                        <p class="text-xs text-[#747181]">Usa "Reportar incidencia" si detectas algún botellón dañado o faltante.</p>
+                        <p class="text-xs text-[#64748B]">Usa "Reportar incidencia" si detectas algún botellón dañado o faltante.</p>
                     </div>
 
-                    <div v-else class="divide-y divide-[#F4F3F8]">
+                    <div v-else class="divide-y divide-[#F4F9FD]">
                         <article
                             v-for="inc in filteredIncidents"
                             :key="inc.id"
@@ -347,28 +347,28 @@ const translateStage = (stage) => {
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span
                                         class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase"
-                                        :class="inc.bottle_type === 'fijo' ? 'bg-[#EEEAF7] text-[#1E1545]' : 'bg-[#E5F4FD] text-[#0071BA]'"
+                                        :class="inc.bottle_type === 'fijo' ? 'bg-[#EBF4FC] text-[#0C2D48]' : 'bg-[#E5F4FD] text-[#2B95E0]'"
                                     >
                                         {{ inc.bottle_type === 'fijo' ? 'Fijo' : 'Cambio' }}
                                     </span>
-                                    <span class="text-xs sm:text-sm font-bold text-[#1E1545] tabular-nums">
+                                    <span class="text-xs sm:text-sm font-bold text-[#0C2D48] tabular-nums">
                                         {{ inc.quantity }} u. · {{ translateDamageType(inc.damage_type) }}
                                     </span>
-                                    <span class="text-xs text-[#747181]">· {{ translateStage(inc.stage) }}</span>
+                                    <span class="text-xs text-[#64748B]">· {{ translateStage(inc.stage) }}</span>
                                 </div>
 
-                                <p v-if="inc.customer" class="text-xs font-semibold text-[#1E1545]">
+                                <p v-if="inc.customer" class="text-xs font-semibold text-[#0C2D48]">
                                     Cliente: {{ inc.customer.nickname || inc.customer.name }}
-                                    <span v-if="inc.order?.folio" class="font-mono text-[#0071BA] ml-1">{{ inc.order.folio }}</span>
+                                    <span v-if="inc.order?.folio" class="font-mono text-[#2B95E0] ml-1">{{ inc.order.folio }}</span>
                                 </p>
 
-                                <p v-if="inc.notes" class="text-xs text-[#292638] leading-relaxed">{{ inc.notes }}</p>
+                                <p v-if="inc.notes" class="text-xs text-[#0C2D48] leading-relaxed">{{ inc.notes }}</p>
 
                                 <div v-if="inc.photo_url" class="pt-1">
                                     <button
                                         type="button"
                                         @click="previewModalUrl = inc.photo_url"
-                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E5F4FD] hover:bg-[#D1EBFC] text-[#0071BA] text-[11px] font-bold cursor-pointer transition"
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E5F4FD] hover:bg-[#D1EBFC] text-[#2B95E0] text-[11px] font-bold cursor-pointer transition"
                                     >
                                         <Camera class="w-3.5 h-3.5" />
                                         <span>Ver evidencia fotográfica</span>
@@ -377,7 +377,7 @@ const translateStage = (stage) => {
 
                                 <p v-if="inc.status !== 'pendiente_resolucion' && inc.resolution_notes" class="text-xs text-[#26845B] font-medium">
                                     Resolución: {{ inc.resolution_notes }}
-                                    <span v-if="inc.resolved_by_user?.name" class="text-[#747181]">({{ inc.resolved_by_user.name }})</span>
+                                    <span v-if="inc.resolved_by_user?.name" class="text-[#64748B]">({{ inc.resolved_by_user.name }})</span>
                                 </p>
                             </div>
 
@@ -390,7 +390,7 @@ const translateStage = (stage) => {
                                 >
                                     {{ inc.status === 'pendiente_resolucion' ? 'Pendiente Admin' : 'Resuelta' }}
                                 </span>
-                                <span class="text-[11px] text-[#747181] tabular-nums">
+                                <span class="text-[11px] text-[#64748B] tabular-nums">
                                     {{ inc.reported_by_user?.name || 'Operador' }} · {{ formatDate(inc.created_at) }}
                                 </span>
                             </div>
@@ -402,14 +402,14 @@ const translateStage = (stage) => {
         </div>
 
         <!-- MODAL: REPORTAR INCIDENCIA -->
-        <div v-if="showIncidentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]" @click.self="showIncidentModal = false">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E9E7F0] space-y-4">
-                <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
+        <div v-if="showIncidentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C2D48]/45 backdrop-blur-[2px]" @click.self="showIncidentModal = false">
+            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D4E4F4] space-y-4">
+                <div class="flex items-center justify-between border-b border-[#F4F9FD] pb-3">
                     <div>
-                        <h3 class="text-base font-bold text-[#1E1545]">Reportar incidencia</h3>
-                        <p class="text-xs text-[#747181]">Separa botellones dañados o sin localizar</p>
+                        <h3 class="text-base font-bold text-[#0C2D48]">Reportar incidencia</h3>
+                        <p class="text-xs text-[#64748B]">Separa botellones dañados o sin localizar</p>
                     </div>
-                    <button type="button" @click="showIncidentModal = false" class="text-[#747181] hover:text-[#1E1545] cursor-pointer"><X class="w-4 h-4" /></button>
+                    <button type="button" @click="showIncidentModal = false" class="text-[#64748B] hover:text-[#0C2D48] cursor-pointer"><X class="w-4 h-4" /></button>
                 </div>
 
                 <form @submit.prevent="submitIncident" class="space-y-3.5">
@@ -418,7 +418,7 @@ const translateStage = (stage) => {
                             type="button"
                             @click="incidentForm.bottle_type = 'cambio'"
                             class="p-2.5 rounded-xl border text-xs font-bold transition cursor-pointer"
-                            :class="incidentForm.bottle_type === 'cambio' ? 'bg-[#E5F4FD] border-[#0071BA] text-[#1E1545]' : 'border-[#E9E7F0] text-[#747181]'"
+                            :class="incidentForm.bottle_type === 'cambio' ? 'bg-[#E5F4FD] border-[#2B95E0] text-[#0C2D48]' : 'border-[#D4E4F4] text-[#64748B]'"
                         >
                             Botellón de Cambio
                         </button>
@@ -426,27 +426,27 @@ const translateStage = (stage) => {
                             type="button"
                             @click="incidentForm.bottle_type = 'fijo'"
                             class="p-2.5 rounded-xl border text-xs font-bold transition cursor-pointer"
-                            :class="incidentForm.bottle_type === 'fijo' ? 'bg-[#EEEAF7] border-[#1E1545] text-[#1E1545]' : 'border-[#E9E7F0] text-[#747181]'"
+                            :class="incidentForm.bottle_type === 'fijo' ? 'bg-[#EBF4FC] border-[#0C2D48] text-[#0C2D48]' : 'border-[#D4E4F4] text-[#64748B]'"
                         >
                             Botellón Fijo
                         </button>
                     </div>
 
                     <div v-if="incidentForm.bottle_type === 'fijo'">
-                        <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Cliente propietario *</label>
-                        <select v-model="incidentForm.customer_id" required class="w-full h-10 text-xs font-semibold rounded-xl border-[#E9E7F0] text-[#1E1545]">
+                        <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Cliente propietario *</label>
+                        <select v-model="incidentForm.customer_id" required class="w-full h-10 text-xs font-semibold rounded-xl border-[#D4E4F4] text-[#0C2D48]">
                             <option value="">Selecciona cliente...</option>
                             <option v-for="cust in customersWithFixed" :key="cust.id" :value="cust.id">
                                 {{ cust.nickname || cust.name }}
                             </option>
                         </select>
-                        <p v-if="incidentForm.errors.customer_id" class="text-xs text-[#E82147] mt-1">{{ incidentForm.errors.customer_id }}</p>
+                        <p v-if="incidentForm.errors.customer_id" class="text-xs text-[#C91F47] mt-1">{{ incidentForm.errors.customer_id }}</p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div v-if="incidentForm.bottle_type === 'cambio'">
-                            <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Dónde ocurrió *</label>
-                            <select v-model="incidentPlace" class="w-full h-10 text-xs font-semibold rounded-xl border-[#E9E7F0] text-[#1E1545]">
+                            <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Dónde ocurrió *</label>
+                            <select v-model="incidentPlace" class="w-full h-10 text-xs font-semibold rounded-xl border-[#D4E4F4] text-[#0C2D48]">
                                 <option value="plant_empty">Vacíos en Planta</option>
                                 <option value="plant_full">Llenos en Planta</option>
                                 <option value="truck_full">Llenos en Camión</option>
@@ -454,8 +454,8 @@ const translateStage = (stage) => {
                             </select>
                         </div>
                         <div v-else>
-                            <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Etapa *</label>
-                            <select v-model="incidentForm.stage" class="w-full h-10 text-xs font-semibold rounded-xl border-[#E9E7F0] text-[#1E1545]">
+                            <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Etapa *</label>
+                            <select v-model="incidentForm.stage" class="w-full h-10 text-xs font-semibold rounded-xl border-[#D4E4F4] text-[#0C2D48]">
                                 <option value="recepcion">Planta (Vacíos)</option>
                                 <option value="almacen">Planta (Llenos)</option>
                                 <option value="en_camion">En Camión</option>
@@ -463,16 +463,16 @@ const translateStage = (stage) => {
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Cantidad *</label>
-                            <input v-model.number="incidentForm.quantity" type="number" min="1" required class="w-full h-10 text-sm font-bold text-[#1E1545] rounded-xl border-[#E9E7F0]" />
-                            <p v-if="incidentForm.errors.quantity" class="text-xs text-[#E82147] mt-1">{{ incidentForm.errors.quantity }}</p>
+                            <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Cantidad *</label>
+                            <input v-model.number="incidentForm.quantity" type="number" min="1" required class="w-full h-10 text-sm font-bold text-[#0C2D48] rounded-xl border-[#D4E4F4]" />
+                            <p v-if="incidentForm.errors.quantity" class="text-xs text-[#C91F47] mt-1">{{ incidentForm.errors.quantity }}</p>
                         </div>
                     </div>
 
                     <div class="grid gap-3" :class="incidentForm.bottle_type === 'cambio' ? 'grid-cols-2' : 'grid-cols-1'">
                         <div>
-                            <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Tipo de problema *</label>
-                            <select v-model="incidentForm.damage_type" class="w-full h-10 text-xs font-semibold rounded-xl border-[#E9E7F0] text-[#1E1545]">
+                            <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Tipo de problema *</label>
+                            <select v-model="incidentForm.damage_type" class="w-full h-10 text-xs font-semibold rounded-xl border-[#D4E4F4] text-[#0C2D48]">
                                 <option value="rotura">Roto / quebrado</option>
                                 <option value="fisura">Fisura o fuga</option>
                                 <option value="contaminacion">Contaminado</option>
@@ -482,8 +482,8 @@ const translateStage = (stage) => {
                         </div>
 
                         <div v-if="incidentForm.bottle_type === 'cambio'">
-                            <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Estado *</label>
-                            <select v-model="incidentForm.location_status" class="w-full h-10 text-xs font-semibold rounded-xl border-[#E9E7F0] text-[#1E1545]">
+                            <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Estado *</label>
+                            <select v-model="incidentForm.location_status" class="w-full h-10 text-xs font-semibold rounded-xl border-[#D4E4F4] text-[#0C2D48]">
                                 <option value="separado">Dañado separado</option>
                                 <option value="sin_localizar">Sin localizar</option>
                             </select>
@@ -491,23 +491,23 @@ const translateStage = (stage) => {
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Descripción *</label>
-                        <input v-model="incidentForm.notes" type="text" required placeholder="Ej: Se fracturó el cuello al descargar" class="w-full h-10 text-xs rounded-xl border-[#E9E7F0]" />
-                        <p v-if="incidentForm.errors.notes" class="text-xs text-[#E82147] mt-1">{{ incidentForm.errors.notes }}</p>
+                        <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Descripción *</label>
+                        <input v-model="incidentForm.notes" type="text" required placeholder="Ej: Se fracturó el cuello al descargar" class="w-full h-10 text-xs rounded-xl border-[#D4E4F4]" />
+                        <p v-if="incidentForm.errors.notes" class="text-xs text-[#C91F47] mt-1">{{ incidentForm.errors.notes }}</p>
                     </div>
 
                     <div v-if="incidentForm.location_status !== 'sin_localizar'">
-                        <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Evidencia fotográfica (opcional)</label>
+                        <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Evidencia fotográfica (opcional)</label>
                         <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
                             @change="onPhotoChange"
-                            class="block w-full text-xs text-[#747181] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#F4F3F8] file:text-[#1E1545] hover:file:bg-[#E9E7F0] cursor-pointer"
+                            class="block w-full text-xs text-[#64748B] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#F4F9FD] file:text-[#0C2D48] hover:file:bg-[#D4E4F4] cursor-pointer"
                         />
-                        <p v-if="incidentForm.errors.photo" class="text-xs text-[#E82147] mt-1">{{ incidentForm.errors.photo }}</p>
+                        <p v-if="incidentForm.errors.photo" class="text-xs text-[#C91F47] mt-1">{{ incidentForm.errors.photo }}</p>
                         <div v-if="photoPreviewUrl" class="mt-2 flex items-center gap-3">
-                            <img :src="photoPreviewUrl" alt="Vista previa de evidencia" class="h-16 w-16 object-cover rounded-xl border border-[#E9E7F0]" />
-                            <button type="button" @click="clearPhoto" class="text-xs font-bold text-[#E82147] hover:underline cursor-pointer">
+                            <img :src="photoPreviewUrl" alt="Vista previa de evidencia" class="h-16 w-16 object-cover rounded-xl border border-[#D4E4F4]" />
+                            <button type="button" @click="clearPhoto" class="text-xs font-bold text-[#C91F47] hover:underline cursor-pointer">
                                 Quitar foto
                             </button>
                         </div>
@@ -520,8 +520,8 @@ const translateStage = (stage) => {
                     </div>
 
                     <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" @click="showIncidentModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="incidentForm.processing" class="h-10 px-5 rounded-xl bg-[#E82147] hover:bg-[#C91A3C] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                        <button type="button" @click="showIncidentModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#64748B] hover:bg-[#F4F9FD] cursor-pointer">Cancelar</button>
+                        <button type="submit" :disabled="incidentForm.processing" class="h-10 px-5 rounded-xl bg-[#C91F47] hover:bg-[#C91A3C] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
                             {{ incidentForm.processing ? 'Guardando...' : 'Registrar incidencia' }}
                         </button>
                     </div>
@@ -532,18 +532,27 @@ const translateStage = (stage) => {
         <!-- LIGHTBOX: EVIDENCIA FOTOGRÁFICA -->
         <div
             v-if="previewModalUrl"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/70 backdrop-blur-[2px]"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C2D48]/70 backdrop-blur-[2px]"
             @click.self="previewModalUrl = null"
         >
-            <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-xl border border-[#E9E7F0] space-y-3">
+            <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-xl border border-[#D4E4F4] space-y-3">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-[#1E1545]">Evidencia fotográfica de incidencia</h3>
-                    <button type="button" @click="previewModalUrl = null" class="text-[#747181] hover:text-[#1E1545] cursor-pointer">
+                    <h3 class="text-sm font-bold text-[#0C2D48]">Evidencia fotográfica de incidencia</h3>
+                    <button type="button" @click="previewModalUrl = null" class="text-[#64748B] hover:text-[#0C2D48] cursor-pointer">
                         <X class="w-4 h-4" />
                     </button>
                 </div>
-                <img :src="previewModalUrl" alt="Evidencia fotográfica" class="w-full max-h-[70vh] object-contain rounded-xl bg-[#F5F4F8]" />
+                <img :src="previewModalUrl" alt="Evidencia fotográfica" class="w-full max-h-[70vh] object-contain rounded-xl bg-[#EBF3FA]" />
             </div>
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.planta-page {
+    font-family: 'Manrope', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+}
+.planta-display {
+    font-family: 'Outfit', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+</style>

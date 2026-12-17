@@ -5,11 +5,13 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
+    Activity,
     AlertTriangle,
     ArrowDownToLine,
     ArrowRight,
     ArrowUpFromLine,
     Check,
+    ChevronRight,
     ClipboardCheck,
     Droplets,
     Factory,
@@ -307,19 +309,19 @@ const submitInconvenience = () => {
 const getMovementMeta = (type) => {
     switch (type) {
         case 'truck_unload_exchange':
-            return { label: 'Vacíos recibidos', badge: 'bg-[#ECFEFF] text-[#0891B2] border-[#A5F3FC]', kind: 'receive' };
+            return { label: 'Vacíos recibidos', badge: 'bg-[#E6F7FA] text-[#0891B2] border-[#A5F3FC]', iconBg: 'bg-[#0891B2] text-white', qtyClass: 'text-[#0891B2]', kind: 'receive' };
         case 'plant_washing_finished':
-            return { label: 'Llenado en planta', badge: 'bg-[#EEF0FD] text-[#5B4CE6] border-[#5B4CE6]/20', kind: 'fill' };
+            return { label: 'Llenado en planta', badge: 'bg-[#EBF4FC] text-[#2B95E0] border-[#BAE6FD]', iconBg: 'bg-[#2B95E0] text-white', qtyClass: 'text-[#2B95E0]', kind: 'fill' };
         case 'truck_load_exchange':
-            return { label: 'Subida a camión', badge: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]', kind: 'load' };
+            return { label: 'Subida a camión', badge: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]', iconBg: 'bg-[#10B981] text-white', qtyClass: 'text-[#059669]', kind: 'load' };
         case 'plant_washing_started':
-            return { label: 'Inicio de lavado', badge: 'bg-[#F4F3F8] text-[#747181] border-[#E9E7F0]', kind: 'wash' };
+            return { label: 'Inicio de lavado', badge: 'bg-[#EBF4FC] text-[#0C2D48] border-[#BFD6EC]', iconBg: 'bg-[#0C2D48] text-white', qtyClass: 'text-[#0C2D48]', kind: 'wash' };
         case 'plant_physical_recount':
-            return { label: 'Ajuste / reinicio', badge: 'bg-[#E9F3F8] text-[#0071BA] border-[#0071BA]/15', kind: 'other' };
+            return { label: 'Ajuste / reinicio', badge: 'bg-[#EBF4FC] text-[#0C2D48] border-[#BFD6EC]', iconBg: 'bg-[#0C2D48] text-white', qtyClass: 'text-[#0C2D48]', kind: 'other' };
         case 'exchange_new_entry':
-            return { label: 'Alta de nuevos', badge: 'bg-[#EEF0FD] text-[#5B4CE6] border-[#5B4CE6]/20', kind: 'fill' };
+            return { label: 'Alta de nuevos', badge: 'bg-[#E6F7FA] text-[#0891B2] border-[#A5F3FC]', iconBg: 'bg-[#0891B2] text-white', qtyClass: 'text-[#0891B2]', kind: 'fill' };
         default:
-            return { label: 'Movimiento', badge: 'bg-[#F4F3F8] text-[#747181] border-[#E9E7F0]', kind: 'other' };
+            return { label: 'Movimiento', badge: 'bg-[#F1F6FB] text-[#475569] border-[#D4E4F4]', iconBg: 'bg-[#64748B] text-white', qtyClass: 'text-[#0C2D48]', kind: 'other' };
     }
 };
 
@@ -362,60 +364,62 @@ useAutoRefreshOnFocus(
     <Head title="Cambios 20L" />
 
     <AuthenticatedLayout>
-        <template #header>
-            <AdminPageHeader
-                title="Cambios 20L"
-                :icon-component="RefreshCw"
-                accent="blue"
-                compact-mobile
-                :breadcrumbs="[
-                    { label: 'Planta', href: route('planta.dashboard') },
-                    { label: 'Cambios' },
-                ]"
-            >
-                <template #actions>
-                    <!-- Móvil: menú único ⋯ para evitar 3 botones apilados -->
-                    <button
-                        type="button"
-                        @click="showActionsSheet = true"
-                        class="sm:hidden h-10 w-10 rounded-xl bg-[#F4F3F8] hover:bg-[#E9E7F0] text-[#1E1545] border border-[#E9E7F0] flex items-center justify-center cursor-pointer"
-                        aria-label="Más acciones"
-                    >
-                        <MoreHorizontal class="w-4 h-4" />
-                    </button>
+        <div class="planta-page bg-[#EBF3FA] min-h-full pb-28 md:pb-12">
+            <!-- Encabezado sólido marino profundo -->
+            <header class="relative -mt-px w-full overflow-hidden bg-[#0C2D48] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(12,45,72,0.45)]">
+                <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-6 sm:pb-7 flex items-end justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.05em] text-[#7CC4F8]">
+                            Planta · Circuito de envases
+                        </p>
+                        <h1 class="planta-display text-[24px] sm:text-[32px] font-bold tracking-[-0.025em] text-white leading-tight mt-0.5">
+                            Cambios 20 L
+                        </h1>
+                    </div>
 
-                    <!-- Escritorio: enlace limpio a Incidencias y acciones de conteo -->
-                    <Link
-                        :href="route('planta.incidents.index')"
-                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#FEF6E7] hover:bg-[#FDEBC8] text-[#9A670E] border border-[#F5DFB5] text-xs font-semibold transition-colors min-h-[40px]"
-                    >
-                        <AlertTriangle class="w-3.5 h-3.5" />
-                        <span>Incidencias</span>
-                    </Link>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <!-- Móvil: menú único ⋯ -->
+                        <button
+                            type="button"
+                            @click="showActionsSheet = true"
+                            class="sm:hidden h-10 w-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition"
+                            aria-label="Más acciones"
+                        >
+                            <MoreHorizontal class="w-4 h-4" />
+                        </button>
 
-                    <button
-                        type="button"
-                        @click="openRecountModal"
-                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F4F8] text-[#1E1545] border border-[#E7E4ED] text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-sm"
-                    >
-                        <Pencil class="w-3.5 h-3.5 text-[#0071BA]" />
-                        <span>Ajustar / Reiniciar</span>
-                    </button>
+                        <!-- Escritorio -->
+                        <Link
+                            :href="route('planta.incidents.index')"
+                            class="hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-full bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold transition shadow-sm"
+                        >
+                            <AlertTriangle class="w-3.5 h-3.5" />
+                            <span>Incidencias</span>
+                        </Link>
 
-                    <button
-                        v-if="isAdmin"
-                        type="button"
-                        @click="openNewBottlesModal"
-                        class="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#1E1545] hover:bg-[#2B1F60] text-white text-xs font-semibold transition-colors cursor-pointer min-h-[40px] shadow-sm"
-                    >
-                        <Plus class="w-3.5 h-3.5" />
-                        <span>Sumar nuevos</span>
-                    </button>
-                </template>
-            </AdminPageHeader>
-        </template>
+                        <button
+                            type="button"
+                            @click="openRecountModal"
+                            class="hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition cursor-pointer"
+                        >
+                            <Pencil class="w-3.5 h-3.5 text-[#7CC4F8]" />
+                            <span>Ajustar</span>
+                        </button>
 
-        <div class="py-5 sm:py-7 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+                        <button
+                            v-if="isAdmin"
+                            type="button"
+                            @click="openNewBottlesModal"
+                            class="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-[#0891B2] hover:bg-[#0E7490] text-white text-xs font-bold transition cursor-pointer shadow-sm"
+                        >
+                            <Plus class="w-3.5 h-3.5" />
+                            <span>Sumar nuevos</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="py-5 sm:py-6 max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
 
             <!-- Alerta de error de negocio -->
             <div
@@ -489,19 +493,19 @@ useAutoRefreshOnFocus(
             <!-- ===================================================================== -->
             <!-- 1. RESUMEN COMPACTO EN MÓVIL + 3 TARJETAS EN ESCRITORIO               -->
             <!-- ===================================================================== -->
-            <!-- Móvil: 1 sola barra compacta de 3 cifras -->
-            <div class="sm:hidden bg-white rounded-2xl border border-[#E6E4F0] p-3 grid grid-cols-3 divide-x divide-[#F4F3F8] text-center shadow-sm">
+            <!-- Móvil: 1 sola barra sólida marino con 3 cifras de alto contraste -->
+            <div class="sm:hidden bg-[#0C2D48] text-white rounded-[22px] p-3.5 grid grid-cols-3 divide-x divide-white/15 text-center shadow-sm">
                 <div class="px-1">
-                    <span class="text-[11px] font-semibold text-[#747181] block">Vacíos Planta</span>
-                    <span class="text-xl font-black text-[#0891B2] tabular-nums">{{ balances.exchange_empty_available }}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#9BC9EC] block">Vacíos Planta</span>
+                    <span class="planta-display text-xl font-bold text-[#38BDF8] tabular-nums mt-0.5 block">{{ balances.exchange_empty_available }}</span>
                 </div>
                 <div class="px-1">
-                    <span class="text-[11px] font-semibold text-[#747181] block">Llenos listos</span>
-                    <span class="text-xl font-black text-[#5B4CE6] tabular-nums">{{ balances.exchange_full_ready }}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#9BC9EC] block">Llenos listos</span>
+                    <span class="planta-display text-xl font-bold text-[#34D399] tabular-nums mt-0.5 block">{{ balances.exchange_full_ready }}</span>
                 </div>
                 <div class="px-1">
-                    <span class="text-[11px] font-semibold text-[#747181] block">Camión (V/Ll)</span>
-                    <span class="text-xl font-black text-[#059669] tabular-nums">{{ truckSummary.exchange_empty_collected }}/{{ truckSummary.exchange_full_available }}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#9BC9EC] block">Camión (V/Ll)</span>
+                    <span class="planta-display text-xl font-bold text-white tabular-nums mt-0.5 block">{{ truckSummary.exchange_empty_collected }}/{{ truckSummary.exchange_full_available }}</span>
                 </div>
             </div>
 
@@ -599,17 +603,17 @@ useAutoRefreshOnFocus(
             <!-- 2. FLUJO EN 3 PASOS: PESTAÑAS EN MÓVIL · 3 COLUMNAS EN DESKTOP        -->
             <!-- ===================================================================== -->
             <!-- Pestañas segmentadas para operar 1 paso a la vez en celular -->
-            <div class="lg:hidden bg-white rounded-2xl border border-[#E6E4F0] p-1.5 shadow-sm grid grid-cols-3 gap-1.5">
+            <div class="lg:hidden bg-white rounded-full border border-[#D4E4F4] p-1 shadow-sm grid grid-cols-3 gap-1">
                 <button
                     type="button"
                     @click="activeMobileStep = 'receive'"
-                    class="py-2 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-                    :class="activeMobileStep === 'receive' ? 'bg-[#0891B2] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    class="planta-display py-2 px-2 rounded-full text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1"
+                    :class="activeMobileStep === 'receive' ? 'bg-[#0891B2] text-white shadow-sm' : 'text-[#475569] hover:text-[#0C2D48]'"
                 >
                     <span class="truncate">1. Recibir</span>
                     <span
-                        class="px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums"
-                        :class="activeMobileStep === 'receive' ? 'bg-white/20 text-white' : 'bg-[#F4F3F8] text-[#1E1545]'"
+                        class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                        :class="activeMobileStep === 'receive' ? 'bg-white/25 text-white' : 'bg-[#E6F7FA] text-[#0891B2]'"
                     >
                         {{ truckSummary.exchange_empty_collected }}
                     </span>
@@ -618,13 +622,13 @@ useAutoRefreshOnFocus(
                 <button
                     type="button"
                     @click="activeMobileStep = 'fill'"
-                    class="py-2 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-                    :class="activeMobileStep === 'fill' ? 'bg-[#5B4CE6] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    class="planta-display py-2 px-2 rounded-full text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1"
+                    :class="activeMobileStep === 'fill' ? 'bg-[#2B95E0] text-white shadow-sm' : 'text-[#475569] hover:text-[#0C2D48]'"
                 >
                     <span class="truncate">2. Llenar</span>
                     <span
-                        class="px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums"
-                        :class="activeMobileStep === 'fill' ? 'bg-white/20 text-white' : 'bg-[#F4F3F8] text-[#1E1545]'"
+                        class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                        :class="activeMobileStep === 'fill' ? 'bg-white/25 text-white' : 'bg-[#EBF4FC] text-[#2B95E0]'"
                     >
                         {{ balances.exchange_empty_available }}
                     </span>
@@ -633,13 +637,13 @@ useAutoRefreshOnFocus(
                 <button
                     type="button"
                     @click="activeMobileStep = 'load'"
-                    class="py-2 px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-                    :class="activeMobileStep === 'load' ? 'bg-[#059669] text-white shadow-sm' : 'text-[#4B475C] hover:bg-[#F4F3F8]'"
+                    class="planta-display py-2 px-2 rounded-full text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1"
+                    :class="activeMobileStep === 'load' ? 'bg-[#0C2D48] text-white shadow-sm' : 'text-[#475569] hover:text-[#0C2D48]'"
                 >
                     <span class="truncate">3. Subir</span>
                     <span
-                        class="px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums"
-                        :class="activeMobileStep === 'load' ? 'bg-white/20 text-white' : 'bg-[#F4F3F8] text-[#1E1545]'"
+                        class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                        :class="activeMobileStep === 'load' ? 'bg-white/25 text-white' : 'bg-[#EBF4FC] text-[#0C2D48]'"
                     >
                         {{ balances.exchange_full_ready }}
                     </span>
@@ -650,25 +654,20 @@ useAutoRefreshOnFocus(
 
                 <!-- PASO 1: RECIBIR VACÍOS DEL CAMIÓN -->
                 <div
-                    class="rounded-2xl border flex-col overflow-hidden transition-colors"
+                    class="rounded-[22px] border bg-white flex-col overflow-hidden shadow-[0_6px_20px_-12px_rgba(12,45,72,0.14)] transition"
                     :class="[
                         activeMobileStep === 'receive' ? 'flex' : 'hidden lg:flex',
-                        truckSummary.exchange_empty_collected > 0
-                            ? 'bg-white border-[#A5F3FC] shadow-[0_2px_10px_-4px_rgba(8,145,178,0.14)]'
-                            : 'bg-[#FAFAFC] border-[#E6E4F0]'
+                        truckSummary.exchange_empty_collected > 0 ? 'border-[#A5F3FC]' : 'border-[#D4E4F4]'
                     ]"
                 >
-                    <div class="px-5 py-4 border-b border-[#ECEAF4] flex items-center justify-between gap-3 bg-white">
+                    <div class="px-5 py-4 border-b border-[#EBF3FA] flex items-center justify-between gap-3 bg-white">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div
-                                class="h-9 w-9 rounded-xl font-bold text-xs flex items-center justify-center shrink-0"
-                                :class="truckSummary.exchange_empty_collected > 0 ? 'bg-[#0891B2] text-white' : 'bg-[#ECFEFF] text-[#0891B2]'"
-                            >
+                            <div class="h-10 w-10 rounded-2xl bg-[#0891B2] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm planta-display">
                                 1
                             </div>
                             <div class="min-w-0">
-                                <h2 class="text-sm font-bold text-[#1E1545] truncate">Recibir vacíos</h2>
-                                <p class="text-[11px] text-[#6E6A80] flex items-center gap-1 truncate">
+                                <h2 class="planta-display text-sm sm:text-base font-bold text-[#0C2D48] truncate">Recibir vacíos</h2>
+                                <p class="text-[11px] font-medium text-[#64748B] flex items-center gap-1 truncate">
                                     <span>Camión</span>
                                     <ArrowRight class="w-3 h-3 shrink-0" />
                                     <span>Planta</span>
@@ -677,41 +676,41 @@ useAutoRefreshOnFocus(
                         </div>
 
                         <span
-                            class="px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums shrink-0 border"
-                            :class="truckSummary.exchange_empty_collected > 0 ? 'bg-[#ECFEFF] border-[#A5F3FC] text-[#0891B2]' : 'bg-[#F4F3F8] border-[#E6E4F0] text-[#747181]'"
+                            class="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums shrink-0 border"
+                            :class="truckSummary.exchange_empty_collected > 0 ? 'bg-[#E6F7FA] border-[#A5F3FC] text-[#0891B2]' : 'bg-[#F4F9FD] border-[#D4E4F4] text-[#64748B]'"
                         >
                             {{ truckSummary.exchange_empty_collected }} disp.
                         </span>
                     </div>
 
-                    <form @submit.prevent="submitReceiveEmpties" class="p-5 flex-1 flex flex-col justify-between gap-4">
-                        <div class="rounded-2xl bg-[#F5F9FB] border border-[#DFECEF] p-4 space-y-3.5">
+                    <form @submit.prevent="submitReceiveEmpties" class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                        <div class="rounded-2xl bg-[#F0F6FC] border border-[#D4E4F4] p-4 space-y-3.5">
                             <div class="flex items-center justify-between gap-2">
-                                <label for="receive-qty" class="text-xs font-bold text-[#4B475C]">
+                                <label for="receive-qty" class="text-xs font-bold text-[#0C2D48]">
                                     Cantidad a recibir
                                 </label>
                                 <button
                                     v-if="truckSummary.exchange_empty_collected > 0"
                                     type="button"
                                     @click="receiveForm.quantity = truckSummary.exchange_empty_collected"
-                                    class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-white text-[#0891B2] border border-[#A5F3FC] hover:bg-[#ECFEFF] transition-colors cursor-pointer"
+                                    class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-[#0891B2] border border-[#A5F3FC] hover:bg-[#E6F7FA] transition cursor-pointer"
                                 >
                                     Todos ({{ truckSummary.exchange_empty_collected }})
                                 </button>
                             </div>
 
-                            <div class="flex items-center justify-center gap-2.5">
+                            <div class="flex items-center justify-center gap-3">
                                 <button
                                     type="button"
                                     @click="receiveForm.quantity = Math.max(1, (Number(receiveForm.quantity) || 1) - 1)"
                                     :disabled="receiveForm.quantity <= 1 || truckSummary.exchange_empty_collected <= 0 || receiveForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-white hover:bg-[#ECFEFF] text-[#1E1545] hover:text-[#0891B2] border border-[#CFE4EA] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-full bg-[#0C2D48] hover:bg-[#144063] text-white shadow-sm active:scale-95 transition flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Restar vacío"
                                 >
                                     <Minus class="w-4 h-4" />
                                 </button>
 
-                                <div class="flex-1 max-w-[128px] rounded-xl bg-white border-2 border-[#D4E7EC] focus-within:border-[#0891B2] px-2.5 py-2 transition-colors">
+                                <div class="flex-1 max-w-[128px] rounded-2xl bg-white border-2 border-[#BFD6EC] focus-within:border-[#0891B2] px-2.5 py-2 transition">
                                     <input
                                         id="receive-qty"
                                         v-model.number="receiveForm.quantity"
@@ -720,7 +719,7 @@ useAutoRefreshOnFocus(
                                         min="1"
                                         :max="Math.max(1, truckSummary.exchange_empty_collected)"
                                         :disabled="truckSummary.exchange_empty_collected <= 0"
-                                        class="no-spinners w-full text-center text-2xl font-extrabold text-[#1E1545] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#B4B1BE]"
+                                        class="planta-display no-spinners w-full text-center text-2xl font-bold text-[#0C2D48] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#94A3B8]"
                                     />
                                 </div>
 
@@ -728,7 +727,7 @@ useAutoRefreshOnFocus(
                                     type="button"
                                     @click="receiveForm.quantity = Math.min(Math.max(1, truckSummary.exchange_empty_collected), (Number(receiveForm.quantity) || 1) + 1)"
                                     :disabled="receiveForm.quantity >= truckSummary.exchange_empty_collected || truckSummary.exchange_empty_collected <= 0 || receiveForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-[#ECFEFF] hover:bg-[#0891B2] text-[#0891B2] hover:text-white border border-[#A5F3FC] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:border-[#E9E7F0] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-full bg-[#0891B2] hover:bg-[#0E7490] text-white shadow-sm active:scale-95 transition flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Sumar vacío"
                                 >
                                     <Plus class="w-4 h-4" />
@@ -739,7 +738,7 @@ useAutoRefreshOnFocus(
                         <button
                             type="submit"
                             :disabled="receiveForm.processing || truckSummary.exchange_empty_collected <= 0"
-                            class="w-full min-h-[48px] px-4 rounded-xl bg-[#0891B2] hover:bg-[#0E7490] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
+                            class="planta-display w-full min-h-[48px] px-4 rounded-full bg-[#0891B2] hover:bg-[#0E7490] text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm disabled:bg-[#DCE7F2] disabled:text-[#64748B] disabled:shadow-none disabled:cursor-not-allowed"
                         >
                             <Loader2 v-if="receiveForm.processing" class="w-4 h-4 animate-spin" />
                             <ArrowDownToLine v-else class="w-4 h-4" />
@@ -752,25 +751,20 @@ useAutoRefreshOnFocus(
 
                 <!-- PASO 2: LLENAR CAMBIOS EN PLANTA -->
                 <div
-                    class="rounded-2xl border flex-col overflow-hidden transition-colors"
+                    class="rounded-[22px] border bg-white flex-col overflow-hidden shadow-[0_6px_20px_-12px_rgba(12,45,72,0.14)] transition"
                     :class="[
                         activeMobileStep === 'fill' ? 'flex' : 'hidden lg:flex',
-                        balances.exchange_empty_available > 0
-                            ? 'bg-white border-[#D2D7FA] shadow-[0_2px_10px_-4px_rgba(91,76,230,0.12)]'
-                            : 'bg-[#FAFAFC] border-[#E6E4F0]'
+                        balances.exchange_empty_available > 0 ? 'border-[#BAE6FD]' : 'border-[#D4E4F4]'
                     ]"
                 >
-                    <div class="px-5 py-4 border-b border-[#ECEAF4] flex items-center justify-between gap-3 bg-white">
+                    <div class="px-5 py-4 border-b border-[#EBF3FA] flex items-center justify-between gap-3 bg-white">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div
-                                class="h-9 w-9 rounded-xl font-bold text-xs flex items-center justify-center shrink-0"
-                                :class="balances.exchange_empty_available > 0 ? 'bg-[#5B4CE6] text-white' : 'bg-[#EEF0FD] text-[#5B4CE6]'"
-                            >
+                            <div class="h-10 w-10 rounded-2xl bg-[#2B95E0] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm planta-display">
                                 2
                             </div>
                             <div class="min-w-0">
-                                <h2 class="text-sm font-bold text-[#1E1545] truncate">Llenar cambios</h2>
-                                <p class="text-[11px] text-[#6E6A80] flex items-center gap-1 truncate">
+                                <h2 class="planta-display text-sm sm:text-base font-bold text-[#0C2D48] truncate">Llenar cambios</h2>
+                                <p class="text-[11px] font-medium text-[#64748B] flex items-center gap-1 truncate">
                                     <span>Vacíos</span>
                                     <ArrowRight class="w-3 h-3 shrink-0" />
                                     <span>Llenos en Planta</span>
@@ -779,17 +773,17 @@ useAutoRefreshOnFocus(
                         </div>
 
                         <span
-                            class="px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums shrink-0 border"
-                            :class="balances.exchange_empty_available > 0 ? 'bg-[#EEF0FD] border-[#D2D7FA] text-[#5B4CE6]' : 'bg-[#F4F3F8] border-[#E6E4F0] text-[#747181]'"
+                            class="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums shrink-0 border"
+                            :class="balances.exchange_empty_available > 0 ? 'bg-[#EBF4FC] border-[#BAE6FD] text-[#2B95E0]' : 'bg-[#F4F9FD] border-[#D4E4F4] text-[#64748B]'"
                         >
                             {{ balances.exchange_empty_available }} vacíos
                         </span>
                     </div>
 
-                    <form @submit.prevent="submitFill" class="p-5 flex-1 flex flex-col justify-between gap-4">
-                        <div class="rounded-2xl bg-[#F6F7FB] border border-[#E5E4F0] p-4 space-y-3.5">
+                    <form @submit.prevent="submitFill" class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                        <div class="rounded-2xl bg-[#F0F6FC] border border-[#D4E4F4] p-4 space-y-3.5">
                             <div class="flex items-center justify-between gap-2">
-                                <label for="fill-qty" class="text-xs font-bold text-[#4B475C]">
+                                <label for="fill-qty" class="text-xs font-bold text-[#0C2D48]">
                                     Cantidad llenada
                                 </label>
                                 <div class="flex items-center gap-1.5">
@@ -799,10 +793,10 @@ useAutoRefreshOnFocus(
                                         v-show="balances.exchange_empty_available >= preset"
                                         type="button"
                                         @click="fillForm.quantity = preset"
-                                        class="text-xs font-bold px-2 py-0.5 rounded-lg border transition-colors cursor-pointer"
+                                        class="text-xs font-bold px-2.5 py-0.5 rounded-full border transition cursor-pointer"
                                         :class="fillForm.quantity === preset
-                                            ? 'bg-[#5B4CE6] text-white border-[#5B4CE6]'
-                                            : 'bg-white text-[#5E5A70] border-[#DFDAEE] hover:text-[#1E1545]'"
+                                            ? 'bg-[#2B95E0] text-white border-[#2B95E0]'
+                                            : 'bg-white text-[#0C2D48] border-[#BFD6EC] hover:border-[#2B95E0]'"
                                     >
                                         {{ preset }}
                                     </button>
@@ -810,25 +804,25 @@ useAutoRefreshOnFocus(
                                         v-if="balances.exchange_empty_available > 0"
                                         type="button"
                                         @click="fillForm.quantity = balances.exchange_empty_available"
-                                        class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-white text-[#5B4CE6] border border-[#D2D7FA] hover:bg-[#EEF0FD] transition-colors cursor-pointer"
+                                        class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-[#2B95E0] border border-[#BAE6FD] hover:bg-[#E6F4FD] transition cursor-pointer"
                                     >
                                         Todos
                                     </button>
                                 </div>
                             </div>
 
-                            <div class="flex items-center justify-center gap-2.5">
+                            <div class="flex items-center justify-center gap-3">
                                 <button
                                     type="button"
                                     @click="fillForm.quantity = Math.max(1, (Number(fillForm.quantity) || 1) - 1)"
                                     :disabled="fillForm.quantity <= 1 || balances.exchange_empty_available <= 0 || fillForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-white hover:bg-[#EEF0FD] text-[#1E1545] hover:text-[#5B4CE6] border border-[#DCD8EB] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-full bg-[#0C2D48] hover:bg-[#144063] text-white shadow-sm active:scale-95 transition flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Restar llenado"
                                 >
                                     <Minus class="w-4 h-4" />
                                 </button>
 
-                                <div class="flex-1 max-w-[128px] rounded-xl bg-white border-2 border-[#E0DFF0] focus-within:border-[#5B4CE6] px-2.5 py-2 transition-colors">
+                                <div class="flex-1 max-w-[128px] rounded-2xl bg-white border-2 border-[#BFD6EC] focus-within:border-[#2B95E0] px-2.5 py-2 transition">
                                     <input
                                         id="fill-qty"
                                         v-model.number="fillForm.quantity"
@@ -837,7 +831,7 @@ useAutoRefreshOnFocus(
                                         min="1"
                                         :max="Math.max(1, balances.exchange_empty_available)"
                                         :disabled="balances.exchange_empty_available <= 0"
-                                        class="no-spinners w-full text-center text-2xl font-extrabold text-[#1E1545] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#B4B1BE]"
+                                        class="planta-display no-spinners w-full text-center text-2xl font-bold text-[#0C2D48] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#94A3B8]"
                                     />
                                 </div>
 
@@ -845,7 +839,7 @@ useAutoRefreshOnFocus(
                                     type="button"
                                     @click="fillForm.quantity = Math.min(Math.max(1, balances.exchange_empty_available), (Number(fillForm.quantity) || 1) + 1)"
                                     :disabled="fillForm.quantity >= balances.exchange_empty_available || balances.exchange_empty_available <= 0 || fillForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-[#EEF0FD] hover:bg-[#5B4CE6] text-[#5B4CE6] hover:text-white border border-[#D2D7FA] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:border-[#E9E7F0] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-full bg-[#2B95E0] hover:bg-[#1E7EC4] text-white shadow-sm active:scale-95 transition flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Sumar llenado"
                                 >
                                     <Plus class="w-4 h-4" />
@@ -856,7 +850,7 @@ useAutoRefreshOnFocus(
                         <button
                             type="submit"
                             :disabled="fillForm.processing || balances.exchange_empty_available <= 0"
-                            class="w-full min-h-[48px] px-4 rounded-xl bg-[#5B4CE6] hover:bg-[#493BD1] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
+                            class="planta-display w-full min-h-[48px] px-4 rounded-full bg-[#2B95E0] hover:bg-[#1E7EC4] text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm disabled:bg-[#DCE7F2] disabled:text-[#64748B] disabled:shadow-none disabled:cursor-not-allowed"
                         >
                             <Loader2 v-if="fillForm.processing" class="w-4 h-4 animate-spin" />
                             <Droplets v-else class="w-4 h-4" />
@@ -869,25 +863,20 @@ useAutoRefreshOnFocus(
 
                 <!-- PASO 3: SUBIR LLENOS AL CAMIÓN -->
                 <div
-                    class="rounded-2xl border flex-col overflow-hidden transition-colors"
+                    class="rounded-[22px] border bg-white flex-col overflow-hidden shadow-[0_6px_20px_-12px_rgba(12,45,72,0.14)] transition"
                     :class="[
                         activeMobileStep === 'load' ? 'flex' : 'hidden lg:flex',
-                        balances.exchange_full_ready > 0
-                            ? 'bg-white border-[#A7F3D0] shadow-[0_2px_10px_-4px_rgba(5,150,105,0.14)]'
-                            : 'bg-[#FAFAFC] border-[#E6E4F0]'
+                        balances.exchange_full_ready > 0 ? 'border-[#A7F3D0]' : 'border-[#D4E4F4]'
                     ]"
                 >
-                    <div class="px-5 py-4 border-b border-[#ECEAF4] flex items-center justify-between gap-3 bg-white">
+                    <div class="px-5 py-4 border-b border-[#EBF3FA] flex items-center justify-between gap-3 bg-white">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div
-                                class="h-9 w-9 rounded-xl font-bold text-xs flex items-center justify-center shrink-0"
-                                :class="balances.exchange_full_ready > 0 ? 'bg-[#059669] text-white' : 'bg-[#ECFDF5] text-[#059669]'"
-                            >
+                            <div class="h-10 w-10 rounded-2xl bg-[#10B981] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm planta-display">
                                 3
                             </div>
                             <div class="min-w-0">
-                                <h2 class="text-sm font-bold text-[#1E1545] truncate">Subir al camión</h2>
-                                <p class="text-[11px] text-[#6E6A80] flex items-center gap-1 truncate">
+                                <h2 class="planta-display text-sm sm:text-base font-bold text-[#0C2D48] truncate">Subir al camión</h2>
+                                <p class="text-[11px] font-medium text-[#64748B] flex items-center gap-1 truncate">
                                     <span>Planta</span>
                                     <ArrowRight class="w-3 h-3 shrink-0" />
                                     <span class="truncate">{{ truckSummary.driver_name }}</span>
@@ -896,17 +885,17 @@ useAutoRefreshOnFocus(
                         </div>
 
                         <span
-                            class="px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums shrink-0 border"
-                            :class="balances.exchange_full_ready > 0 ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]' : 'bg-[#F4F3F8] border-[#E6E4F0] text-[#747181]'"
+                            class="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums shrink-0 border"
+                            :class="balances.exchange_full_ready > 0 ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]' : 'bg-[#F4F9FD] border-[#D4E4F4] text-[#64748B]'"
                         >
                             {{ balances.exchange_full_ready }} llenos
                         </span>
                     </div>
 
-                    <form @submit.prevent="submitLoadTruck" class="p-5 flex-1 flex flex-col justify-between gap-4">
-                        <div class="rounded-2xl bg-[#F3FCF8] border border-[#D1FAE5] p-4 space-y-3.5">
+                    <form @submit.prevent="submitLoadTruck" class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                        <div class="rounded-2xl bg-[#F0F6FC] border border-[#D4E4F4] p-4 space-y-3.5">
                             <div class="flex items-center justify-between gap-2">
-                                <label for="load-qty" class="text-xs font-bold text-[#4B475C]">
+                                <label for="load-qty" class="text-xs font-bold text-[#0C2D48]">
                                     Cantidad para camión
                                 </label>
                                 <div class="flex items-center gap-1.5">
@@ -916,10 +905,10 @@ useAutoRefreshOnFocus(
                                         v-show="balances.exchange_full_ready >= preset"
                                         type="button"
                                         @click="loadForm.quantity = preset"
-                                        class="text-xs font-bold px-2 py-0.5 rounded-lg border transition-colors cursor-pointer"
+                                        class="text-xs font-bold px-2.5 py-0.5 rounded-full border transition cursor-pointer"
                                         :class="loadForm.quantity === preset
-                                            ? 'bg-[#059669] text-white border-[#059669]'
-                                            : 'bg-white text-[#5E5A70] border-[#D1FAE5] hover:text-[#059669]'"
+                                            ? 'bg-[#10B981] text-white border-[#10B981]'
+                                            : 'bg-white text-[#0C2D48] border-[#BFD6EC] hover:border-[#10B981]'"
                                     >
                                         {{ preset }}
                                     </button>
@@ -927,25 +916,25 @@ useAutoRefreshOnFocus(
                                         v-if="balances.exchange_full_ready > 0"
                                         type="button"
                                         @click="loadForm.quantity = balances.exchange_full_ready"
-                                        class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-white text-[#059669] border border-[#A7F3D0] hover:bg-[#ECFDF5] transition-colors cursor-pointer"
+                                        class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-[#059669] border border-[#A7F3D0] hover:bg-[#ECFDF5] transition cursor-pointer"
                                     >
                                         Todos
                                     </button>
                                 </div>
                             </div>
 
-                            <div class="flex items-center justify-center gap-2.5">
+                            <div class="flex items-center justify-center gap-3">
                                 <button
                                     type="button"
                                     @click="loadForm.quantity = Math.max(1, (Number(loadForm.quantity) || 1) - 1)"
                                     :disabled="loadForm.quantity <= 1 || balances.exchange_full_ready <= 0 || loadForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-white hover:bg-[#ECFDF5] text-[#1E1545] hover:text-[#059669] border border-[#C6EBD9] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-full bg-[#0C2D48] hover:bg-[#144063] text-white shadow-sm active:scale-95 transition flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Restar carga"
                                 >
                                     <Minus class="w-4 h-4" />
                                 </button>
 
-                                <div class="flex-1 max-w-[128px] rounded-xl bg-white border-2 border-[#C7F0DC] focus-within:border-[#059669] px-2.5 py-2 transition-colors">
+                                <div class="flex-1 max-w-[128px] rounded-2xl bg-white border-2 border-[#BFD6EC] focus-within:border-[#10B981] px-2.5 py-2 transition">
                                     <input
                                         id="load-qty"
                                         v-model.number="loadForm.quantity"
@@ -954,7 +943,7 @@ useAutoRefreshOnFocus(
                                         min="1"
                                         :max="Math.max(1, balances.exchange_full_ready)"
                                         :disabled="balances.exchange_full_ready <= 0"
-                                        class="no-spinners w-full text-center text-2xl font-extrabold text-[#1E1545] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#B4B1BE]"
+                                        class="planta-display no-spinners w-full text-center text-2xl font-bold text-[#0C2D48] bg-transparent border-0 p-0 focus:ring-0 focus:outline-none tabular-nums disabled:text-[#94A3B8]"
                                     />
                                 </div>
 
@@ -962,7 +951,7 @@ useAutoRefreshOnFocus(
                                     type="button"
                                     @click="loadForm.quantity = Math.min(Math.max(1, balances.exchange_full_ready), (Number(loadForm.quantity) || 1) + 1)"
                                     :disabled="loadForm.quantity >= balances.exchange_full_ready || balances.exchange_full_ready <= 0 || loadForm.processing"
-                                    class="h-12 w-12 rounded-xl bg-[#ECFDF5] hover:bg-[#059669] text-[#059669] hover:text-white border border-[#A7F3D0] shadow-sm active:scale-95 transition-all flex items-center justify-center disabled:bg-[#EEEDF3] disabled:text-[#B4B1BE] disabled:border-[#E9E7F0] disabled:shadow-none disabled:pointer-events-none cursor-pointer shrink-0"
+                                    class="h-12 w-12 rounded-full bg-[#10B981] hover:bg-[#059669] text-white shadow-sm active:scale-95 transition flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
                                     aria-label="Sumar carga"
                                 >
                                     <Plus class="w-4 h-4" />
@@ -973,7 +962,7 @@ useAutoRefreshOnFocus(
                         <button
                             type="submit"
                             :disabled="loadForm.processing || balances.exchange_full_ready <= 0"
-                            class="w-full min-h-[48px] px-4 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm disabled:bg-[#ECEAF2] disabled:text-[#9F9CAC] disabled:shadow-none disabled:cursor-not-allowed"
+                            class="planta-display w-full min-h-[48px] px-4 rounded-full bg-[#10B981] hover:bg-[#059669] text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-sm disabled:bg-[#DCE7F2] disabled:text-[#64748B] disabled:shadow-none disabled:cursor-not-allowed"
                         >
                             <Loader2 v-if="loadForm.processing" class="w-4 h-4 animate-spin" />
                             <ArrowUpFromLine v-else class="w-4 h-4" />
@@ -988,27 +977,32 @@ useAutoRefreshOnFocus(
             <!-- ===================================================================== -->
             <!-- 3. HISTORIAL RECIENTE DE MOVIMIENTOS                                  -->
             <!-- ===================================================================== -->
-            <div class="bg-white rounded-2xl border border-[#E9E7F0] shadow-[0_2px_12px_-6px_rgba(30,21,69,0.06)] overflow-hidden">
-                <div class="px-5 py-4 border-b border-[#E9E7F0] flex items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-sm sm:text-base font-bold text-[#292638]">Movimientos recientes</h2>
-                        <p class="text-xs text-[#747181] mt-0.5">Últimas entradas, llenados y cargas de cambios</p>
+            <div class="bg-white rounded-[22px] border border-[#D4E4F4] shadow-[0_6px_20px_-12px_rgba(12,45,72,0.14)] overflow-hidden">
+                <div class="px-5 py-4 border-b border-[#EBF3FA] flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-[#0C2D48] text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <Activity class="w-4 h-4" />
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="planta-display text-sm sm:text-base font-bold text-[#0C2D48]">Movimientos recientes</h2>
+                            <p class="text-[11px] text-[#64748B] truncate">Entradas, llenados y cargas de cambios</p>
+                        </div>
                     </div>
 
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#F4F3F8] text-[#747181] border border-[#E9E7F0] tabular-nums">
-                        {{ recentExchangeMovements.length }} registro{{ recentExchangeMovements.length === 1 ? '' : 's' }}
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-[#EBF4FC] text-[#0C2D48] border border-[#D4E4F4] tabular-nums shrink-0 whitespace-nowrap">
+                        {{ recentExchangeMovements.length }}
                     </span>
                 </div>
 
                 <!-- Estado vacío compacto -->
                 <div v-if="recentExchangeMovements.length === 0" class="py-8 px-5 flex flex-col sm:flex-row items-center justify-center gap-3 text-center sm:text-left">
-                    <div class="h-11 w-11 rounded-2xl bg-[#F4F3F8] border border-[#E9E7F0] flex items-center justify-center text-[#1E1545] shrink-0">
+                    <div class="h-11 w-11 rounded-2xl bg-[#EBF4FC] text-[#2B95E0] flex items-center justify-center shrink-0">
                         <RefreshCw class="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 class="text-sm font-semibold text-[#292638]">Sin movimientos registrados</h3>
-                        <p class="text-xs text-[#747181] mt-0.5">
-                            Cuando recibas vacíos, llenes garrafones o los subas al camión, aparecerán aquí.
+                        <h3 class="planta-display text-sm font-bold text-[#0C2D48]">Sin movimientos registrados</h3>
+                        <p class="text-xs text-[#64748B] mt-0.5">
+                            Cuando recibas vacíos, llenes o subas al camión, aparecerán aquí.
                         </p>
                     </div>
                 </div>
@@ -1018,20 +1012,20 @@ useAutoRefreshOnFocus(
                     <div class="hidden sm:block overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
-                                <tr class="bg-[#F4F3F8] border-b border-[#E9E7F0] text-xs font-semibold text-[#747181]">
+                                <tr class="bg-[#F4F9FD] border-b border-[#EBF3FA] text-xs font-bold text-[#64748B]">
                                     <th class="py-3 px-5">Fecha</th>
                                     <th class="py-3 px-4">Movimiento</th>
                                     <th class="py-3 px-4">Cantidad</th>
                                     <th class="py-3 px-5">Detalle</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-[#E9E7F0]/75 text-sm">
-                                <tr v-for="mov in recentExchangeMovements" :key="mov.id" class="hover:bg-[#F4F3F8]/60 transition-colors">
-                                    <td class="py-3 px-5 whitespace-nowrap text-xs text-[#747181] tabular-nums">
+                            <tbody class="divide-y divide-[#EBF3FA] text-sm">
+                                <tr v-for="mov in recentExchangeMovements" :key="mov.id" class="hover:bg-[#F7FBFF] transition-colors">
+                                    <td class="py-3 px-5 whitespace-nowrap text-xs text-[#64748B] tabular-nums">
                                         {{ mov.date }}
                                     </td>
                                     <td class="py-3 px-4 whitespace-nowrap">
-                                        <span :class="['inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold', getMovementMeta(mov.type).badge]">
+                                        <span :class="['inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold', getMovementMeta(mov.type).badge]">
                                             <ArrowDownToLine v-if="getMovementMeta(mov.type).kind === 'receive'" class="w-3 h-3" />
                                             <Droplets v-else-if="getMovementMeta(mov.type).kind === 'fill'" class="w-3 h-3" />
                                             <ArrowUpFromLine v-else-if="getMovementMeta(mov.type).kind === 'load'" class="w-3 h-3" />
@@ -1039,10 +1033,10 @@ useAutoRefreshOnFocus(
                                             {{ getMovementMeta(mov.type).label }}
                                         </span>
                                     </td>
-                                    <td class="py-3 px-4 whitespace-nowrap text-xs font-bold text-[#292638] tabular-nums">
-                                        {{ mov.quantity }} botellón{{ mov.quantity === 1 ? '' : 'es' }}
+                                    <td class="py-3 px-4 whitespace-nowrap text-xs font-bold text-[#0C2D48] tabular-nums">
+                                        {{ mov.quantity }} {{ mov.quantity === 1 ? 'botellón' : 'botellones' }}
                                     </td>
-                                    <td class="py-3 px-5 text-xs text-[#747181]">
+                                    <td class="py-3 px-5 text-xs text-[#64748B]">
                                         {{ mov.notes || '-' }}
                                     </td>
                                 </tr>
@@ -1050,29 +1044,43 @@ useAutoRefreshOnFocus(
                         </table>
                     </div>
 
-                    <!-- Lista compacta en móvil -->
-                    <div class="sm:hidden divide-y divide-[#E9E7F0]/75">
-                        <div v-for="mov in recentExchangeMovements" :key="mov.id" class="px-5 py-3.5 flex items-center justify-between gap-3">
-                            <div class="min-w-0">
-                                <span :class="['inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold', getMovementMeta(mov.type).badge]">
-                                    <ArrowDownToLine v-if="getMovementMeta(mov.type).kind === 'receive'" class="w-3 h-3" />
-                                    <Droplets v-else-if="getMovementMeta(mov.type).kind === 'fill'" class="w-3 h-3" />
-                                    <ArrowUpFromLine v-else-if="getMovementMeta(mov.type).kind === 'load'" class="w-3 h-3" />
-                                    <Check v-else class="w-3 h-3" />
-                                    {{ getMovementMeta(mov.type).label }}
-                                </span>
-                                <p class="text-[11px] text-[#747181] mt-1 tabular-nums truncate">
-                                    {{ mov.date }}
-                                </p>
+                    <!-- Lista compacta en móvil con íconos sólidos por estado -->
+                    <div class="sm:hidden p-3 space-y-2">
+                        <div
+                            v-for="mov in recentExchangeMovements"
+                            :key="mov.id"
+                            class="px-3.5 py-3 rounded-2xl bg-[#F7FBFF] border border-[#E2EEF9] flex items-center justify-between gap-3"
+                        >
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div
+                                    class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm"
+                                    :class="getMovementMeta(mov.type).iconBg"
+                                >
+                                    <ArrowDownToLine v-if="getMovementMeta(mov.type).kind === 'receive'" class="w-4 h-4" />
+                                    <Droplets v-else-if="getMovementMeta(mov.type).kind === 'fill'" class="w-4 h-4" />
+                                    <ArrowUpFromLine v-else-if="getMovementMeta(mov.type).kind === 'load'" class="w-4 h-4" />
+                                    <Check v-else class="w-4 h-4" />
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-[#0C2D48] truncate leading-tight">
+                                        {{ getMovementMeta(mov.type).label }}
+                                    </p>
+                                    <p class="text-[11px] font-medium text-[#64748B] mt-0.5 tabular-nums truncate">
+                                        {{ mov.date }}
+                                    </p>
+                                </div>
                             </div>
-                            <span class="text-sm font-bold text-[#292638] tabular-nums shrink-0">
+                            <span
+                                class="planta-display text-sm font-bold tabular-nums shrink-0"
+                                :class="getMovementMeta(mov.type).qtyClass"
+                            >
                                 {{ mov.quantity }} u.
                             </span>
                         </div>
                     </div>
                 </template>
             </div>
-
+            </div>
         </div>
 
         <!-- Modal para reportar dañado o sin localizar -->
@@ -1193,110 +1201,125 @@ useAutoRefreshOnFocus(
         <!-- Modal: Ajustar / Reiniciar conteo (Planta y Camión) -->
         <div
             v-if="showRecountModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1545]/45 backdrop-blur-[2px]"
+            class="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-[#0C2D48]/55 backdrop-blur-[2px]"
             @click.self="showRecountModal = false"
         >
-            <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-[#E9E7F0] space-y-4">
-                <div class="flex items-center justify-between border-b border-[#F4F3F8] pb-3">
-                    <div>
-                        <h3 class="text-base font-bold text-[#1E1545]">Ajustar o reiniciar conteo</h3>
-                        <p class="text-xs text-[#747181]">Sube, baja o reinicia cuántos botellones hay en Planta y Camión</p>
+            <div class="planta-page bg-[#EDF4FB] rounded-[26px] max-w-md w-full max-h-[90dvh] overflow-hidden shadow-2xl flex flex-col">
+                <!-- Cabecera limpia en 1 línea -->
+                <div class="bg-white px-4 sm:px-5 py-3.5 shadow-[0_1px_0_rgba(12,45,72,0.06)] flex items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-[#0891B2] text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <Pencil class="w-4 h-4" />
+                        </div>
+                        <h3 class="planta-display text-base font-bold text-[#0C2D48] leading-tight truncate">
+                            Ajustar conteo
+                        </h3>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button
-                            type="button"
-                            @click="resetRecountToZero"
-                            class="px-2.5 py-1 rounded-lg bg-[#FCECEF] hover:bg-[#F9D6DE] text-[#E82147] text-[11px] font-bold cursor-pointer"
-                        >
-                            Poner en 0
-                        </button>
-                        <button @click="showRecountModal = false" type="button" class="text-[#747181] hover:text-[#1E1545] cursor-pointer">
-                            <X class="w-4 h-4" />
-                        </button>
-                    </div>
+                    <button
+                        @click="showRecountModal = false"
+                        type="button"
+                        aria-label="Cerrar"
+                        class="h-8 w-8 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0C2D48] flex items-center justify-center cursor-pointer shrink-0 transition"
+                    >
+                        <X class="w-4 h-4" />
+                    </button>
                 </div>
 
-                <form @submit.prevent="submitRecount" class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="p-3 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] space-y-2.5">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#0071BA]">En Planta</p>
-                            <div class="grid grid-cols-3 gap-2">
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-[#747181] mb-1">Vacíos *</label>
-                                    <input v-model.number="recountForm.empty_count" type="number" min="0" max="10000" required class="w-full h-10 text-base font-bold text-[#1E1545] rounded-xl border-[#E9E7F0]" />
+                <form @submit.prevent="submitRecount" class="flex-1 min-h-0 flex flex-col">
+                    <div class="p-3.5 sm:p-4 space-y-3 overflow-y-auto flex-1">
+                        <!-- Tarjeta unificada: Planta + Camión -->
+                        <div class="p-3.5 rounded-2xl bg-white border border-[#D4E4F4] shadow-[0_2px_8px_rgba(12,45,72,0.04)] space-y-3">
+                            <!-- En Planta -->
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#0891B2]">En Planta</p>
+                                    <button
+                                        type="button"
+                                        @click="resetRecountToZero"
+                                        class="px-2.5 py-0.5 rounded-full bg-[#FFF1F3] hover:bg-[#FFE4E8] border border-[#F0BAC7] text-[#C91F47] text-[10px] font-bold cursor-pointer transition"
+                                    >
+                                        Poner todo en 0
+                                    </button>
                                 </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-[#747181] mb-1">Lavado</label>
-                                    <input v-model.number="recountForm.washing_count" type="number" min="0" max="10000" required class="w-full h-10 text-base font-bold text-[#1E1545] rounded-xl border-[#E9E7F0]" />
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div>
+                                        <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1">Vacíos *</label>
+                                        <input v-model.number="recountForm.empty_count" type="number" min="0" max="10000" required class="planta-display no-spinners w-full h-10 text-base font-bold text-center text-[#0C2D48] bg-[#F4F9FD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1">Lavado</label>
+                                        <input v-model.number="recountForm.washing_count" type="number" min="0" max="10000" required class="planta-display no-spinners w-full h-10 text-base font-bold text-center text-[#0C2D48] bg-[#F4F9FD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1">Llenos *</label>
+                                        <input v-model.number="recountForm.full_count" type="number" min="0" max="10000" required class="planta-display no-spinners w-full h-10 text-base font-bold text-center text-[#0C2D48] bg-[#F4F9FD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20" />
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-[#747181] mb-1">Llenos *</label>
-                                    <input v-model.number="recountForm.full_count" type="number" min="0" max="10000" required class="w-full h-10 text-base font-bold text-[#1E1545] rounded-xl border-[#E9E7F0]" />
+                            </div>
+
+                            <!-- Separador -->
+                            <div class="border-t border-[#EBF3FA] pt-3 space-y-2">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#2B95E0]">En Camión</p>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1">Llenos *</label>
+                                        <input v-model.number="recountForm.truck_full_count" type="number" min="0" max="10000" required class="planta-display no-spinners w-full h-10 text-base font-bold text-center text-[#0C2D48] bg-[#F4F9FD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#2B95E0] focus:ring-2 focus:ring-[#2B95E0]/20" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1">Vacíos *</label>
+                                        <input v-model.number="recountForm.truck_empty_count" type="number" min="0" max="10000" required class="planta-display no-spinners w-full h-10 text-base font-bold text-center text-[#0C2D48] bg-[#F4F9FD] rounded-xl border border-[#BFD6EC] focus:bg-white focus:border-[#2B95E0] focus:ring-2 focus:ring-[#2B95E0]/20" />
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="p-3 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] space-y-2.5">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#1E1545]">En Camión</p>
-                            <div class="grid grid-cols-2 gap-2">
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-[#747181] mb-1">Llenos *</label>
-                                    <input v-model.number="recountForm.truck_full_count" type="number" min="0" max="10000" required class="w-full h-10 text-base font-bold text-[#1E1545] rounded-xl border-[#E9E7F0]" />
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-[#747181] mb-1">Vacíos *</label>
-                                    <input v-model.number="recountForm.truck_empty_count" type="number" min="0" max="10000" required class="w-full h-10 text-base font-bold text-[#1E1545] rounded-xl border-[#E9E7F0]" />
-                                </div>
+                        <!-- Franja compacta de total en 1 sola línea -->
+                        <div class="rounded-2xl bg-[#0C2D48] text-white px-4 py-2.5 flex items-center justify-between gap-2 tabular-nums shadow-sm">
+                            <div class="min-w-0">
+                                <span class="text-[11px] font-bold text-white block leading-tight">Total circuito</span>
+                                <span class="text-[10px] text-[#9BC9EC] block mt-0.5">Planta {{ recountPlantTotal }} · Camión {{ recountTruckTotal }}</span>
+                            </div>
+                            <span class="planta-display text-sm font-bold text-[#38BDF8] shrink-0">
+                                {{ activeTotal }} → {{ recountActiveTotal }} u.
+                            </span>
+                        </div>
+
+                        <!-- Motivo y notas compactos -->
+                        <div class="p-3.5 rounded-2xl bg-white border border-[#D4E4F4] shadow-[0_2px_8px_rgba(12,45,72,0.04)] space-y-2.5">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1">Motivo *</label>
+                                <select v-model="recountForm.reason" class="w-full h-10 px-3 text-xs font-bold rounded-xl bg-[#F4F9FD] border border-[#BFD6EC] text-[#0C2D48] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20">
+                                    <option value="Ajuste de inventario físico">Ajuste de inventario físico</option>
+                                    <option value="Reinicio total de conteo">Reinicio total de conteo</option>
+                                    <option value="Corrección de inventario">Corrección de inventario</option>
+                                    <option value="Otro ajuste">Otro ajuste</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1">Notas (opcional)</label>
+                                <input v-model="recountForm.notes" type="text" placeholder="Ej: Conteo físico" class="w-full h-10 px-3 text-xs font-medium rounded-xl bg-[#F4F9FD] border border-[#BFD6EC] text-[#0C2D48] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20 placeholder:text-[#94A3B8]" />
                             </div>
                         </div>
-                    </div>
 
-                    <div class="rounded-xl bg-[#F4F3F8] border border-[#E9E7F0] p-3 text-xs space-y-1 tabular-nums">
-                        <div class="flex justify-between text-[#747181]">
-                            <span>Planta:</span>
-                            <strong class="text-[#1E1545]">{{ plantTotal }} → {{ recountPlantTotal }} u.</strong>
-                        </div>
-                        <div class="flex justify-between text-[#747181]">
-                            <span>Camión:</span>
-                            <strong class="text-[#1E1545]">{{ truckTotal }} → {{ recountTruckTotal }} u.</strong>
-                        </div>
-                        <div class="pt-1 border-t border-[#E9E7F0] flex justify-between font-bold text-[#1E1545] text-sm">
-                            <span>Total circuito:</span>
-                            <span>{{ activeTotal }} → {{ recountActiveTotal }} u.</span>
+                        <label v-if="isAdmin && recountActiveTotal > 0" class="flex items-start gap-2.5 p-3 rounded-2xl bg-white border border-[#D4E4F4] cursor-pointer">
+                            <input v-model="recountForm.sync_target" type="checkbox" class="mt-0.5 rounded border-[#BFD6EC] text-[#0891B2]" />
+                            <span class="text-xs text-[#475569]">
+                                <strong class="block text-[#0C2D48]">Actualizar la Meta al nuevo total</strong>
+                                Cambiar meta a {{ recountActiveTotal }} u.
+                            </span>
+                        </label>
+
+                        <div v-if="Object.keys(recountForm.errors || {}).length > 0" role="alert" class="p-3 rounded-2xl bg-[#FFF1F3] border border-[#F0BAC7] text-xs font-semibold text-[#C91F47] space-y-1">
+                            <p v-for="(err, key) in recountForm.errors" :key="key">{{ err }}</p>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Motivo *</label>
-                            <select v-model="recountForm.reason" class="w-full h-10 text-xs font-semibold rounded-xl border-[#E9E7F0] text-[#1E1545]">
-                                <option value="Ajuste de inventario físico">Ajuste de inventario físico</option>
-                                <option value="Reinicio total de conteo">Reinicio total de conteo</option>
-                                <option value="Corrección de inventario">Corrección de inventario</option>
-                                <option value="Otro ajuste">Otro ajuste</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold uppercase text-[#747181] mb-1">Notas (opcional)</label>
-                            <input v-model="recountForm.notes" type="text" placeholder="Ej: Conteo físico" class="w-full h-10 text-xs rounded-xl border-[#E9E7F0]" />
-                        </div>
-                    </div>
-
-                    <label v-if="isAdmin && recountActiveTotal > 0" class="flex items-start gap-2.5 p-3 rounded-xl bg-[#F4F3F8] border border-[#E9E7F0] cursor-pointer">
-                        <input v-model="recountForm.sync_target" type="checkbox" class="mt-0.5 rounded border-[#E9E7F0] text-[#0071BA]" />
-                        <span class="text-xs text-[#292638]">
-                            <strong class="block text-[#1E1545]">Actualizar la Meta al nuevo total</strong>
-                            Cambiar meta a {{ recountActiveTotal }} u.
-                        </span>
-                    </label>
-
-                    <div v-if="Object.keys(recountForm.errors || {}).length > 0" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-medium text-[#B91C3C] space-y-1">
-                        <p v-for="(err, key) in recountForm.errors" :key="key">{{ err }}</p>
-                    </div>
-
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" @click="showRecountModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#747181] hover:bg-[#F4F3F8] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="recountForm.processing" class="h-10 px-5 rounded-xl bg-[#1E1545] hover:bg-[#292059] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
+                    <!-- Pie fijo para que los botones nunca se corten -->
+                    <div class="bg-white px-4 py-3 border-t border-[#D4E4F4] grid grid-cols-2 gap-2.5 shrink-0">
+                        <button type="button" @click="showRecountModal = false" class="h-11 px-4 rounded-full bg-[#F4F9FD] hover:bg-[#E2EFFB] text-[#0C2D48] border border-[#BFD6EC] text-xs sm:text-sm font-bold cursor-pointer transition">
+                            Cancelar
+                        </button>
+                        <button type="submit" :disabled="recountForm.processing" class="planta-display h-11 px-5 rounded-full bg-[#0891B2] hover:bg-[#0E7490] text-white text-xs sm:text-sm font-bold disabled:opacity-50 cursor-pointer shadow-sm transition">
                             {{ recountForm.processing ? 'Guardando...' : 'Guardar ajuste' }}
                         </button>
                     </div>
@@ -1388,48 +1411,75 @@ useAutoRefreshOnFocus(
         <div
             v-if="showActionsSheet"
             @click.self="showActionsSheet = false"
-            class="fixed inset-0 z-50 flex items-end justify-center bg-[#1E1545]/50 backdrop-blur-[2px] sm:hidden"
+            class="fixed inset-0 z-50 flex items-end justify-center bg-[#0C2D48]/55 backdrop-blur-[2px] sm:hidden"
         >
-            <div class="bg-white rounded-t-3xl w-full p-5 space-y-3 shadow-2xl border-t border-[#E9E7F0] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-                <div class="w-10 h-1 rounded-full bg-[#D8D4E3] mx-auto"></div>
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-extrabold text-[#1E1545]">Opciones de Cambios</h3>
-                    <button
-                        type="button"
-                        @click="showActionsSheet = false"
-                        class="h-8 w-8 rounded-xl bg-[#F4F3F8] text-[#747181] flex items-center justify-center cursor-pointer"
-                    >
-                        <X class="w-4 h-4" />
-                    </button>
+            <div class="planta-page bg-[#EDF4FB] rounded-t-[28px] w-full overflow-hidden shadow-2xl pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                <div class="bg-white px-5 pt-3 pb-4 shadow-[0_1px_0_rgba(12,45,72,0.06)] space-y-3">
+                    <div class="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto"></div>
+                    <div class="flex items-center justify-between gap-3">
+                        <h3 class="planta-display text-base font-bold text-[#0C2D48]">Opciones de Cambios</h3>
+                        <button
+                            type="button"
+                            @click="showActionsSheet = false"
+                            aria-label="Cerrar"
+                            class="h-9 w-9 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0C2D48] flex items-center justify-center cursor-pointer transition"
+                        >
+                            <X class="w-4 h-4" />
+                        </button>
+                    </div>
                 </div>
 
-                <div class="space-y-2">
+                <div class="p-4 space-y-2.5">
                     <button
                         type="button"
                         @click="showActionsSheet = false; openRecountModal()"
-                        class="w-full h-11 px-4 rounded-xl bg-[#F8F7FC] border border-[#E9E7F0] text-[#1E1545] text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                        class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#F8FBFE] border border-[#D4E4F4] shadow-[0_2px_8px_rgba(12,45,72,0.05)] text-left flex items-center justify-between gap-3 transition cursor-pointer"
                     >
-                        <Pencil class="w-4 h-4 text-[#0071BA]" />
-                        <span>Ajustar / Reiniciar conteo</span>
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-[#0891B2] text-white flex items-center justify-center shrink-0 shadow-sm">
+                                <Pencil class="w-4 h-4" />
+                            </div>
+                            <div class="min-w-0">
+                                <span class="block text-sm font-bold text-[#0C2D48] leading-tight">Ajustar / Reiniciar conteo</span>
+                                <span class="block text-xs text-[#64748B] truncate mt-0.5">Corregir envases en Planta y Camión</span>
+                            </div>
+                        </div>
+                        <ChevronRight class="w-4 h-4 text-[#0891B2] shrink-0" />
                     </button>
 
                     <Link
                         :href="route('planta.incidents.index')"
                         @click="showActionsSheet = false"
-                        class="w-full h-11 px-4 rounded-xl bg-[#FEF5E6] border border-[#F5DFB5] text-[#9A670E] text-xs font-bold flex items-center gap-2.5"
+                        class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#FFFDF5] border border-[#F59E0B] shadow-[0_2px_8px_rgba(217,119,6,0.08)] text-left flex items-center justify-between gap-3 transition"
                     >
-                        <AlertTriangle class="w-4 h-4" />
-                        <span>Ir a Incidencias</span>
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-[#D97706] text-white flex items-center justify-center shrink-0 shadow-sm">
+                                <AlertTriangle class="w-4 h-4" />
+                            </div>
+                            <div class="min-w-0">
+                                <span class="block text-sm font-bold text-[#0C2D48] leading-tight">Ir a Incidencias</span>
+                                <span class="block text-xs text-[#B45309] truncate mt-0.5">Revisar dañados o sin localizar</span>
+                            </div>
+                        </div>
+                        <ChevronRight class="w-4 h-4 text-[#D97706] shrink-0" />
                     </Link>
 
                     <button
                         v-if="isAdmin"
                         type="button"
                         @click="showActionsSheet = false; openNewBottlesModal()"
-                        class="w-full h-11 px-4 rounded-xl bg-[#1E1545] text-white text-xs font-bold flex items-center gap-2.5 cursor-pointer"
+                        class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#F8FBFE] border border-[#D4E4F4] shadow-[0_2px_8px_rgba(12,45,72,0.05)] text-left flex items-center justify-between gap-3 transition cursor-pointer"
                     >
-                        <Plus class="w-4 h-4" />
-                        <span>Sumar botellones nuevos</span>
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-[#2B95E0] text-white flex items-center justify-center shrink-0 shadow-sm">
+                                <Plus class="w-4 h-4" />
+                            </div>
+                            <div class="min-w-0">
+                                <span class="block text-sm font-bold text-[#0C2D48] leading-tight">Sumar botellones nuevos</span>
+                                <span class="block text-xs text-[#64748B] truncate mt-0.5">Agregar lote nuevo al circuito</span>
+                            </div>
+                        </div>
+                        <ChevronRight class="w-4 h-4 text-[#2B95E0] shrink-0" />
                     </button>
                 </div>
             </div>
@@ -1438,6 +1488,12 @@ useAutoRefreshOnFocus(
 </template>
 
 <style scoped>
+.planta-page {
+    font-family: 'Manrope', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+}
+.planta-display {
+    font-family: 'Outfit', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
 .no-spinners::-webkit-outer-spin-button,
 .no-spinners::-webkit-inner-spin-button {
     -webkit-appearance: none;

@@ -79,55 +79,74 @@ onUnmounted(() => {
     <div
         v-if="showMoreSheet"
         @click.self="showMoreSheet = false"
-        class="fixed inset-0 z-50 flex items-end justify-center bg-[#1E1545]/50 backdrop-blur-[2px] lg:hidden"
+        class="fixed inset-0 z-50 flex items-end justify-center bg-[#0C2D48]/55 backdrop-blur-[2px] lg:hidden"
     >
-        <div class="bg-white rounded-t-3xl w-full p-5 space-y-3 shadow-2xl border-t border-[#E9E7F0] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <div class="w-10 h-1 rounded-full bg-[#D8D4E3] mx-auto"></div>
-
-            <div class="flex items-center justify-between">
-                <h3 class="text-sm font-extrabold text-[#1E1545]">Control y Almacén</h3>
-                <button
-                    type="button"
-                    @click="showMoreSheet = false"
-                    class="h-8 w-8 rounded-xl bg-[#F4F3F8] text-[#747181] flex items-center justify-center cursor-pointer"
-                    aria-label="Cerrar menú"
-                >
-                    <X class="w-4 h-4" />
-                </button>
+        <div class="planta-bottom-nav bg-[#EDF4FB] rounded-t-[28px] w-full overflow-hidden shadow-2xl">
+            <div class="bg-white px-5 pt-3 pb-4 shadow-[0_1px_0_rgba(12,45,72,0.06)]">
+                <div class="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto mb-3"></div>
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0891B2] block">Operador Planta</span>
+                        <h3 class="planta-nav-display text-base font-bold text-[#0C2D48]">Control y Almacén</h3>
+                    </div>
+                    <button
+                        type="button"
+                        @click="showMoreSheet = false"
+                        class="h-9 w-9 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0C2D48] flex items-center justify-center cursor-pointer transition"
+                        aria-label="Cerrar menú"
+                    >
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
             </div>
 
-            <div class="space-y-2">
+            <div class="p-4 space-y-2.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                 <Link
                     :href="route('planta.inventory.index')"
-                    class="w-full h-12 px-4 rounded-xl border flex items-center gap-3 text-sm font-bold transition"
+                    class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#F8FBFE] border shadow-[0_2px_8px_rgba(12,45,72,0.05)] flex items-center gap-3 transition"
                     :class="route().current('planta.inventory.*')
-                        ? 'bg-[#EEEAF7] border-[#D8CEEE] text-[#1E1545]'
-                        : 'bg-[#F8F7FC] border-[#E9E7F0] text-[#292638] hover:bg-[#F4F3F8]'"
+                        ? 'border-[#0891B2] ring-1 ring-[#0891B2]/20'
+                        : 'border-[#D4E4F4]'"
                 >
-                    <Boxes class="w-4 h-4 text-[#1E1545]" />
-                    <span>Existencias</span>
+                    <div class="w-10 h-10 rounded-xl bg-[#0C2D48] text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <Boxes class="w-4 h-4" />
+                    </div>
+                    <div class="min-w-0">
+                        <span class="block text-sm font-bold text-[#0C2D48]">Existencias</span>
+                        <span class="block text-xs text-[#64748B]">Inventario físico de botellones en planta</span>
+                    </div>
                 </Link>
 
                 <Link
                     :href="route('planta.incidents.index')"
-                    class="w-full h-12 px-4 rounded-xl border flex items-center gap-3 text-sm font-bold transition"
+                    class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#FFFBF2] border shadow-[0_2px_8px_rgba(12,45,72,0.05)] flex items-center gap-3 transition"
                     :class="route().current('planta.incidents.*')
-                        ? 'bg-[#FEF6E7] border-[#F5DFB5] text-[#9A630C]'
-                        : 'bg-[#F8F7FC] border-[#E9E7F0] text-[#292638] hover:bg-[#F4F3F8]'"
+                        ? 'border-[#D97706] ring-1 ring-[#D97706]/20'
+                        : 'border-[#F3D59B]'"
                 >
-                    <AlertTriangle class="w-4 h-4 text-[#D99A27]" />
-                    <span>Incidencias</span>
+                    <div class="w-10 h-10 rounded-xl bg-[#D97706] text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <AlertTriangle class="w-4 h-4" />
+                    </div>
+                    <div class="min-w-0">
+                        <span class="block text-sm font-bold text-[#0C2D48]">Incidencias</span>
+                        <span class="block text-xs text-[#B45309]">Envases dañados, merma o diferencias</span>
+                    </div>
                 </Link>
 
                 <Link
                     :href="route('planta.history.index')"
-                    class="w-full h-12 px-4 rounded-xl border flex items-center gap-3 text-sm font-bold transition"
+                    class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#F8FBFE] border shadow-[0_2px_8px_rgba(12,45,72,0.05)] flex items-center gap-3 transition"
                     :class="route().current('planta.history.*')
-                        ? 'bg-[#E9F3F8] border-[#C8E3F6] text-[#0071BA]'
-                        : 'bg-[#F8F7FC] border-[#E9E7F0] text-[#292638] hover:bg-[#F4F3F8]'"
+                        ? 'border-[#2B95E0] ring-1 ring-[#2B95E0]/20'
+                        : 'border-[#D4E4F4]'"
                 >
-                    <Clock class="w-4 h-4 text-[#0071BA]" />
-                    <span>Historial</span>
+                    <div class="w-10 h-10 rounded-xl bg-[#2B95E0] text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <Clock class="w-4 h-4" />
+                    </div>
+                    <div class="min-w-0">
+                        <span class="block text-sm font-bold text-[#0C2D48]">Historial</span>
+                        <span class="block text-xs text-[#64748B]">Movimientos recientes de planta</span>
+                    </div>
                 </Link>
             </div>
         </div>
@@ -135,95 +154,129 @@ onUnmounted(() => {
 
     <nav
         aria-label="Navegación móvil de Planta"
-        class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E9E7F0] shadow-[0_-4px_16px_rgba(30,21,69,0.08)] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        class="planta-bottom-nav fixed bottom-0 inset-x-0 z-40 bg-white rounded-t-[22px] border-t border-[#D4E4F4] shadow-[0_-8px_24px_-12px_rgba(12,45,72,0.18)] pt-1.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] lg:hidden"
     >
-        <div class="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
+        <div class="grid grid-cols-5 max-w-lg mx-auto px-1.5">
             <!-- 1. Inicio -->
             <Link
                 :href="route('planta.dashboard')"
                 :aria-current="isCurrent('dashboard') ? 'page' : undefined"
-                class="flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 px-1 transition-colors select-none"
-                :class="isCurrent('dashboard') ? 'text-[#1E1545] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                class="flex flex-col items-center justify-center gap-1 py-1 px-1 transition-colors select-none"
+                :class="isCurrent('dashboard') ? 'text-[#0C2D48]' : 'text-[#64748B] hover:text-[#0C2D48]'"
             >
                 <div
-                    class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('dashboard') ? 'bg-[#ECE8F8] text-[#1E1545]' : ''"
+                    class="h-8 w-12 rounded-full flex items-center justify-center transition-all"
+                    :class="isCurrent('dashboard') ? 'bg-[#0C2D48] text-white shadow-sm' : ''"
                 >
-                    <Home class="w-[18px] h-[18px]" aria-hidden="true" />
+                    <Home class="w-[18px] h-[18px]" :stroke-width="isCurrent('dashboard') ? 2.3 : 1.8" aria-hidden="true" />
                 </div>
-                <span class="text-[11px] leading-tight truncate">Inicio</span>
+                <span
+                    class="text-[11px] leading-tight truncate"
+                    :class="isCurrent('dashboard') ? 'planta-nav-display font-bold text-[#0C2D48]' : 'font-medium'"
+                >
+                    Inicio
+                </span>
             </Link>
 
             <!-- 2. Mostrador (Llenado rápido) -->
             <Link
                 :href="route('planta.quick-refill.index')"
                 :aria-current="isCurrent('quick-refill') ? 'page' : undefined"
-                class="flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 px-1 transition-colors select-none"
-                :class="isCurrent('quick-refill') ? 'text-[#1E1545] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                class="flex flex-col items-center justify-center gap-1 py-1 px-1 transition-colors select-none"
+                :class="isCurrent('quick-refill') ? 'text-[#0891B2]' : 'text-[#64748B] hover:text-[#0C2D48]'"
             >
                 <div
-                    class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('quick-refill') ? 'bg-[#ECE8F8] text-[#1E1545]' : ''"
+                    class="h-8 w-12 rounded-full flex items-center justify-center transition-all"
+                    :class="isCurrent('quick-refill') ? 'bg-[#0891B2] text-white shadow-sm' : ''"
                 >
-                    <Droplets class="w-[18px] h-[18px]" aria-hidden="true" />
+                    <Droplets class="w-[18px] h-[18px]" :stroke-width="isCurrent('quick-refill') ? 2.3 : 1.8" aria-hidden="true" />
                 </div>
-                <span class="text-[11px] leading-tight truncate">Mostrador</span>
+                <span
+                    class="text-[11px] leading-tight truncate"
+                    :class="isCurrent('quick-refill') ? 'planta-nav-display font-bold text-[#0891B2]' : 'font-medium'"
+                >
+                    Mostrador
+                </span>
             </Link>
 
             <!-- 3. Fijos -->
             <Link
                 :href="route('planta.fijos.index')"
                 :aria-current="isCurrent('fijos') ? 'page' : undefined"
-                class="flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 px-1 transition-colors select-none"
-                :class="isCurrent('fijos') ? 'text-[#1E1545] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                class="flex flex-col items-center justify-center gap-1 py-1 px-1 transition-colors select-none"
+                :class="isCurrent('fijos') ? 'text-[#0C2D48]' : 'text-[#64748B] hover:text-[#0C2D48]'"
             >
                 <div
-                    class="relative h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('fijos') ? 'bg-[#ECE8F8] text-[#1E1545]' : ''"
+                    class="relative h-8 w-12 rounded-full flex items-center justify-center transition-all"
+                    :class="isCurrent('fijos') ? 'bg-[#0C2D48] text-white shadow-sm' : ''"
                 >
-                    <Factory class="w-[18px] h-[18px]" aria-hidden="true" />
+                    <Factory class="w-[18px] h-[18px]" :stroke-width="isCurrent('fijos') ? 2.3 : 1.8" aria-hidden="true" />
                     <span
                         v-if="pendingFixedCount > 0"
-                        class="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E82147] text-white text-[10px] font-black leading-none flex items-center justify-center tabular-nums shadow-sm"
+                        class="absolute -top-1 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#0891B2] text-white text-[10px] font-bold leading-none flex items-center justify-center tabular-nums shadow-sm ring-2 ring-white"
                         :title="`${pendingFixedCount} recepciones pendientes`"
                     >
                         {{ pendingFixedCount > 9 ? '9+' : pendingFixedCount }}
                     </span>
                 </div>
-                <span class="text-[11px] leading-tight truncate">Fijos</span>
+                <span
+                    class="text-[11px] leading-tight truncate"
+                    :class="isCurrent('fijos') ? 'planta-nav-display font-bold text-[#0C2D48]' : 'font-medium'"
+                >
+                    Fijos
+                </span>
             </Link>
 
             <!-- 4. Cambios -->
             <Link
                 :href="route('planta.cambios.index')"
                 :aria-current="isCurrent('cambios') ? 'page' : undefined"
-                class="flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 px-1 transition-colors select-none"
-                :class="isCurrent('cambios') ? 'text-[#1E1545] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                class="flex flex-col items-center justify-center gap-1 py-1 px-1 transition-colors select-none"
+                :class="isCurrent('cambios') ? 'text-[#0C2D48]' : 'text-[#64748B] hover:text-[#0C2D48]'"
             >
                 <div
-                    class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('cambios') ? 'bg-[#ECE8F8] text-[#1E1545]' : ''"
+                    class="h-8 w-12 rounded-full flex items-center justify-center transition-all"
+                    :class="isCurrent('cambios') ? 'bg-[#0C2D48] text-white shadow-sm' : ''"
                 >
-                    <RefreshCw class="w-[18px] h-[18px]" aria-hidden="true" />
+                    <RefreshCw class="w-[18px] h-[18px]" :stroke-width="isCurrent('cambios') ? 2.3 : 1.8" aria-hidden="true" />
                 </div>
-                <span class="text-[11px] leading-tight truncate">Cambios</span>
+                <span
+                    class="text-[11px] leading-tight truncate"
+                    :class="isCurrent('cambios') ? 'planta-nav-display font-bold text-[#0C2D48]' : 'font-medium'"
+                >
+                    Cambios
+                </span>
             </Link>
 
-            <!-- 5. Más (Existencias, Incidencias, Historial) -->
+            <!-- 5. Almacén (Existencias, Incidencias, Historial) -->
             <button
                 type="button"
                 @click="showMoreSheet = true"
-                class="flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 px-1 transition-colors select-none cursor-pointer"
-                :class="isCurrent('more') || showMoreSheet ? 'text-[#1E1545] font-extrabold' : 'text-slate-500 hover:text-[#1E1545] font-medium'"
+                class="flex flex-col items-center justify-center gap-1 py-1 px-1 transition-colors select-none cursor-pointer"
+                :class="isCurrent('more') || showMoreSheet ? 'text-[#0C2D48]' : 'text-[#64748B] hover:text-[#0C2D48]'"
             >
                 <div
-                    class="h-7 w-11 rounded-full flex items-center justify-center transition-colors"
-                    :class="isCurrent('more') || showMoreSheet ? 'bg-[#ECE8F8] text-[#1E1545]' : ''"
+                    class="h-8 w-12 rounded-full flex items-center justify-center transition-all"
+                    :class="isCurrent('more') || showMoreSheet ? 'bg-[#0C2D48] text-white shadow-sm' : ''"
                 >
-                    <MoreHorizontal class="w-[18px] h-[18px]" aria-hidden="true" />
+                    <MoreHorizontal class="w-[18px] h-[18px]" :stroke-width="isCurrent('more') || showMoreSheet ? 2.3 : 1.8" aria-hidden="true" />
                 </div>
-                <span class="text-[11px] leading-tight truncate">Almacén</span>
+                <span
+                    class="text-[11px] leading-tight truncate"
+                    :class="isCurrent('more') || showMoreSheet ? 'planta-nav-display font-bold text-[#0C2D48]' : 'font-medium'"
+                >
+                    Almacén
+                </span>
             </button>
         </div>
     </nav>
 </template>
+
+<style scoped>
+.planta-bottom-nav {
+    font-family: 'Manrope', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+}
+.planta-nav-display {
+    font-family: 'Outfit', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+</style>
