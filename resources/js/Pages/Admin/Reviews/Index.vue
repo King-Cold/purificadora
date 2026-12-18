@@ -2,6 +2,7 @@
 import { onUnmounted, ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
+import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { confirmAction } from '@/utils/swal';
 import {
@@ -12,7 +13,6 @@ import {
     Trash2,
     MessageSquareQuote,
     MapPin,
-    Clock,
     X,
 } from 'lucide-vue-next';
 
@@ -111,14 +111,6 @@ const deleteReview = async (review) => {
     });
 };
 
-const cleanPaginationLabel = (label) => {
-    return String(label)
-        .replace(/&laquo;\s*Previous/i, 'Anterior')
-        .replace(/Next\s*&raquo;/i, 'Siguiente')
-        .replace(/&laquo;/g, '‹')
-        .replace(/&raquo;/g, '›');
-};
-
 const clearSearch = () => {
     clearTimeout(searchTimer);
     search.value = '';
@@ -146,33 +138,11 @@ const getReviewerFullName = (review) => {
     return '';
 };
 
-const getReviewerInitials = (review) => {
-    const raw = getReviewerName(review).replace(/["']/g, '').trim();
-    const parts = raw.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-        return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return (raw.slice(0, 2) || 'CL').toUpperCase();
-};
-
-const getAvatarToneClass = (review) => {
-    if (review.show_on_landing) {
-        return 'bg-[#DCF6F6] text-[#077B79] border-[#99E6E5]';
-    }
-    if (Number(review.rating) <= 2) {
-        return 'bg-[#FDECF2] text-[#C93266] border-[#F9C4D6]';
-    }
-    if (Number(review.rating) === 3) {
-        return 'bg-[#FFEED1] text-[#B85C00] border-[#F5C77E]';
-    }
-    return 'bg-[#ECECFB] text-[#5F5DC4] border-[#DCD9F4]';
-};
-
-const getQuoteAccentBorder = (review) => {
-    if (review.show_on_landing) return 'border-l-[#089D9B]';
-    if (Number(review.rating) <= 2) return 'border-l-[#F45288]';
-    if (Number(review.rating) === 3) return 'border-l-[#FA9B13]';
-    return 'border-l-[#5F5DC4]';
+const getRatingTileClass = (score) => {
+    const num = Number(score || 0);
+    if (num >= 4) return 'bg-[#10B981] text-white';
+    if (num === 3) return 'bg-[#D97706] text-white';
+    return 'bg-[#C91F47] text-white';
 };
 
 const ratingFilterOptions = [
@@ -186,8 +156,8 @@ const ratingFilterOptions = [
 
 const landingFilterOptions = [
     { value: 'all', label: 'Todos' },
-    { value: 'featured', label: 'En landing' },
-    { value: 'hidden', label: 'Solo internos' },
+    { value: 'featured', label: 'En portada' },
+    { value: 'hidden', label: 'Internos' },
 ];
 
 onUnmounted(() => {
@@ -201,10 +171,10 @@ onUnmounted(() => {
     <AuthenticatedLayout :wide="true">
         <template #header>
             <AdminPageHeader
-                title="Comentarios de Clientes"
-                subtitle="Revisa las calificaciones de los pedidos y selecciona cuáles se muestran en el landing page."
+                title="Comentarios"
                 icon="fa-solid fa-star"
-                accent="purple"
+                accent="indigo"
+                :badge-text="`${stats.total} opiniones`"
                 :breadcrumbs="[
                     { label: 'Administración', href: route('dashboard') },
                     { label: 'Comentarios' },
@@ -212,134 +182,89 @@ onUnmounted(() => {
             />
         </template>
 
-        <div class="py-4 sm:py-5 bg-[#F4F3F8] min-h-[calc(100vh-8rem)]">
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4">
+        <div class="admin-reviews-page py-5 bg-[#EBF3FA] min-h-[calc(100vh-8rem)]">
+            <div class="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 space-y-4">
 
-                <!-- 1. MÉTRICAS RÁPIDAS COMPACTAS -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div class="rounded-2xl bg-[#F6F6FD] border border-[#DCD9F4] shadow-[0_2px_10px_-6px_rgba(95,93,196,0.18)] p-3.5 sm:p-4 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#5F5DC4] block">
-                                Total de comentarios
-                            </span>
-                            <div class="flex items-baseline gap-2 mt-1">
-                                <span class="text-2xl font-extrabold text-[#1E1545] tabular-nums leading-none">
-                                    {{ stats.total }}
-                                </span>
-                                <span class="text-xs font-medium text-[#6E6A80]">opiniones</span>
-                            </div>
-                        </div>
-                        <div class="h-10 w-10 rounded-xl bg-[#5F5DC4] text-white shadow-sm flex items-center justify-center shrink-0">
-                            <MessageSquareQuote class="w-5 h-5" aria-hidden="true" />
-                        </div>
+                <!-- 1. RESUMEN SÓLIDO MARINO (SIN FONDOS PASTEL) -->
+                <section class="bg-[#0B1F3A] text-white rounded-[22px] p-4 grid grid-cols-3 divide-x divide-white/15 text-center shadow-sm">
+                    <div class="px-1.5">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#9BC9EC] block">Comentarios</span>
+                        <span class="admin-display text-2xl sm:text-3xl font-bold text-white tabular-nums mt-0.5 block leading-none">
+                            {{ stats.total }}
+                        </span>
                     </div>
-
-                    <div class="rounded-2xl bg-[#FFFDF7] border border-[#F3DFC2] shadow-[0_2px_10px_-6px_rgba(232,131,0,0.18)] p-3.5 sm:p-4 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#B85C00] block">
-                                Calificación promedio
-                            </span>
-                            <div class="flex items-center gap-2 mt-1">
-                                <span class="text-2xl font-extrabold text-[#1E1545] tabular-nums leading-none">
-                                    {{ Number(stats.average_rating || 0).toFixed(1) }}
-                                </span>
-                                <div class="flex items-center gap-0.5" aria-hidden="true">
-                                    <Star
-                                        v-for="s in 5"
-                                        :key="s"
-                                        class="w-3.5 h-3.5"
-                                        :class="s <= Math.round(Number(stats.average_rating || 0))
-                                            ? 'fill-[#FA9B13] text-[#FA9B13]'
-                                            : 'text-[#EAD6B5]'"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                        <div class="h-10 w-10 rounded-xl bg-[#FA9B13] text-white shadow-sm flex items-center justify-center shrink-0">
-                            <Star class="w-5 h-5 fill-white text-white" aria-hidden="true" />
-                        </div>
+                    <div class="px-1.5">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#9BC9EC] block">Promedio</span>
+                        <span class="admin-display text-2xl sm:text-3xl font-bold text-[#FBBF24] tabular-nums mt-0.5 inline-flex items-center justify-center gap-1 leading-none">
+                            {{ Number(stats.average_rating || 0).toFixed(1) }}
+                            <Star class="w-4 h-4 sm:w-5 sm:h-5 fill-[#FBBF24] text-[#FBBF24]" aria-hidden="true" />
+                        </span>
                     </div>
-
-                    <div class="rounded-2xl bg-[#F3FBFB] border border-[#BFE8E7] shadow-[0_2px_10px_-6px_rgba(8,157,155,0.18)] p-3.5 sm:p-4 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#077B79] block">
-                                En landing page
-                            </span>
-                            <div class="flex items-baseline gap-2 mt-1">
-                                <span class="text-2xl font-extrabold text-[#1E1545] tabular-nums leading-none">
-                                    {{ stats.featured }}
-                                </span>
-                                <span class="text-xs font-medium text-[#4A7D7C]">
-                                    {{ stats.featured === 1 ? 'visible en portada' : 'visibles en portada' }}
-                                </span>
-                            </div>
-                        </div>
-                        <div class="h-10 w-10 rounded-xl bg-[#089D9B] text-white shadow-sm flex items-center justify-center shrink-0">
-                            <Globe class="w-5 h-5" aria-hidden="true" />
-                        </div>
+                    <div class="px-1.5">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#9BC9EC] block">En portada</span>
+                        <span class="admin-display text-2xl sm:text-3xl font-bold text-[#34D399] tabular-nums mt-0.5 block leading-none">
+                            {{ stats.featured }}
+                        </span>
                     </div>
-                </div>
+                </section>
 
                 <!-- 2. BARRA DE BÚSQUEDA Y FILTROS COMPACTA -->
-                <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] border border-[#E6E4F0] space-y-2.5">
+                <section class="bg-white rounded-[22px] p-3.5 sm:p-4 shadow-[0_6px_20px_-12px_rgba(11,31,58,0.14)] border border-[#D4E4F4] space-y-3">
                     <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
-                        <!-- Buscador -->
+                        <!-- Buscador en píldora -->
                         <div class="relative flex-1 min-w-0">
-                            <Search class="w-4 h-4 text-[#5F5DC4] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                            <Search class="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                             <input
                                 v-model="search"
                                 @input="onSearchInput"
                                 type="text"
-                                placeholder="Buscar por cliente, folio o comentario..."
-                                class="w-full h-10 pl-9 pr-8 rounded-xl border-[#E6E4F0] bg-[#F8F7FC] focus:bg-white text-sm text-[#1E1545] focus:border-[#5F5DC4] focus:ring-[#5F5DC4]/20 placeholder:text-[#8E8A9E]"
+                                placeholder="Buscar cliente, folio o comentario..."
+                                class="w-full h-10 pl-10 pr-9 rounded-full border border-[#D4E4F4] bg-[#F4F9FD] focus:bg-white text-xs sm:text-sm font-medium text-[#0B1F3A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 placeholder:text-[#94A3B8]"
                             />
                             <button
                                 v-if="search"
                                 type="button"
                                 @click="clearSearch"
                                 aria-label="Limpiar búsqueda"
-                                class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#8E8A9E] hover:text-[#1E1545] cursor-pointer"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-[#EBF3FA] text-[#475569] hover:text-[#0B1F3A] flex items-center justify-center cursor-pointer"
                             >
-                                <X class="w-4 h-4" />
+                                <X class="w-3.5 h-3.5" />
                             </button>
                         </div>
 
-                        <!-- Selector de visibilidad en portada -->
-                        <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F4F3F8] border border-[#E6E4F0] shrink-0 overflow-x-auto">
+                        <!-- Selector de visibilidad -->
+                        <div class="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-full bg-[#F4F9FD] border border-[#D4E4F4] shrink-0">
                             <button
                                 v-for="opt in landingFilterOptions"
                                 :key="opt.value"
                                 type="button"
                                 @click="selectLandingFilter(opt.value)"
-                                class="px-3 py-1 rounded-lg text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+                                class="px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer"
                                 :class="String(landing) === opt.value
                                     ? (opt.value === 'featured'
-                                        ? 'bg-[#089D9B] text-white shadow-sm'
-                                        : 'bg-[#5F5DC4] text-white shadow-sm')
-                                    : 'text-[#5E5A70] hover:text-[#1E1545]'"
+                                        ? 'bg-[#0891B2] text-white shadow-sm'
+                                        : 'bg-[#0B1F3A] text-white shadow-sm')
+                                    : 'text-[#475569] hover:text-[#0B1F3A]'"
                             >
                                 {{ opt.label }}
                             </button>
                         </div>
                     </div>
 
-                    <!-- Filtro rápido de estrellas + botón limpiar -->
-                    <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-[#F2F0F7]">
-                        <div class="flex items-center gap-1.5 overflow-x-auto">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#747181] mr-0.5 shrink-0">
-                                Estrellas:
-                            </span>
+                    <!-- Chips rápidos de estrellas + limpiar -->
+                    <div class="flex items-center justify-between gap-2 flex-wrap pt-2.5 border-t border-[#EBF3FA]">
+                        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                             <button
                                 v-for="opt in ratingFilterOptions"
                                 :key="opt.value"
                                 type="button"
                                 @click="selectRatingFilter(opt.value)"
-                                class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors shrink-0 cursor-pointer"
+                                class="px-3 py-1 rounded-full text-xs font-bold border transition shrink-0 cursor-pointer"
                                 :class="String(rating) === opt.value
                                     ? (opt.value === 'all'
-                                        ? 'bg-[#5F5DC4] text-white border-[#5F5DC4] shadow-sm'
-                                        : 'bg-[#FFEED1] text-[#9A5508] border-[#F5B84E]')
-                                    : 'bg-[#F8F7FC] text-[#5E5A70] border-[#E6E4F0] hover:bg-white'"
+                                        ? 'bg-[#4F46E5] text-white border-[#4F46E5] shadow-sm'
+                                        : 'bg-[#D97706] text-white border-[#D97706] shadow-sm')
+                                    : 'bg-[#F4F9FD] text-[#475569] border-[#D4E4F4] hover:bg-white'"
                             >
                                 {{ opt.label }}
                             </button>
@@ -349,24 +274,24 @@ onUnmounted(() => {
                             v-if="hasActiveFilters()"
                             @click="resetFilters"
                             type="button"
-                            class="px-2.5 py-1 rounded-lg text-xs font-bold text-[#C93266] bg-[#FDECF2] hover:bg-[#FADBE6] border border-[#F9C4D6] transition inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            class="px-3 py-1 rounded-full text-xs font-bold text-white bg-[#C91F47] hover:bg-[#A61739] transition inline-flex items-center gap-1 cursor-pointer shrink-0 shadow-sm"
                         >
                             <X class="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Limpiar filtros</span>
+                            <span>Limpiar</span>
                         </button>
                     </div>
-                </div>
+                </section>
 
-                <!-- 3. LISTADO COMPACTO DE COMENTARIOS -->
-                <div v-if="reviews.data.length === 0" class="rounded-2xl bg-white border border-[#E6E4F0] shadow-sm p-8 text-center space-y-2">
-                    <div class="w-11 h-11 rounded-2xl bg-[#ECECFB] text-[#5F5DC4] mx-auto flex items-center justify-center">
-                        <MessageSquareQuote class="w-5 h-5" aria-hidden="true" />
+                <!-- 3. LISTADO DE COMENTARIOS -->
+                <div v-if="reviews.data.length === 0" class="rounded-[22px] bg-white border border-[#D4E4F4] shadow-sm p-10 text-center space-y-2">
+                    <div class="w-12 h-12 rounded-2xl bg-[#4F46E5] text-white mx-auto flex items-center justify-center shadow-sm">
+                        <MessageSquareQuote class="w-6 h-6" aria-hidden="true" />
                     </div>
-                    <h2 class="text-sm sm:text-base font-extrabold text-[#1E1545]">
+                    <h2 class="admin-display text-sm sm:text-base font-bold text-[#0B1F3A]">
                         No hay comentarios registrados
                     </h2>
-                    <p class="text-xs text-[#6E6A80] max-w-md mx-auto">
-                        Cuando tus clientes califiquen sus pedidos con estrellas y dejen su opinión, aparecerán aquí para que decidas cuáles destacar en el landing page.
+                    <p class="text-xs text-[#64748B] max-w-sm mx-auto">
+                        Cuando tus clientes califiquen sus pedidos, aparecerán aquí para decidir cuáles mostrar en portada.
                     </p>
                 </div>
 
@@ -374,116 +299,89 @@ onUnmounted(() => {
                     <article
                         v-for="review in reviews.data"
                         :key="review.id"
-                        class="rounded-2xl bg-white border p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 transition-all"
-                        :class="review.show_on_landing
-                            ? 'border-[#8FD9D7] ring-1 ring-[#089D9B]/15 shadow-[0_3px_14px_-6px_rgba(8,157,155,0.18)]'
-                            : 'border-[#E6E4F0] hover:border-[#C9C8EC] shadow-[0_1px_6px_-4px_rgba(30,21,69,0.06)]'"
+                        class="rounded-[22px] bg-white border border-[#D4E4F4] shadow-[0_6px_20px_-12px_rgba(11,31,58,0.14)] p-4 flex flex-col justify-between gap-3 transition"
                     >
-                        <div class="space-y-2.5">
-                            <!-- Cabecera compacta: Avatar + Cliente a la izquierda | Estado + Estrellas a la derecha -->
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                                    <div
-                                        class="w-9 h-9 rounded-xl border flex items-center justify-center text-xs font-extrabold shrink-0"
-                                        :class="getAvatarToneClass(review)"
-                                    >
-                                        {{ getReviewerInitials(review) }}
-                                    </div>
-
-                                    <div class="min-w-0 flex-1">
-                                        <p class="text-[13px] font-extrabold text-[#1E1545] truncate leading-tight">
-                                            {{ getReviewerName(review) }}
-                                        </p>
-                                        <p v-if="getReviewerFullName(review)" class="text-[11px] text-[#7A758E] truncate mt-0.5 leading-tight">
-                                            {{ getReviewerFullName(review) }}
-                                        </p>
-                                    </div>
+                        <div class="space-y-3">
+                            <!-- Cabecera: Bloque sólido de calificación + identidad sin recortar -->
+                            <div class="flex items-start gap-3">
+                                <div
+                                    class="w-[46px] h-[46px] rounded-2xl flex flex-col items-center justify-center shrink-0 shadow-sm"
+                                    :class="getRatingTileClass(review.rating)"
+                                >
+                                    <span class="admin-display text-lg font-extrabold tabular-nums leading-none">
+                                        {{ review.rating }}
+                                    </span>
+                                    <Star class="w-3 h-3 fill-white text-white mt-0.5" aria-hidden="true" />
                                 </div>
 
-                                <div class="flex flex-col items-end gap-1 shrink-0">
-                                    <span
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border"
-                                        :class="review.show_on_landing
-                                            ? 'bg-[#DCF6F6] text-[#077B79] border-[#99E6E5]'
-                                            : 'bg-[#F4F3F8] text-[#6E6A80] border-[#E6E4F0]'"
-                                    >
-                                        <Globe v-if="review.show_on_landing" class="w-2.5 h-2.5" aria-hidden="true" />
-                                        <EyeOff v-else class="w-2.5 h-2.5" aria-hidden="true" />
-                                        <span>{{ review.show_on_landing ? 'En landing' : 'Solo interno' }}</span>
-                                    </span>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <p class="admin-display text-sm sm:text-[15px] font-bold text-[#0B1F3A] leading-tight break-words">
+                                            {{ getReviewerName(review) }}
+                                        </p>
 
-                                    <div class="inline-flex items-center gap-0.5">
-                                        <Star
-                                            v-for="s in 5"
-                                            :key="s"
-                                            class="w-3 h-3"
-                                            :class="s <= review.rating ? 'fill-[#FA9B13] text-[#FA9B13]' : 'text-[#EAD6B5]'"
-                                        />
-                                        <span class="ml-1 text-[11px] font-extrabold text-[#9A5508] tabular-nums leading-none">
-                                            {{ review.rating }}/5
+                                        <span
+                                            v-if="review.show_on_landing"
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0891B2] text-white shrink-0"
+                                        >
+                                            <Globe class="w-2.5 h-2.5" aria-hidden="true" />
+                                            <span>En portada</span>
+                                        </span>
+                                    </div>
+
+                                    <p v-if="getReviewerFullName(review)" class="text-xs font-medium text-[#52657A] leading-snug break-words mt-0.5">
+                                        {{ getReviewerFullName(review) }}
+                                    </p>
+
+                                    <div class="flex items-center gap-2 flex-wrap mt-1 text-[11px] text-[#64748B]">
+                                        <Link
+                                            v-if="review.order?.id"
+                                            :href="route('admin.orders.show', review.order.id)"
+                                            class="font-mono font-bold text-[#4F46E5] hover:underline tabular-nums"
+                                        >
+                                            {{ review.order.folio }}
+                                        </Link>
+                                        <span v-if="review.order?.zone_label" class="inline-flex items-center gap-0.5 font-medium">
+                                            <MapPin class="w-3 h-3 text-[#2B95E0] shrink-0" aria-hidden="true" />
+                                            <span>{{ review.order.zone_label }}</span>
                                         </span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Cita del comentario compacta -->
-                            <div
-                                class="rounded-xl border border-[#EAE8F2] border-l-[3px] px-3 py-2.5"
-                                :class="[
-                                    getQuoteAccentBorder(review),
-                                    review.show_on_landing ? 'bg-[#F4FBFB]' : 'bg-[#F8F7FC]'
-                                ]"
-                            >
-                                <p class="text-[13px] text-[#1E1545] font-medium leading-snug break-words">
+                            <!-- Comentario limpio sin borde izquierdo -->
+                            <div class="rounded-2xl bg-[#F4F9FD] border border-[#E2EEF9] px-3.5 py-3">
+                                <p class="text-[13px] text-[#0B1F3A] font-medium leading-relaxed break-words">
                                     “{{ review.comment }}”
                                 </p>
                             </div>
                         </div>
 
-                        <!-- Pie compacto en 1 fila: metadatos + botones proporcionados -->
-                        <div class="pt-2.5 border-t border-[#F0EEF7] flex items-center justify-between gap-2 flex-wrap">
-                            <div class="flex items-center gap-1.5 flex-wrap text-[11px] min-w-0">
-                                <Link
-                                    v-if="review.order?.id"
-                                    :href="route('admin.orders.show', review.order.id)"
-                                    class="inline-flex items-center px-2 py-0.5 rounded-md bg-[#EEF4FE] hover:bg-[#DCE9FD] border border-[#D5E3FC] font-bold text-[#3B76DF] tabular-nums transition-colors"
-                                >
-                                    {{ review.order.folio }}
-                                </Link>
+                        <!-- Pie: Fecha + acciones en píldora -->
+                        <div class="pt-2.5 border-t border-[#EBF3FA] flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-medium text-[#64748B] tabular-nums">
+                                {{ review.created_at }}
+                            </span>
 
-                                <span
-                                    v-if="review.order?.zone_label"
-                                    class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-[#F4F3FC] border border-[#DCD9F4] text-[#5F5DC4] font-semibold"
-                                >
-                                    <MapPin class="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
-                                    <span>{{ review.order.zone_label }}</span>
-                                </span>
-
-                                <span class="inline-flex items-center gap-1 text-[10px] text-[#7A758E] font-medium tabular-nums">
-                                    <Clock class="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
-                                    <span>{{ review.created_at }}</span>
-                                </span>
-                            </div>
-
-                            <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                            <div class="flex items-center gap-1.5 shrink-0">
                                 <button
                                     type="button"
                                     @click="toggleLanding(review)"
                                     :disabled="Boolean(processingIds[review.id])"
-                                    class="h-8 px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                                    class="h-8 px-3 rounded-full text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                                     :class="review.show_on_landing
-                                        ? 'bg-[#F4F3F8] hover:bg-[#E9E7F2] text-[#4B475C] border border-[#DCD9EC]'
-                                        : 'bg-[#4BAF58] hover:bg-[#3D9B4A] text-white shadow-sm'"
+                                        ? 'bg-[#F4F9FD] hover:bg-[#E2EFFB] text-[#0B1F3A] border border-[#BFD6EC]'
+                                        : 'bg-[#10B981] hover:bg-[#059669] text-white shadow-sm'"
                                 >
                                     <EyeOff v-if="review.show_on_landing" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                     <Globe v-else class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                    <span>{{ review.show_on_landing ? 'Quitar' : 'Mostrar en landing page' }}</span>
+                                    <span>{{ review.show_on_landing ? 'Quitar' : 'Mostrar' }}</span>
                                 </button>
 
                                 <button
                                     type="button"
                                     @click="deleteReview(review)"
-                                    class="h-8 w-8 rounded-lg bg-[#FDECF2] hover:bg-[#FAD6E3] text-[#C93266] border border-[#F9C4D6] flex items-center justify-center transition cursor-pointer shrink-0"
+                                    class="h-8 w-8 rounded-full bg-[#F4F9FD] hover:bg-[#C91F47] text-[#C91F47] hover:text-white border border-[#D4E4F4] hover:border-[#C91F47] flex items-center justify-center transition cursor-pointer shrink-0"
                                     title="Eliminar comentario"
                                     aria-label="Eliminar comentario"
                                 >
@@ -494,34 +392,21 @@ onUnmounted(() => {
                     </article>
                 </div>
 
-                <!-- Paginación -->
-                <nav
-                    v-if="reviews.links && reviews.links.length > 3"
-                    aria-label="Paginación de comentarios"
-                    class="flex flex-wrap items-center justify-center gap-1.5 pt-2"
-                >
-                    <template v-for="(link, idx) in reviews.links" :key="idx">
-                        <Link
-                            v-if="link.url"
-                            :href="link.url"
-                            preserve-scroll
-                            class="px-3.5 py-2 rounded-xl text-xs font-bold border transition"
-                            :class="link.active
-                                ? 'bg-[#5F5DC4] text-white border-[#5F5DC4] shadow-sm'
-                                : 'bg-white text-[#1E1545] border-[#E6E4F0] hover:bg-[#F5F4F8]'"
-                        >
-                            {{ cleanPaginationLabel(link.label) }}
-                        </Link>
-                        <span
-                            v-else
-                            class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#9A96AB] bg-white/60 border border-[#E6E4F0]"
-                        >
-                            {{ cleanPaginationLabel(link.label) }}
-                        </span>
-                    </template>
-                </nav>
+                <!-- Paginación limpia -->
+                <div v-if="(reviews.total || 0) > 0 && reviews.links && reviews.links.length > 3" class="bg-white rounded-[22px] border border-[#D4E4F4] px-4 py-2.5 shadow-sm">
+                    <PaginationBar :paginator="reviews" item-label="comentarios" />
+                </div>
 
             </div>
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.admin-reviews-page {
+    font-family: 'Manrope', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+}
+.admin-display {
+    font-family: 'Outfit', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+</style>

@@ -283,7 +283,7 @@ const isPlantaOnly = computed(() => {
                 ? 'bg-[#F4F9FD] text-[#0F2942]'
                 : isPlantaOnly
                     ? 'bg-[#EBF3FA] text-[#0C2D48]'
-                    : 'bg-[#F4F3F8] text-[#292638]'"
+                    : 'bg-[#EBF3FA] text-[#0B1F3A]'"
     >
 
         <!-- ========================================================================= -->
@@ -314,7 +314,7 @@ const isPlantaOnly = computed(() => {
                         ? 'bg-[#0F2942] border-b-0 lg:bg-white/95 lg:backdrop-blur-md lg:border-b lg:border-[#D5E8F7]'
                         : isPlantaOnly
                             ? 'bg-[#0C2D48] border-b-0 lg:bg-white/95 lg:backdrop-blur-md lg:border-b lg:border-[#D4E4F4]'
-                            : 'bg-white/95 backdrop-blur-md border-b border-[#E9E7F0]'"
+                            : 'bg-[#0B1F3A] border-b-0 lg:bg-white/95 lg:backdrop-blur-md lg:border-b lg:border-[#D4E4F4]'"
             >
                 <!-- Lado Izquierdo: Botón menú (oculto en móvil para Cliente PWA) + Marca / Ruta -->
                 <div class="flex items-center gap-3 min-w-0">
@@ -330,7 +330,7 @@ const isPlantaOnly = computed(() => {
                                     ? 'hover:bg-[#E8F4FC] text-[#4B5563] hover:text-[#2B95E0] border-[#D5E8F7] focus:ring-2 focus:ring-[#2B95E0]/25'
                                     : isPlantaOnly
                                         ? 'hover:bg-[#E6F7FA] text-[#475569] hover:text-[#0891B2] border-[#D4E4F4] focus:ring-2 focus:ring-[#0891B2]/25'
-                                        : 'hover:bg-[#E9F3F8] text-[#747181] hover:text-[#0071BA] border-[#E9E7F0] focus:ring-2 focus:ring-[#0071BA]/25'
+                                        : 'bg-white/10 hover:bg-white/20 text-white border-white/15 focus:ring-2 focus:ring-white/30 lg:bg-white lg:hover:bg-[#EEF2FF] lg:text-[#475569] lg:hover:text-[#4F46E5] lg:border-[#D4E4F4] lg:focus:ring-[#4F46E5]/25'
                         ]"
                         :title="sidebarCollapsed ? 'Expandir menú' : 'Contraer menú'"
                         aria-label="Alternar menú de navegación"
@@ -365,7 +365,7 @@ const isPlantaOnly = computed(() => {
                                     ? 'bg-[#E8F4FC] text-[#2B95E0]'
                                     : isPlantaOnly
                                         ? 'bg-[#E6F7FA] text-[#0891B2]'
-                                        : 'bg-[#E9F3F8] text-[#0071BA]'"
+                                        : 'bg-white/15 text-[#9BC9EC] lg:bg-[#EEF2FF] lg:text-[#4F46E5]'"
                         >
                             {{ currentModuleSubtitle }}
                         </span>
@@ -383,7 +383,7 @@ const isPlantaOnly = computed(() => {
                                 ? 'text-[#0B2559]'
                                 : isRepartidorOnly
                                     ? 'text-[#0F2942]'
-                                    : 'text-[#292638]'"
+                                    : 'text-white lg:text-[#0B1F3A]'"
                         >
                             {{ currentSectionTitle }}
                         </h2>
@@ -399,7 +399,7 @@ const isPlantaOnly = computed(() => {
                             ? 'hidden lg:inline-flex text-[#526071] bg-[#F4FAFE] border-[#DCEAF3]'
                             : isRepartidorOnly
                                 ? 'hidden lg:inline-flex text-[#4B5563] bg-[#F4F9FD] border-[#D5E8F7]'
-                                : 'hidden sm:inline-flex text-[#747181] bg-[#F4F3F8] border-[#E9E7F0]'"
+                                : 'hidden lg:inline-flex text-[#475569] bg-[#F4F9FD] border-[#D4E4F4]'"
                     >
                         <i
                             class="fa-regular fa-calendar text-xs"
@@ -407,7 +407,7 @@ const isPlantaOnly = computed(() => {
                                 ? 'text-[#087FC4]'
                                 : isRepartidorOnly
                                     ? 'text-[#2B95E0]'
-                                    : 'text-[#0071BA]'"
+                                    : 'text-[#4F46E5]'"
                         ></i>
                         <span>{{ shortFormattedDate }}</span>
                     </div>
@@ -418,7 +418,7 @@ const isPlantaOnly = computed(() => {
                             ? 'hidden lg:block bg-[#DCEAF3]'
                             : (isRepartidorOnly || isPlantaOnly)
                                 ? 'hidden lg:block bg-[#D5E8F7]'
-                                : 'hidden sm:block bg-[#E9E7F0]'"
+                                : 'hidden lg:block bg-[#D4E4F4]'"
                     ></span>
 
                     <!-- Menú de Usuario -->
@@ -431,7 +431,7 @@ const isPlantaOnly = computed(() => {
                                     ? 'hover:bg-white/10 focus:ring-2 focus:ring-white/30 lg:hover:bg-[#F4FAFE] lg:hover:border-[#DCEAF3] lg:focus:ring-[#087FC4]/25'
                                     : (isRepartidorOnly || isPlantaOnly)
                                         ? 'hover:bg-white/10 focus:ring-2 focus:ring-white/30 lg:hover:bg-[#F4F9FD] lg:hover:border-[#D5E8F7] lg:focus:ring-[#0891B2]/25'
-                                        : 'hover:bg-[#F4F3F8] hover:border-[#E9E7F0] focus:ring-2 focus:ring-[#0071BA]/25'"
+                                        : 'hover:bg-white/10 focus:ring-2 focus:ring-white/30 lg:hover:bg-[#F4F9FD] lg:hover:border-[#D4E4F4] lg:focus:ring-[#4F46E5]/25'"
                             >
                                 <div
                                     class="h-8 w-8 font-semibold text-xs flex items-center justify-center shrink-0"
@@ -439,7 +439,7 @@ const isPlantaOnly = computed(() => {
                                         ? 'rounded-full bg-white/15 text-white border border-white/25 lg:bg-[#E5F4FD] lg:text-[#0B3B78] lg:border-transparent'
                                         : (isRepartidorOnly || isPlantaOnly)
                                             ? 'rounded-full bg-white/15 text-white border border-white/25 lg:bg-[#E8F4FC] lg:text-[#0C2D48] lg:border-transparent'
-                                            : 'rounded-lg bg-[#DCECF7] text-[#0071BA]'"
+                                            : 'rounded-full bg-[#4F46E5] text-white border border-white/20 lg:border-transparent shadow-sm'"
                                 >
                                     {{ getInitials($page.props.auth.user.name) }}
                                 </div>
@@ -450,7 +450,7 @@ const isPlantaOnly = computed(() => {
                                             ? 'text-white lg:text-[#0B2559]'
                                             : (isRepartidorOnly || isPlantaOnly)
                                                 ? 'text-white lg:text-[#0C2D48]'
-                                                : 'text-[#292638]'"
+                                                : 'text-white lg:text-[#0B1F3A]'"
                                     >
                                         {{ shortName }}
                                     </span>
@@ -460,7 +460,7 @@ const isPlantaOnly = computed(() => {
                                             ? 'text-[#CFE6FA] lg:text-[#526071]'
                                             : (isRepartidorOnly || isPlantaOnly)
                                                 ? 'text-[#93CCF5] lg:text-[#4B5563]'
-                                                : 'text-[#747181]'"
+                                                : 'text-[#9BC9EC] lg:text-[#64748B]'"
                                     >
                                         {{ $page.props.auth.user.roles?.[0] || 'Usuario' }}
                                     </span>
@@ -471,7 +471,7 @@ const isPlantaOnly = computed(() => {
                                         ? 'text-[#CFE6FA] group-hover:text-white lg:text-[#8FA8C2] lg:group-hover:text-[#087FC4]'
                                         : (isRepartidorOnly || isPlantaOnly)
                                             ? 'text-[#93CCF5] group-hover:text-white lg:text-[#6B7280] lg:group-hover:text-[#0891B2]'
-                                            : 'text-[#A6A3B2] group-hover:text-[#0071BA]'"
+                                            : 'text-[#9BC9EC] group-hover:text-white lg:text-[#94A3B8] lg:group-hover:text-[#4F46E5]'"
                                 ></i>
                             </button>
                         </template>
@@ -484,7 +484,7 @@ const isPlantaOnly = computed(() => {
                                     ? 'border-[#DCEAF3] bg-[#F4FAFE]/80'
                                     : isRepartidorOnly
                                         ? 'border-[#D5E8F7] bg-[#F4F9FD]/80'
-                                        : 'border-[#E9E7F0] bg-[#F4F3F8]/70'"
+                                        : 'border-[#D4E4F4] bg-[#F4F9FD]/90'"
                             >
                                 <p
                                     class="text-xs font-semibold truncate"
@@ -492,7 +492,7 @@ const isPlantaOnly = computed(() => {
                                         ? 'text-[#0B2559]'
                                         : isRepartidorOnly
                                             ? 'text-[#0F2942]'
-                                            : 'text-[#292638]'"
+                                            : 'text-[#0B1F3A]'"
                                 >
                                     {{ $page.props.auth.user.name }}
                                 </p>
@@ -502,7 +502,7 @@ const isPlantaOnly = computed(() => {
                                         ? 'text-[#526071]'
                                         : isRepartidorOnly
                                             ? 'text-[#4B6354]'
-                                            : 'text-[#747181]'"
+                                            : 'text-[#64748B]'"
                                 >
                                     {{ $page.props.auth.user.email }}
                                 </p>
@@ -513,7 +513,7 @@ const isPlantaOnly = computed(() => {
                                             ? 'bg-[#E5F4FD] text-[#0B3B78]'
                                             : isRepartidorOnly
                                                 ? 'bg-[#E8F4FC] text-[#0F2942]'
-                                                : 'bg-[#DAD6E8]/70 text-[#1E1545]'"
+                                                : 'bg-[#EEF2FF] text-[#4F46E5]'"
                                     >
                                         <span
                                             class="h-1.5 w-1.5 rounded-full"
@@ -523,7 +523,7 @@ const isPlantaOnly = computed(() => {
                                                     ? 'bg-[#10B981]'
                                                     : isPlantaOnly
                                                         ? 'bg-[#0891B2]'
-                                                        : 'bg-[#1E1545]'"
+                                                        : 'bg-[#4F46E5]'"
                                         ></span>
                                         {{ $page.props.auth.user.roles?.[0] || 'Cliente' }}
                                     </span>
@@ -599,14 +599,17 @@ const isPlantaOnly = computed(() => {
             <!-- Encabezado de Página ($slots.header) -->
             <div
                 v-if="$slots.header"
+                class="relative overflow-hidden sm:overflow-visible"
                 :class="isClientOnly
                     ? 'bg-[#F7FBFF] sm:bg-white sm:border-b sm:border-[#DCEAF3]'
-                    : 'bg-[#F4F3F8] sm:bg-white sm:border-b sm:border-[#E9E7F0]'"
+                    : (isRepartidorOnly || isPlantaOnly)
+                        ? 'bg-[#EBF3FA] sm:bg-white sm:border-b sm:border-[#D4E4F4]'
+                        : 'bg-[#0B1F3A] text-white rounded-b-[28px] -mt-px shadow-[0_14px_30px_-16px_rgba(11,31,58,0.45)] sm:bg-white sm:text-[#0B1F3A] sm:rounded-none sm:mt-0 sm:shadow-none sm:border-b sm:border-[#D4E4F4]'"
             >
                 <div
                     :class="[
-                        wide ? 'mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-3 sm:px-6 lg:px-8' : 'mx-auto max-w-7xl 2xl:max-w-screen-2xl px-3 sm:px-6 lg:px-8',
-                        (isRepartidorOnly || isPlantaOnly) ? 'pt-3 pb-1 sm:py-5' : 'pt-3 pb-1 sm:py-6',
+                        wide ? 'mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8' : 'mx-auto max-w-7xl 2xl:max-w-screen-2xl px-4 sm:px-6 lg:px-8',
+                        (isRepartidorOnly || isPlantaOnly) ? 'pt-3 pb-1 sm:py-5' : 'pt-2.5 pb-5 sm:py-6',
                     ]"
                 >
                     <slot name="header" />

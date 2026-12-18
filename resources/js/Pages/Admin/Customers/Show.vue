@@ -73,7 +73,7 @@ const deleteCustomer = async () => {
             <AdminPageHeader
                 :title="customer.name || (customer.nickname || 'Cliente Particular')"
                 icon="fa-solid fa-address-card"
-                accent="green"
+                accent="indigo"
                 compact-mobile
                 stack-actions-on-mobile
                 :breadcrumbs="[
@@ -85,34 +85,35 @@ const deleteCustomer = async () => {
                 <template #badges>
                     <span
                         v-if="customer.nickname && customer.name && customer.nickname !== customer.name"
-                        class="text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#ECECFB] text-[#5F5DC4] border border-[#DCD9F4]"
+                        class="text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#4F46E5] text-white"
                     >
                         "{{ customer.nickname }}"
                     </span>
-                    <span class="text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-lg bg-[#F4F3F8] text-[#1E1545] border border-[#E6E4F0] tabular-nums">
+                    <span class="text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/15 sm:bg-[#0B1F3A] text-white tabular-nums">
                         {{ customer.code }}
                     </span>
                     <span
-                        v-if="customer.has_account"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold bg-[#DCF6F6] text-[#077B79] border border-[#99E6E5]"
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold text-white"
+                        :class="customer.has_account ? 'bg-[#10B981]' : 'bg-white/15 sm:bg-[#475569]'"
                     >
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#089D9B]"></span>
-                        Con cuenta
-                    </span>
-                    <span
-                        v-else
-                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold bg-[#F4F3F8] text-[#6E6A80] border border-[#E6E4F0]"
-                    >
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#9A96AB]"></span>
-                        Sin cuenta
+                        {{ customer.has_account ? 'Con cuenta' : 'Sin cuenta' }}
                     </span>
                 </template>
 
                 <template #actions>
+                    <Link
+                        v-if="canEdit"
+                        :href="route('admin.customers.edit', customer.id)"
+                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-full shadow-sm transition"
+                    >
+                        <Pencil class="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                    </Link>
+
                     <button
                         type="button"
                         @click="deleteCustomer"
-                        class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#C93266] bg-[#FDECF2] border border-[#F9C4D6] rounded-xl hover:bg-[#FADBE6] transition cursor-pointer"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold text-white bg-[#C91F47] hover:bg-[#A8163A] rounded-full shadow-sm transition cursor-pointer"
                         title="Borrar este cliente"
                     >
                         <Trash2 class="w-3.5 h-3.5" />
@@ -120,18 +121,8 @@ const deleteCustomer = async () => {
                     </button>
 
                     <Link
-                        v-if="canEdit"
-                        :href="route('admin.customers.edit', customer.id)"
-                        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white bg-[#5F5DC4] hover:bg-[#4E4CB0] rounded-xl shadow-sm transition"
-                    >
-                        <Pencil class="w-3.5 h-3.5" />
-                        <span class="sm:hidden">Editar</span>
-                        <span class="hidden sm:inline">Editar cliente</span>
-                    </Link>
-
-                    <Link
                         :href="route('admin.customers.index')"
-                        class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#5E5A70] hover:text-[#1E1545] bg-white hover:bg-[#F6F6FA] border border-[#E6E4F0] rounded-xl transition"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold text-[#0B1F3A] bg-white hover:bg-[#F4F9FD] border border-[#BFD6EC] rounded-full transition"
                     >
                         <ArrowLeft class="w-3.5 h-3.5" />
                         <span>Volver</span>
@@ -140,309 +131,251 @@ const deleteCustomer = async () => {
             </AdminPageHeader>
         </template>
 
-        <div class="py-5 sm:py-6">
-            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="py-4 sm:py-6">
+            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8 font-sans antialiased text-[#0B1F3A]">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
 
                     <!-- COLUMNA PRINCIPAL -->
-                    <div class="lg:col-span-7 space-y-5">
+                    <div class="lg:col-span-7 space-y-4 sm:space-y-5">
 
-                        <!-- 1. Contacto y Envases / Operación y Notas -->
-                        <section class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] overflow-hidden">
-                            <div class="px-5 py-3.5 border-b border-[#F0EEF7] flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-8 h-8 rounded-xl bg-[#EEF4FE] text-[#598FEF] flex items-center justify-center shrink-0">
+                        <!-- 1. Datos generales (compacto, sin cajas redundantes) -->
+                        <section class="bg-white rounded-[22px] border border-[#D4E4F4] shadow-[0_8px_24px_-16px_rgba(11,31,58,0.16)] overflow-hidden">
+                            <div class="px-4 sm:px-5 py-3.5 border-b border-[#E2EEF9] flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center shrink-0">
                                         <UserCheck v-if="customer.has_account" class="w-4 h-4" />
                                         <Droplets v-else class="w-4 h-4" />
                                     </div>
-                                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#1E1545]">
-                                        {{ customer.has_account ? 'Contacto y envases' : 'Operación y notas' }}
+                                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#0B1F3A] truncate">
+                                        Datos generales
                                     </h2>
                                 </div>
 
                                 <span
                                     v-if="customer.has_account && customer.bottle_type === 'fixed'"
-                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EEF4FE] text-[#3B76DF] border border-[#C5DAFC]"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#4F46E5] text-white shrink-0"
                                 >
-                                    Fijos · {{ customer.fixed_bottles_count }} envase(s)
+                                    Fijos · {{ customer.fixed_bottles_count }}
                                 </span>
                                 <span
                                     v-else-if="customer.has_account && customer.bottle_type === 'exchange'"
-                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#DCF6F6] text-[#077B79] border border-[#99E6E5]"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#2B95E0] text-white shrink-0"
                                 >
-                                    Cambio · {{ customer.exchange_bottles_count }} envase(s)
+                                    Cambio · {{ customer.exchange_bottles_count }}
                                 </span>
                                 <span
                                     v-else-if="customer.has_account"
-                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F4F3F8] text-[#6E6A80] border border-[#E6E4F0]"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0B1F3A] text-white shrink-0"
                                 >
-                                    Sin envases asignados
+                                    Sin envases
                                 </span>
                                 <span
                                     v-else
-                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#ECECFB] text-[#5F5DC4] border border-[#DCD9F4]"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#2B95E0] text-white shrink-0"
                                 >
                                     Modalidad libre
                                 </span>
                             </div>
 
-                            <!-- Cliente CON cuenta -->
-                            <div v-if="customer.has_account" class="p-5 space-y-4">
-                                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div class="rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] p-3.5">
-                                        <dt class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">Teléfono</dt>
-                                        <dd class="mt-1 text-sm font-bold text-[#1E1545] tabular-nums">
-                                            {{ customer.phone }}
-                                            <span v-if="hasValue(customer.secondary_phone)" class="block text-xs font-medium text-[#7A758E] mt-0.5">
-                                                Alt: {{ customer.secondary_phone }}
-                                            </span>
-                                        </dd>
-                                    </div>
-
-                                    <div class="rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] p-3.5">
-                                        <dt class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">Correo electrónico</dt>
-                                        <dd class="mt-1 text-sm font-bold text-[#1E1545] break-all">
-                                            {{ customer.user?.email || customer.email }}
-                                        </dd>
-                                    </div>
-
-                                    <div class="rounded-xl bg-[#F4F8FF] border border-[#D5E3FC] p-3.5">
-                                        <dt class="text-[11px] font-bold uppercase tracking-wider text-[#3B76DF]">Envases de 20L</dt>
-                                        <dd class="mt-1 text-sm font-extrabold text-[#1E3F7A]">
-                                            <template v-if="customer.bottle_type === 'fixed'">
-                                                {{ customer.fixed_bottles_count }} rotulados (Fijos)
-                                            </template>
-                                            <template v-else-if="customer.bottle_type === 'exchange'">
-                                                {{ customer.exchange_bottles_count }} intercambiables (Cambio)
-                                            </template>
-                                            <template v-else>
-                                                <span class="text-[#7A758E] font-medium">Sin asignar</span>
-                                            </template>
-                                        </dd>
-                                    </div>
-
-                                    <div v-if="customer.user" class="rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] p-3.5">
-                                        <dt class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">Acceso a plataforma</dt>
-                                        <dd class="mt-1 text-sm font-bold text-[#1E1545] flex items-center gap-2 flex-wrap">
-                                            <span>{{ customer.user.is_active ? 'Activo' : 'Inactivo' }}</span>
-                                            <span class="text-[#C8C2D6]">·</span>
-                                            <span
-                                                class="px-2 py-0.5 rounded-md text-[11px] font-bold"
-                                                :class="customer.user.is_verified ? 'bg-[#EEF8EF] text-[#2F7D39]' : 'bg-[#FFEED1] text-[#9A5508]'"
-                                            >
-                                                {{ customer.user.is_verified ? 'Correo verificado' : 'Sin verificar' }}
-                                            </span>
-                                        </dd>
-                                    </div>
-                                </dl>
-
-                                <div v-if="customer.notes" class="rounded-xl bg-[#FFFDF7] border border-[#F3DFC2] p-3.5">
-                                    <dt class="text-[11px] font-bold uppercase tracking-wider text-[#B85C00]">Notas</dt>
-                                    <dd class="mt-1 text-sm text-[#1E1545] font-medium leading-relaxed">{{ customer.notes }}</dd>
-                                </div>
-                            </div>
-
-                            <!-- Cliente SIN cuenta -->
-                            <div v-else class="p-5 space-y-3.5">
-                                <div v-if="hasValue(customer.phone) || hasValue(customer.email)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div v-if="hasValue(customer.phone)" class="rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] p-3.5">
-                                        <dt class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">Teléfono</dt>
-                                        <dd class="mt-1 text-sm font-bold text-[#1E1545] tabular-nums">{{ customer.phone }}</dd>
-                                    </div>
-                                    <div v-if="hasValue(customer.email)" class="rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] p-3.5">
-                                        <dt class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">Correo</dt>
-                                        <dd class="mt-1 text-sm font-bold text-[#1E1545] break-all">{{ customer.email }}</dd>
-                                    </div>
+                            <dl class="px-4 sm:px-5 divide-y divide-[#E2EEF9] text-xs sm:text-sm">
+                                <div v-if="hasValue(customer.phone)" class="py-3 flex items-center justify-between gap-4">
+                                    <dt class="text-[#5A7490] font-semibold shrink-0">Teléfono</dt>
+                                    <dd class="font-bold text-[#0B1F3A] tabular-nums text-right">
+                                        {{ customer.phone }}
+                                        <span v-if="hasValue(customer.secondary_phone)" class="block text-[11px] font-medium text-[#5A7490]">
+                                            Alt: {{ customer.secondary_phone }}
+                                        </span>
+                                    </dd>
                                 </div>
 
-                                <div class="rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] border-l-4 border-l-[#598FEF] p-3.5">
-                                    <dt class="text-[11px] font-bold uppercase tracking-wider text-[#5F5DC4]">Notas de reparto</dt>
-                                    <dd v-if="customer.notes" class="mt-1 text-sm font-medium text-[#1E1545] leading-relaxed">
+                                <div v-if="customer.has_account || hasValue(customer.email)" class="py-3 flex items-center justify-between gap-4">
+                                    <dt class="text-[#5A7490] font-semibold shrink-0">Correo</dt>
+                                    <dd class="font-bold text-[#0B1F3A] break-all text-right">
+                                        {{ customer.user?.email || customer.email }}
+                                    </dd>
+                                </div>
+
+                                <div v-if="customer.has_account" class="py-3 flex items-center justify-between gap-4">
+                                    <dt class="text-[#5A7490] font-semibold shrink-0">Envases 20 L</dt>
+                                    <dd class="font-bold text-[#0B1F3A] text-right">
+                                        <template v-if="customer.bottle_type === 'fixed'">
+                                            {{ customer.fixed_bottles_count }} rotulados (Fijos)
+                                        </template>
+                                        <template v-else-if="customer.bottle_type === 'exchange'">
+                                            {{ customer.exchange_bottles_count }} intercambiables (Cambio)
+                                        </template>
+                                        <template v-else>
+                                            <span class="text-[#5A7490] font-medium">Sin asignar</span>
+                                        </template>
+                                    </dd>
+                                </div>
+
+                                <div v-if="customer.has_account && customer.user" class="py-3 flex items-center justify-between gap-4">
+                                    <dt class="text-[#5A7490] font-semibold shrink-0">Acceso</dt>
+                                    <dd class="flex items-center gap-1.5 flex-wrap justify-end">
+                                        <span class="font-bold text-[#0B1F3A]">{{ customer.user.is_active ? 'Activo' : 'Inactivo' }}</span>
+                                        <span
+                                            class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
+                                            :class="customer.user.is_verified ? 'bg-[#10B981]' : 'bg-[#D97706]'"
+                                        >
+                                            {{ customer.user.is_verified ? 'Verificado' : 'Sin verificar' }}
+                                        </span>
+                                    </dd>
+                                </div>
+
+                                <div v-if="customer.notes" class="py-3 space-y-1">
+                                    <dt class="text-[11px] font-bold uppercase tracking-wider text-[#5A7490]">Notas de reparto</dt>
+                                    <dd class="text-xs sm:text-sm font-medium text-[#0B1F3A] leading-relaxed">
                                         {{ customer.notes }}
                                     </dd>
-                                    <dd v-else class="mt-1 text-xs font-medium text-[#8E8A9E]">
-                                        Sin notas registradas.
-                                    </dd>
                                 </div>
 
-                                <div class="rounded-xl bg-[#F4F8FF] border border-[#D5E3FC] px-3.5 py-2.5 text-xs font-semibold text-[#3B6EC9]">
-                                    Sin límite previo de envases; acepta Fijos o Cambio en pedidos al paso.
+                                <div class="py-2.5 flex items-center justify-between gap-4 text-[11px] text-[#5A7490]">
+                                    <span class="font-semibold">Alta en sistema</span>
+                                    <span class="font-bold text-[#3A5470] tabular-nums">{{ customer.created_at }}</span>
                                 </div>
-                            </div>
+                            </dl>
                         </section>
 
-                        <!-- 2. Domicilio de Entrega -->
-                        <section class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] overflow-hidden">
-                            <div class="px-5 py-3.5 border-b border-[#F0EEF7] flex flex-wrap items-center justify-between gap-2.5">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-8 h-8 rounded-xl bg-[#EEF8EF] text-[#4BAF58] flex items-center justify-center shrink-0">
+                        <!-- 2. Domicilio de Entrega (sin corte en móvil y paleta unificada) -->
+                        <section class="bg-white rounded-[22px] border border-[#D4E4F4] shadow-[0_8px_24px_-16px_rgba(11,31,58,0.16)] overflow-hidden">
+                            <div class="px-4 sm:px-5 py-3.5 border-b border-[#E2EEF9] flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-xl bg-[#2B95E0] text-white flex items-center justify-center shrink-0">
                                         <MapPin class="w-4 h-4" />
                                     </div>
-                                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#1E1545]">
-                                        Domicilio de entrega
+                                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#0B1F3A]">
+                                        Domicilio
                                     </h2>
-                                    <span
-                                        v-if="customer.address"
-                                        class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border"
-                                        :class="customer.address.is_hocaba
-                                            ? 'bg-[#EEF8EF] text-[#2F7D39] border-[#CBE6CF]'
-                                            : 'bg-[#FFEED1] text-[#9A5508] border-[#F3DFC2]'"
-                                    >
-                                        {{ customer.address.zone_label }}
-                                    </span>
                                 </div>
 
-                                <span v-if="customer.has_account" class="text-xs font-semibold text-[#6E6A80]">
-                                    Gestionado por el cliente
+                                <span v-if="customer.has_account" class="text-[11px] font-bold text-[#5A7490] shrink-0">
+                                    Del cliente
                                 </span>
 
-                                <div v-else-if="canEdit && customer.address" class="flex items-center gap-2">
+                                <div v-else-if="canEdit && customer.address" class="flex items-center gap-1.5 shrink-0">
                                     <Link
                                         :href="route('admin.customers.addresses.edit', [customer.id, customer.address.id])"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#1E1545] bg-[#F8F7FC] hover:bg-[#ECECFB] border border-[#E6E4F0] rounded-lg transition"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#0B1F3A] bg-[#F4F9FD] hover:bg-[#E2EEF9] border border-[#BFD6EC] rounded-full transition"
                                     >
-                                        <Pencil class="w-3 h-3 text-[#5F5DC4]" />
+                                        <Pencil class="w-3 h-3 text-[#4F46E5]" />
                                         <span>Editar</span>
                                     </Link>
                                     <button
                                         type="button"
                                         @click="deleteAddress(customer.address)"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#C93266] bg-[#FDECF2] hover:bg-[#FADBE6] border border-[#F9C4D6] rounded-lg transition cursor-pointer"
+                                        class="w-8 h-8 rounded-full flex items-center justify-center text-[#C91F47] bg-[#F4F9FD] hover:bg-[#C91F47] hover:text-white border border-[#BFD6EC] hover:border-[#C91F47] transition cursor-pointer"
+                                        title="Eliminar domicilio"
                                     >
-                                        <Trash2 class="w-3 h-3" />
-                                        <span>Eliminar</span>
+                                        <Trash2 class="w-3.5 h-3.5" />
                                     </button>
                                 </div>
 
                                 <Link
                                     v-else-if="canEdit && !customer.address"
                                     :href="route('admin.customers.addresses.create', customer.id)"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#4BAF58] hover:bg-[#3D9B4A] rounded-lg shadow-sm transition"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-[#4F46E5] hover:bg-[#4338CA] rounded-full shadow-sm transition shrink-0"
                                 >
                                     <Plus class="w-3.5 h-3.5" />
-                                    <span>Registrar domicilio</span>
+                                    <span>Registrar</span>
                                 </Link>
                             </div>
 
-                            <div v-if="customer.address" class="p-5 space-y-3.5">
-                                <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    <div class="rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] p-3.5">
-                                        <dt class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">Calle y número</dt>
-                                        <dd class="mt-1 text-sm font-bold text-[#1E1545]">
-                                            {{ customer.address.street_and_number }}
-                                        </dd>
-                                    </div>
-                                    <div class="rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] p-3.5">
-                                        <dt class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">Municipio</dt>
-                                        <dd class="mt-1 text-sm font-semibold text-[#1E1545]">
-                                            {{ customer.address.municipality }}
-                                        </dd>
-                                    </div>
-                                    <div class="rounded-xl bg-[#F3FAF4] border border-[#CBE6CF] p-3.5">
-                                        <dt class="text-[11px] font-bold uppercase tracking-wider text-[#2F7D39]">Zona</dt>
-                                        <dd class="mt-1 text-sm font-bold text-[#1E5625]">
+                            <div v-if="customer.address" class="p-4 sm:p-5">
+                                <div class="rounded-2xl bg-[#F4F9FD] border border-[#D4E4F4] p-3.5 sm:p-4 space-y-2">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="text-sm sm:text-[15px] font-extrabold text-[#0B1F3A] leading-snug">
+                                                {{ customer.address.street_and_number }}
+                                            </p>
+                                            <p class="text-xs font-semibold text-[#5A7490] mt-0.5">
+                                                {{ customer.address.municipality }}
+                                            </p>
+                                        </div>
+                                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#2B95E0] text-white shrink-0">
                                             {{ customer.address.zone_label }}
-                                        </dd>
+                                        </span>
                                     </div>
-                                </dl>
-
-                                <div class="rounded-xl bg-[#F8F7FC] border border-[#EAE8F2] border-l-4 border-l-[#4BAF58] p-3.5">
-                                    <dt class="text-[11px] font-bold uppercase tracking-wider text-[#2F7D39]">Referencias</dt>
-                                    <dd
-                                        class="mt-1 text-xs sm:text-sm leading-relaxed"
-                                        :class="customer.address.reference ? 'text-[#1E1545] font-medium' : 'text-[#8E8A9E]'"
+                                    <p
+                                        v-if="customer.address.reference"
+                                        class="pt-2 border-t border-[#D4E4F4] text-xs sm:text-sm text-[#3A5470] leading-relaxed"
                                     >
-                                        {{ customer.address.reference || 'Sin referencias registradas.' }}
-                                    </dd>
+                                        <span class="font-bold text-[#0B1F3A]">Ref:</span> {{ customer.address.reference }}
+                                    </p>
                                 </div>
                             </div>
 
-                            <div v-else class="p-5 text-xs sm:text-sm text-[#8E8A9E]">
+                            <div v-else class="p-4 sm:p-5 text-xs text-[#5A7490]">
                                 Sin domicilio registrado.
                             </div>
                         </section>
                     </div>
 
-                    <!-- COLUMNA LATERAL -->
-                    <div class="lg:col-span-5 space-y-5">
-
-                        <!-- 3. Estado de Cuenta y Adeudos -->
-                        <section v-if="debtSummary" class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] overflow-hidden">
-                            <div class="px-5 py-3.5 border-b border-[#F0EEF7] flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-8 h-8 rounded-xl bg-[#FFEED1] text-[#E88300] flex items-center justify-center shrink-0">
+                    <!-- COLUMNA LATERAL: Estado de Cuenta -->
+                    <div class="lg:col-span-5 space-y-4 sm:space-y-5">
+                        <section v-if="debtSummary" class="bg-white rounded-[22px] border border-[#D4E4F4] shadow-[0_8px_24px_-16px_rgba(11,31,58,0.16)] overflow-hidden">
+                            <div class="px-4 sm:px-5 py-3.5 border-b border-[#E2EEF9] flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shrink-0">
                                         <Wallet class="w-4 h-4" />
                                     </div>
-                                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#1E1545]">
+                                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#0B1F3A] truncate">
                                         Estado de cuenta
                                     </h2>
                                 </div>
                                 <span
-                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white shrink-0"
                                     :class="debtSummary.pending_bottles > 0
-                                        ? (debtSummary.traffic_light?.color === 'red'
-                                            ? 'bg-[#FDECF2] text-[#C93266] border-[#F9C4D6]'
-                                            : 'bg-[#FFEED1] text-[#9A5508] border-[#F3DFC2]')
-                                        : 'bg-[#EEF8EF] text-[#2F7D39] border-[#CBE6CF]'"
+                                        ? (debtSummary.traffic_light?.color === 'red' ? 'bg-[#C91F47]' : 'bg-[#D97706]')
+                                        : 'bg-[#10B981]'"
                                 >
-                                    {{ debtSummary.traffic_light?.label || 'Al día' }}
+                                    {{ debtSummary.pending_bottles > 0 ? 'Con adeudo' : 'Al día' }}
                                 </span>
                             </div>
 
-                            <div class="p-5 space-y-4">
-                                <div
-                                    class="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3"
-                                    :class="debtSummary.pending_bottles > 0
-                                        ? (debtSummary.traffic_light?.color === 'red'
-                                            ? 'bg-[#FFF5F8] border-[#F9C4D6]'
-                                            : 'bg-[#FFFDF7] border-[#F3DFC2]')
-                                        : 'bg-[#F3FAF4] border-[#CBE6CF]'"
-                                >
-                                    <div>
-                                        <p
-                                            class="text-[11px] font-bold uppercase tracking-wider"
-                                            :class="debtSummary.pending_bottles > 0
-                                                ? (debtSummary.traffic_light?.color === 'red' ? 'text-[#C93266]' : 'text-[#B85C00]')
-                                                : 'text-[#2F7D39]'"
-                                        >
+                            <div class="p-4 sm:p-5 space-y-4">
+                                <!-- Hero saldo oscuro con padding correcto en móvil -->
+                                <div class="rounded-2xl bg-[#0B1F3A] text-white p-4 sm:p-5 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-[10.5px] font-bold uppercase tracking-wider text-white/70">
                                             Saldo pendiente
                                         </p>
-                                        <p class="mt-1 text-2xl sm:text-[26px] font-extrabold text-[#1E1545] tabular-nums leading-none">
+                                        <p class="mt-1 text-2xl sm:text-[28px] font-extrabold text-white tabular-nums leading-none" style="font-family: 'Outfit', sans-serif;">
                                             ${{ Number(debtSummary.pending_amount || 0).toFixed(2) }}
                                         </p>
-                                        <p class="mt-1 text-xs font-medium text-[#6E6A80]">
-                                            {{ debtSummary.pending_bottles }} botellón(es) por liquidar
+                                        <p class="mt-1.5 text-xs font-medium text-white/75">
+                                            {{ debtSummary.pending_bottles }} {{ debtSummary.pending_bottles === 1 ? 'botellón' : 'botellones' }} por liquidar
                                         </p>
                                     </div>
 
                                     <Link
                                         v-if="debtSummary.pending_bottles > 0"
                                         :href="route('admin.debt.index', { customer_id: customer.id, q: customer.nickname || customer.name || customer.code })"
-                                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#4BAF58] hover:bg-[#3D9B4A] text-white shadow-sm transition"
+                                        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold bg-[#10B981] hover:bg-[#059669] text-white shadow-sm transition shrink-0"
                                     >
                                         <Coins class="w-3.5 h-3.5" />
-                                        <span>Cobrar adeudo</span>
+                                        <span>Cobrar</span>
                                     </Link>
                                 </div>
 
                                 <!-- Cargos pendientes -->
-                                <div v-if="debtSummary.charges && debtSummary.charges.length > 0" class="pt-1 space-y-2">
-                                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">
+                                <div v-if="debtSummary.charges && debtSummary.charges.length > 0" class="space-y-2">
+                                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-[#5A7490]">
                                         Cargos pendientes ({{ debtSummary.charges.length }})
                                     </h3>
                                     <div class="space-y-1.5 text-xs">
                                         <div
                                             v-for="ch in debtSummary.charges"
                                             :key="ch.id"
-                                            class="px-3 py-2 rounded-xl bg-[#FCFBFD] border border-[#EAE8F2] flex items-center justify-between gap-2"
+                                            class="px-3.5 py-2.5 rounded-xl bg-[#F4F9FD] border border-[#D4E4F4] flex items-center justify-between gap-2"
                                         >
                                             <div class="flex items-center gap-2 min-w-0">
-                                                <span class="px-2 py-0.5 rounded-md bg-[#EEF4FE] border border-[#D5E3FC] font-bold text-[#3B76DF] tabular-nums">
+                                                <span class="px-2 py-0.5 rounded-full bg-[#2B95E0] text-white font-bold tabular-nums text-[10.5px] shrink-0">
                                                     {{ ch.order_folio }}
                                                 </span>
-                                                <span class="text-[#7A758E] truncate">{{ ch.date }}</span>
+                                                <span class="text-[#5A7490] truncate text-[11px]">{{ ch.date }}</span>
                                             </div>
-                                            <span class="font-extrabold text-[#C93266] tabular-nums shrink-0">
+                                            <span class="font-extrabold text-[#C91F47] tabular-nums shrink-0">
                                                 {{ ch.unpaid_units }} u. · ${{ Number(ch.remaining_amount || 0).toFixed(2) }}
                                             </span>
                                         </div>
@@ -450,70 +383,34 @@ const deleteCustomer = async () => {
                                 </div>
 
                                 <!-- Últimos abonos -->
-                                <div v-if="debtSummary.recent_payments && debtSummary.recent_payments.length > 0" class="pt-3 border-t border-[#F0EEF7] space-y-2">
-                                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A80]">
+                                <div v-if="debtSummary.recent_payments && debtSummary.recent_payments.length > 0" class="pt-3 border-t border-[#E2EEF9] space-y-2">
+                                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-[#5A7490]">
                                         Últimos abonos
                                     </h3>
                                     <div class="space-y-1.5 text-xs">
                                         <div
                                             v-for="pay in debtSummary.recent_payments"
                                             :key="pay.id"
-                                            class="px-3 py-2 rounded-xl bg-[#FCFBFD] border border-[#EAE8F2] flex items-start justify-between gap-2"
+                                            class="px-3.5 py-2.5 rounded-xl bg-[#F4F9FD] border border-[#D4E4F4] space-y-1"
                                         >
-                                            <div class="min-w-0">
+                                            <div class="flex items-center justify-between gap-2">
                                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="font-extrabold text-[#2F7D39] tabular-nums">${{ Number(pay.amount || 0).toFixed(2) }}</span>
-                                                    <span class="px-1.5 py-0.5 rounded bg-[#EEF8EF] text-[#2F7D39] text-[10px] font-bold">
+                                                    <span class="font-extrabold text-[#0B1F3A] tabular-nums">${{ Number(pay.amount || 0).toFixed(2) }}</span>
+                                                    <span class="px-2 py-0.5 rounded-full bg-[#0B1F3A] text-white text-[10px] font-bold">
                                                         {{ pay.bottles_count }} u.
                                                     </span>
-                                                    <span v-if="pay.covered_folios?.length" class="font-bold text-[#5F5DC4] tabular-nums">
+                                                    <span v-if="pay.covered_folios?.length" class="font-bold text-[#4F46E5] tabular-nums">
                                                         {{ pay.covered_folios.join(', ') }}
                                                     </span>
                                                 </div>
-                                                <span class="block text-[11px] text-[#7A758E] mt-0.5">{{ pay.date }} · {{ pay.received_by }}</span>
+                                                <span class="text-[11px] font-semibold text-[#5A7490] shrink-0">{{ pay.received_by }}</span>
                                             </div>
-                                            <span v-if="pay.notes" class="text-[11px] text-[#7A758E] truncate max-w-[140px]">{{ pay.notes }}</span>
+                                            <p class="text-[11px] text-[#5A7490] tabular-nums">{{ pay.date }}</p>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </section>
-
-                        <!-- 4. Metadatos compactos -->
-                        <section class="bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] overflow-hidden">
-                            <div class="px-5 py-3.5 border-b border-[#F0EEF7] flex items-center gap-2.5">
-                                <div class="w-8 h-8 rounded-xl bg-[#FDECF2] text-[#F45288] flex items-center justify-center shrink-0">
-                                    <IdCard class="w-4 h-4" />
-                                </div>
-                                <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#1E1545]">
-                                    Datos del registro
-                                </h2>
-                            </div>
-                            <dl class="px-5 py-4 divide-y divide-[#F2F0F7] text-xs">
-                                <div class="py-2.5 first:pt-0 flex items-center justify-between gap-4">
-                                    <dt class="text-[#6E6A80] font-medium">Código de cliente</dt>
-                                    <dd class="px-2.5 py-0.5 rounded-md bg-[#F4F3FC] border border-[#DCD9F4] font-bold text-[#5F5DC4] tabular-nums">
-                                        {{ customer.code }}
-                                    </dd>
-                                </div>
-                                <div class="py-2.5 flex items-center justify-between gap-4">
-                                    <dt class="text-[#6E6A80] font-medium">Tipo de ficha</dt>
-                                    <dd
-                                        class="px-2.5 py-0.5 rounded-md font-bold border"
-                                        :class="customer.has_account
-                                            ? 'bg-[#DCF6F6] text-[#077B79] border-[#99E6E5]'
-                                            : 'bg-[#F4F3F8] text-[#5E5A70] border-[#E6E4F0]'"
-                                    >
-                                        {{ customer.has_account ? 'Con cuenta' : 'Sin cuenta' }}
-                                    </dd>
-                                </div>
-                                <div class="py-2.5 last:pb-0 flex items-center justify-between gap-4">
-                                    <dt class="text-[#6E6A80] font-medium">Fecha de alta</dt>
-                                    <dd class="font-semibold text-[#1E1545] tabular-nums">{{ customer.created_at }}</dd>
-                                </div>
-                            </dl>
-                        </section>
-
                     </div>
                 </div>
             </div>

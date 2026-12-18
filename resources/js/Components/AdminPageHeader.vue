@@ -78,24 +78,24 @@ const shouldShowBreadcrumbs = computed(() => {
 const accentStyles = computed(() => {
     const map = {
         blue: {
-            iconBox: 'sm:bg-[#EAF4FB] sm:text-[#0071BA] sm:border-[#C8E3F6]',
-            badge: 'sm:bg-[#EAF4FB] sm:text-[#0071BA] sm:border-[#C8E3F6]',
+            iconBox: 'sm:bg-[#2B95E0] sm:text-white sm:border-transparent',
+            badge: 'sm:bg-[#EBF4FC] sm:text-[#2B95E0] sm:border-[#BAE6FD]',
         },
         purple: {
-            iconBox: 'sm:bg-[#EEEAF7] sm:text-[#1E1545] sm:border-[#D8CEEE]',
-            badge: 'sm:bg-[#EEEAF7] sm:text-[#1E1545] sm:border-[#D8CEEE]',
+            iconBox: 'sm:bg-[#4F46E5] sm:text-white sm:border-transparent',
+            badge: 'sm:bg-[#EEF2FF] sm:text-[#4F46E5] sm:border-[#C7D2FE]',
         },
         green: {
-            iconBox: 'sm:bg-[#E8F5EE] sm:text-[#26845B] sm:border-[#BBE4CE]',
-            badge: 'sm:bg-[#E8F5EE] sm:text-[#26845B] sm:border-[#BBE4CE]',
+            iconBox: 'sm:bg-[#10B981] sm:text-white sm:border-transparent',
+            badge: 'sm:bg-[#ECFDF5] sm:text-[#059669] sm:border-[#A7F3D0]',
         },
         magenta: {
-            iconBox: 'sm:bg-[#FDECF3] sm:text-[#D9266F] sm:border-[#F6C8DB]',
-            badge: 'sm:bg-[#FDECF3] sm:text-[#D9266F] sm:border-[#F6C8DB]',
+            iconBox: 'sm:bg-[#C91F47] sm:text-white sm:border-transparent',
+            badge: 'sm:bg-[#FFF1F3] sm:text-[#C91F47] sm:border-[#F0BAC7]',
         },
         amber: {
-            iconBox: 'sm:bg-[#FEF6E7] sm:text-[#B87A14] sm:border-[#F5DFB5]',
-            badge: 'sm:bg-[#FEF6E7] sm:text-[#B87A14] sm:border-[#F5DFB5]',
+            iconBox: 'sm:bg-[#D97706] sm:text-white sm:border-transparent',
+            badge: 'sm:bg-[#FFFBEB] sm:text-[#B45309] sm:border-[#FDE68A]',
         },
     };
     return map[props.accent] || map.purple;
@@ -149,22 +149,18 @@ const accentStyles = computed(() => {
             </template>
         </nav>
 
-        <!-- Tarjeta corporativa en celular (mismo estilo del Hero Cliente) + encabezado limpio en escritorio -->
+        <!-- Encabezado ejecutivo integrado a todo lo ancho en móvil + transparente limpio en escritorio -->
         <div
-            class="relative overflow-hidden sm:overflow-visible rounded-2xl sm:rounded-none bg-gradient-to-br from-[#1E1545] via-[#2A1E5E] to-[#3B297D] sm:bg-none border border-[#34266E] sm:border-0 px-4 py-3.5 sm:p-0 shadow-md sm:shadow-none"
+            class="relative sm:overflow-visible bg-transparent p-0"
         >
-            <!-- Destello violeta sutil + ícono gigante a la mitad en un lado del fondo (solo celular) -->
-            <div
-                class="sm:hidden pointer-events-none select-none absolute -right-10 -top-10 w-40 h-40 rounded-full bg-violet-400/15 blur-2xl"
-                aria-hidden="true"
-            />
+            <!-- Ícono sutil de marca de agua en móvil -->
             <div
                 v-if="iconComponent || icon"
                 aria-hidden="true"
-                class="sm:hidden pointer-events-none select-none absolute -right-4 top-1/2 -translate-y-1/2 text-white/[0.12] flex items-center justify-center"
+                class="sm:hidden pointer-events-none select-none absolute -right-3 top-1/2 -translate-y-1/2 text-white/[0.07] flex items-center justify-center"
             >
-                <component :is="iconComponent" v-if="iconComponent" class="w-24 h-24 -rotate-12" />
-                <i v-else :class="[icon, 'text-[76px] leading-none -rotate-12']"></i>
+                <component :is="iconComponent" v-if="iconComponent" class="w-20 h-20 -rotate-12" />
+                <i v-else :class="[icon, 'text-[68px] leading-none -rotate-12']"></i>
             </div>
 
             <!-- Identidad + Acciones -->
@@ -175,7 +171,7 @@ const accentStyles = computed(() => {
                 <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
                     <div
                         v-if="iconComponent || icon || $slots.icon"
-                        class="flex w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl border items-center justify-center shrink-0 bg-white/15 border-white/25 text-white shadow-sm sm:shadow-[0_2px_6px_rgba(33,27,53,0.04)]"
+                        class="flex w-10 h-10 sm:w-11 sm:h-11 rounded-2xl border items-center justify-center shrink-0 bg-[#4F46E5] border-white/15 text-white shadow-sm"
                         :class="accentStyles.iconBox"
                     >
                         <slot name="icon">
@@ -187,7 +183,7 @@ const accentStyles = computed(() => {
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
                             <h1
-                                class="font-extrabold sm:font-bold text-white sm:text-[#211B35] uppercase sm:normal-case tracking-wide sm:tracking-tight leading-snug text-base sm:text-[22px]"
+                                class="admin-hdr-display font-bold text-white sm:text-[#0B1F3A] tracking-[-0.02em] leading-snug text-lg sm:text-[24px]"
                                 :class="{ 'font-mono': monoTitle }"
                             >
                                 <span v-if="mobileTitle" class="sm:hidden">{{ mobileTitle }}</span>
@@ -196,7 +192,7 @@ const accentStyles = computed(() => {
 
                             <span
                                 v-if="badgeText"
-                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold border tabular-nums bg-white/20 text-white border-white/30"
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold border tabular-nums bg-white/15 text-white border-white/20"
                                 :class="accentStyles.badge"
                             >
                                 {{ badgeText }}
@@ -217,3 +213,9 @@ const accentStyles = computed(() => {
         </div>
     </div>
 </template>
+
+<style scoped>
+.admin-hdr-display {
+    font-family: 'Outfit', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+</style>

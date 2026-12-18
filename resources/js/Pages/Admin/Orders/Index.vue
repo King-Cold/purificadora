@@ -108,51 +108,51 @@ const getStatusMeta = (statusKey) => {
     switch (statusKey) {
         case 'pending':
             return {
-                badgeClass: 'bg-[#FFEED1] text-[#9A5508] border-[#F3DFC2]',
+                badgeClass: 'bg-[#D97706] text-white',
                 icon: Clock,
-                iconClass: 'text-[#E88300]',
+                iconClass: 'text-white',
             };
         case 'confirmed':
             return {
-                badgeClass: 'bg-[#EEF4FE] text-[#3B76DF] border-[#C5DAFC]',
+                badgeClass: 'bg-[#2B95E0] text-white',
                 icon: CheckCircle2,
-                iconClass: 'text-[#598FEF]',
+                iconClass: 'text-white',
             };
         case 'in_route':
             return {
-                badgeClass: 'bg-[#DCF6F6] text-[#077B79] border-[#99E6E5]',
+                badgeClass: 'bg-[#0891B2] text-white',
                 icon: Truck,
-                iconClass: 'text-[#089D9B]',
+                iconClass: 'text-white',
             };
         case 'in_process':
             return {
-                badgeClass: 'bg-[#ECECFB] text-[#5F5DC4] border-[#DCD9F4]',
+                badgeClass: 'bg-[#4F46E5] text-white',
                 icon: RefreshCw,
-                iconClass: 'text-[#5F5DC4]',
+                iconClass: 'text-white',
             };
         case 'delivered':
             return {
-                badgeClass: 'bg-[#EEF8EF] text-[#2F7D39] border-[#CBE6CF]',
+                badgeClass: 'bg-[#10B981] text-white',
                 icon: CheckCheck,
-                iconClass: 'text-[#4BAF58]',
+                iconClass: 'text-white',
             };
         case 'incident':
             return {
-                badgeClass: 'bg-[#FFEED1] text-[#C25E0A] border-[#F5CBA0]',
+                badgeClass: 'bg-[#D97706] text-white',
                 icon: AlertTriangle,
-                iconClass: 'text-[#E88300]',
+                iconClass: 'text-white',
             };
         case 'cancelled':
             return {
-                badgeClass: 'bg-[#FDECF2] text-[#C93266] border-[#F9C4D6]',
+                badgeClass: 'bg-[#C91F47] text-white',
                 icon: Ban,
-                iconClass: 'text-[#F45288]',
+                iconClass: 'text-white',
             };
         default:
             return {
-                badgeClass: 'bg-[#F4F3F8] text-[#6B677C] border-[#E4E1EE]',
+                badgeClass: 'bg-[#475569] text-white',
                 icon: Clock,
-                iconClass: 'text-[#8A859D]',
+                iconClass: 'text-white',
             };
     }
 };
@@ -187,8 +187,7 @@ const getCustomerInitials = (customer) => {
     <AuthenticatedLayout :wide="true">
         <template #header>
             <AdminPageHeader
-                title="Gestión de Pedidos"
-                subtitle="Consulta global y supervisión administrativa de pedidos."
+                title="Pedidos"
                 :icon-component="ClipboardList"
                 accent="blue"
                 compact-mobile
@@ -200,32 +199,29 @@ const getCustomerInitials = (customer) => {
             />
         </template>
 
-        <div class="py-5 sm:py-7 bg-[#F8F7FC] min-h-[calc(100vh-8rem)]">
-            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8 space-y-5 font-sans antialiased text-[#1E1545]">
+        <div class="py-4 sm:py-6 min-h-[calc(100vh-8rem)]">
+            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1850px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5 font-sans antialiased text-[#0B1F3A]">
 
                 <!-- 1. BARRA DE BÚSQUEDA Y FILTROS -->
-                <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] border border-[#E6E4F0] space-y-3.5">
+                <section class="bg-white rounded-[22px] p-4 sm:p-5 shadow-[0_8px_24px_-16px_rgba(11,31,58,0.16)] border border-[#D4E4F4] space-y-3">
                     <div class="flex flex-col lg:flex-row lg:items-end gap-3">
                         <!-- Buscador -->
                         <div class="flex-1 min-w-0">
-                            <label class="text-[11px] font-bold text-[#7D7890] uppercase tracking-wider block mb-1.5">
-                                Búsqueda rápida
-                            </label>
                             <div class="flex items-center gap-2">
                                 <div class="relative flex-1">
-                                    <Search class="w-4 h-4 text-[#8A859D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    <Search class="w-4 h-4 text-[#5A7490] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                                     <input
                                         v-model="search"
                                         @input="onSearchInput"
                                         type="text"
-                                        placeholder="Folio, cliente, apodo o código..."
-                                        class="w-full h-10 pl-10 pr-9 rounded-xl border-[#E4E1EE] bg-[#F8F7FC] focus:bg-white text-xs sm:text-sm text-[#1E1545] placeholder-[#8A859D] focus:border-[#598FEF] focus:ring-2 focus:ring-[#598FEF]/20 transition"
+                                        placeholder="Buscar por folio, cliente o apodo..."
+                                        class="w-full h-10 pl-10 pr-9 rounded-xl border-[#BFD6EC] bg-[#F4F9FD] focus:bg-white text-xs sm:text-sm text-[#0B1F3A] placeholder-[#6B829C] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 transition"
                                     />
                                     <button
                                         v-if="search"
                                         type="button"
                                         @click="clearSearch"
-                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg text-[#8A859D] hover:text-[#1E1545] hover:bg-[#ECEAF3] flex items-center justify-center cursor-pointer transition"
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full text-[#5A7490] hover:text-[#0B1F3A] hover:bg-[#E2EEF9] flex items-center justify-center cursor-pointer transition"
                                         aria-label="Borrar búsqueda"
                                     >
                                         <X class="w-3.5 h-3.5" />
@@ -236,44 +232,43 @@ const getCustomerInitials = (customer) => {
                                 <button
                                     type="button"
                                     @click="showDateFilters = !showDateFilters"
-                                    class="lg:hidden h-10 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer relative"
+                                    class="lg:hidden h-10 px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer relative"
                                     :class="showDateFilters || hasDateFilter
-                                        ? 'bg-[#EEF4FE] border-[#C5DAFC] text-[#3B76DF]'
-                                        : 'bg-[#F8F7FC] border-[#E4E1EE] text-[#5B5670] hover:bg-[#F4F3F8]'"
+                                        ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white'
+                                        : 'bg-[#F4F9FD] border-[#BFD6EC] text-[#0B1F3A]'"
                                 >
-                                    <Calendar class="w-4 h-4" />
+                                    <Calendar class="w-3.5 h-3.5" />
                                     <span>Fechas</span>
-                                    <span v-if="hasDateFilter" class="w-2 h-2 rounded-full bg-[#598FEF]" />
                                 </button>
                             </div>
                         </div>
 
                         <!-- Rango de fechas (siempre visible en escritorio, desplegable en móvil) -->
                         <div
-                            class="grid-cols-2 gap-3 lg:w-[340px] shrink-0"
+                            class="grid-cols-2 gap-2.5 lg:w-[330px] shrink-0"
                             :class="showDateFilters || hasDateFilter ? 'grid' : 'hidden lg:grid'"
                         >
                             <div>
-                                <label class="text-[11px] font-bold text-[#7D7890] uppercase tracking-wider block mb-1.5">
+                                <label class="text-[10.5px] font-bold text-[#5A7490] uppercase tracking-wider block mb-1">
                                     Desde
                                 </label>
                                 <input
                                     v-model="dateFrom"
                                     @change="applyFilters"
                                     type="date"
-                                    class="w-full h-10 px-3 rounded-xl border-[#E4E1EE] bg-[#F8F7FC] focus:bg-white text-xs font-medium text-[#1E1545] focus:border-[#598FEF] focus:ring-2 focus:ring-[#598FEF]/20 transition"
+                                    class="w-full h-10 px-3 rounded-xl border-[#BFD6EC] bg-[#F4F9FD] focus:bg-white text-xs font-semibold text-[#0B1F3A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 transition"
                                 />
                             </div>
 
                             <div>
-                                <label class="text-[11px] font-bold text-[#7D7890] uppercase tracking-wider block mb-1.5">
+                                <label class="text-[10.5px] font-bold text-[#5A7490] uppercase tracking-wider block mb-1">
                                     Hasta
                                 </label>
                                 <input
                                     v-model="dateTo"
                                     @change="applyFilters"
                                     type="date"
-                                    class="w-full h-10 px-3 rounded-xl border-[#E4E1EE] bg-[#F8F7FC] focus:bg-white text-xs font-medium text-[#1E1545] focus:border-[#598FEF] focus:ring-2 focus:ring-[#598FEF]/20 transition"
+                                    class="w-full h-10 px-3 rounded-xl border-[#BFD6EC] bg-[#F4F9FD] focus:bg-white text-xs font-semibold text-[#0B1F3A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 transition"
                                 />
                             </div>
                         </div>
@@ -283,7 +278,7 @@ const getCustomerInitials = (customer) => {
                             <button
                                 @click="resetFilters"
                                 type="button"
-                                class="w-full lg:w-auto h-10 px-3.5 rounded-xl text-xs font-semibold text-[#C93266] bg-[#FDECF2] hover:bg-[#FCE0EA] border border-[#F9C4D6] inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                                class="w-full lg:w-auto h-10 px-4 rounded-full text-xs font-bold text-white bg-[#C91F47] hover:bg-[#A8163A] inline-flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm"
                             >
                                 <X class="w-3.5 h-3.5" />
                                 <span>Limpiar</span>
@@ -291,32 +286,29 @@ const getCustomerInitials = (customer) => {
                         </div>
                     </div>
 
-                    <!-- Chips de estado + contador -->
-                    <div class="pt-3 border-t border-[#F0EEF7] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <!-- Chips de estado -->
+                    <div class="pt-3 border-t border-[#E2EEF9] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1">
                             <button
                                 v-for="opt in statusOptions"
                                 :key="opt.key"
                                 type="button"
                                 @click="selectStatus(opt.key)"
-                                class="px-3 py-1.5 rounded-xl text-xs font-semibold border whitespace-nowrap transition cursor-pointer shrink-0"
+                                class="px-3.5 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap transition cursor-pointer shrink-0"
                                 :class="status === opt.key
-                                    ? 'bg-[#5F5DC4] text-white border-[#5F5DC4] shadow-sm'
-                                    : 'bg-[#F8F7FC] text-[#5B5670] border-[#E4E1EE] hover:bg-[#ECECFB]/70 hover:border-[#DCD9F4] hover:text-[#5F5DC4]'"
+                                    ? 'bg-[#0B1F3A] text-white border-[#0B1F3A] shadow-sm'
+                                    : 'bg-[#F4F9FD] text-[#3A5470] border-[#D4E4F4] hover:border-[#4F46E5] hover:text-[#0B1F3A]'"
                             >
                                 {{ opt.label }}
                             </button>
                         </div>
 
-                        <div class="flex items-center justify-between sm:justify-end gap-2 text-xs text-[#7D7890] shrink-0 tabular-nums">
+                        <div v-if="hasActiveFilters()" class="flex items-center gap-2 text-xs text-[#5A7490] shrink-0 tabular-nums">
                             <span>
-                                <strong class="text-[#1E1545] font-bold">{{ orders.total }}</strong>
-                                {{ orders.total === 1 ? 'pedido encontrado' : 'pedidos encontrados' }}
+                                <strong class="text-[#0B1F3A] font-bold">{{ orders.total }}</strong>
+                                {{ orders.total === 1 ? 'resultado' : 'resultados' }}
                             </span>
-                            <span
-                                v-if="hasActiveFilters()"
-                                class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EEF4FE] text-[#3B76DF] border border-[#C5DAFC]"
-                            >
+                            <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#2B95E0] text-white">
                                 Filtrado
                             </span>
                         </div>
@@ -324,10 +316,10 @@ const getCustomerInitials = (customer) => {
                 </section>
 
                 <!-- 2A. VISTA ESCRITORIO (TABLA LIMPIA) -->
-                <section class="hidden lg:block bg-white rounded-2xl shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] border border-[#E6E4F0] overflow-hidden">
+                <section class="hidden lg:block bg-white rounded-2xl shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] border border-[#D4E4F4] overflow-hidden">
                     <div v-if="orders.data.length > 0" class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
-                            <thead class="bg-[#F8F7FC] border-b border-[#F0EEF7] text-[11px] font-bold text-[#7D7890] uppercase tracking-wider">
+                            <thead class="bg-[#F4F9FD] border-b border-[#F0EEF7] text-[11px] font-bold text-[#7D7890] uppercase tracking-wider">
                                 <tr>
                                     <th scope="col" class="py-3.5 px-6">Folio</th>
                                     <th scope="col" class="py-3.5 px-4">Cliente</th>
@@ -341,13 +333,13 @@ const getCustomerInitials = (customer) => {
                                 <tr
                                     v-for="order in orders.data"
                                     :key="order.id"
-                                    class="hover:bg-[#F8F7FC]/85 transition-colors group"
+                                    class="hover:bg-[#F4F9FD]/85 transition-colors group"
                                 >
                                     <!-- Folio -->
                                     <td class="py-3.5 px-6 whitespace-nowrap">
                                         <Link
                                             :href="route('admin.orders.show', order.id)"
-                                            class="font-extrabold text-[#1E1545] group-hover:text-[#5F5DC4] text-sm tabular-nums transition"
+                                            class="font-extrabold text-[#0B1F3A] group-hover:text-[#4F46E5] text-sm tabular-nums transition"
                                         >
                                             {{ order.folio }}
                                         </Link>
@@ -363,7 +355,7 @@ const getCustomerInitials = (customer) => {
                                     <td class="py-3.5 px-4">
                                         <div class="space-y-1">
                                             <div class="flex items-center gap-2 flex-wrap">
-                                                <span class="font-bold text-[#1E1545]">
+                                                <span class="font-bold text-[#0B1F3A]">
                                                     {{ getCustomerPrimaryName(order.customer) }}
                                                 </span>
                                                 <span
@@ -375,10 +367,10 @@ const getCustomerInitials = (customer) => {
                                             </div>
                                             <div>
                                                 <span
-                                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
                                                     :class="order.customer?.has_account
-                                                        ? 'bg-[#DCF6F6] text-[#077B79] border-[#99E6E5]'
-                                                        : 'bg-[#F4F3F8] text-[#6B677C] border-[#E4E1EE]'"
+                                                        ? 'bg-[#10B981]'
+                                                        : 'bg-[#475569]'"
                                                 >
                                                     {{ order.customer?.has_account ? 'Con cuenta' : 'Sin cuenta' }}
                                                 </span>
@@ -387,7 +379,7 @@ const getCustomerInitials = (customer) => {
                                     </td>
 
                                     <!-- Fecha -->
-                                    <td class="py-3.5 px-4 text-xs font-medium text-[#5B5670] whitespace-nowrap tabular-nums">
+                                    <td class="py-3.5 px-4 text-xs font-medium text-[#5A7490] whitespace-nowrap tabular-nums">
                                         {{ order.created_at }}
                                     </td>
 
@@ -396,23 +388,23 @@ const getCustomerInitials = (customer) => {
                                         <div class="inline-flex flex-wrap items-center justify-center gap-1.5">
                                             <span
                                                 v-if="order.fixed_quantity > 0"
-                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#ECECFB] text-[#5F5DC4] border border-[#DCD9F4]"
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[#4F46E5] text-white"
                                             >
-                                                <Tag class="w-3.5 h-3.5 shrink-0" />
+                                                <Tag class="w-3 h-3 shrink-0" />
                                                 <span>{{ order.fixed_quantity }} {{ order.fixed_quantity === 1 ? 'fijo' : 'fijos' }}</span>
                                             </span>
 
                                             <span
                                                 v-if="order.exchange_quantity > 0"
-                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#DCF6F6] text-[#077B79] border border-[#99E6E5]"
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[#2B95E0] text-white"
                                             >
-                                                <RefreshCw class="w-3.5 h-3.5 shrink-0" />
+                                                <RefreshCw class="w-3 h-3 shrink-0" />
                                                 <span>{{ order.exchange_quantity }} cambio</span>
                                             </span>
 
                                             <span
                                                 v-if="order.fixed_quantity <= 0 && order.exchange_quantity <= 0"
-                                                class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F4F3F8] text-[#6B677C] border border-[#E4E1EE]"
+                                                class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-[#0B1F3A] text-white"
                                             >
                                                 {{ order.total_bottles }} env.
                                             </span>
@@ -422,7 +414,7 @@ const getCustomerInitials = (customer) => {
                                     <!-- Estado -->
                                     <td class="py-3.5 px-4 whitespace-nowrap">
                                         <span
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold"
                                             :class="getStatusMeta(order.status).badgeClass"
                                         >
                                             <component
@@ -438,7 +430,7 @@ const getCustomerInitials = (customer) => {
                                     <td class="py-3.5 px-6 text-right whitespace-nowrap">
                                         <Link
                                             :href="route('admin.orders.show', order.id)"
-                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#3B76DF] bg-[#EEF4FE] hover:bg-[#598FEF] hover:text-white border border-[#C5DAFC] hover:border-[#598FEF] transition shadow-sm"
+                                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-[#0B1F3A] bg-[#F4F9FD] hover:bg-[#0B1F3A] hover:text-white border border-[#BFD6EC] hover:border-[#0B1F3A] transition"
                                         >
                                             <Eye class="w-3.5 h-3.5" />
                                             <span>Ver detalle</span>
@@ -449,110 +441,106 @@ const getCustomerInitials = (customer) => {
                         </table>
                     </div>
 
-                    <div v-if="orders.total > 0" class="px-6 py-2.5 bg-[#F8F7FC] border-t border-[#F0EEF7]">
+                    <div v-if="orders.total > 0" class="px-6 py-2.5 bg-[#F4F9FD] border-t border-[#F0EEF7]">
                         <PaginationBar :paginator="orders" item-label="pedidos" />
                     </div>
                 </section>
 
-                <!-- 2B. VISTA CELULAR (TARJETAS MODERNAS Y TÁCTILES) -->
+                <!-- 2B. VISTA CELULAR (TARJETAS EJECUTIVAS CON BLOQUE SÓLIDO DE CANTIDAD) -->
                 <div v-if="orders.data.length > 0" class="lg:hidden space-y-3">
                     <Link
                         v-for="order in orders.data"
                         :key="`mob-${order.id}`"
                         :href="route('admin.orders.show', order.id)"
-                        class="block bg-white rounded-2xl border border-[#E6E4F0] shadow-[0_2px_10px_-6px_rgba(30,21,69,0.08)] p-4 space-y-3 active:scale-[0.99] transition"
+                        class="block bg-white rounded-[22px] border border-[#D4E4F4] shadow-[0_6px_20px_-12px_rgba(11,31,58,0.16)] p-4 space-y-3 active:scale-[0.99] transition"
                     >
-                        <!-- Cabecera tarjeta: Folio + Zona + Estado -->
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-sm font-extrabold text-[#1E1545] tabular-nums">
-                                    {{ order.folio }}
-                                </span>
-                                <span
-                                    v-if="order.delivery_zone_label"
-                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#F4F3F8] text-[#5B5670] border border-[#E4E1EE] truncate"
-                                >
-                                    <MapPin class="w-2.5 h-2.5 text-[#598FEF] shrink-0" />
-                                    <span class="truncate">{{ order.delivery_zone_label }}</span>
-                                </span>
-                            </div>
-
-                            <span
-                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0"
-                                :class="getStatusMeta(order.status).badgeClass"
-                            >
-                                <component
-                                    :is="getStatusMeta(order.status).icon"
-                                    class="w-3 h-3 shrink-0"
-                                    :class="getStatusMeta(order.status).iconClass"
-                                />
-                                <span>{{ order.status_label }}</span>
-                            </span>
-                        </div>
-
-                        <!-- Cliente + Fecha -->
-                        <div class="flex items-center gap-3 min-w-0">
+                        <!-- Fila principal: Bloque sólido de cantidad + identidad + estado -->
+                        <div class="flex items-start gap-3.5">
+                            <!-- Bloque sólido de cantidad coloreado por estado -->
                             <div
-                                class="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 border"
-                                :class="order.customer?.has_account
-                                    ? 'bg-[#DCF6F6] text-[#077B79] border-[#99E6E5]'
-                                    : 'bg-[#FFEED1] text-[#9A5508] border-[#F3DFC2]'"
+                                class="w-[52px] h-[52px] rounded-2xl flex flex-col items-center justify-center shrink-0 shadow-sm text-white"
+                                :class="order.status === 'delivered'
+                                    ? 'bg-[#10B981]'
+                                    : order.status === 'in_route'
+                                        ? 'bg-[#2B95E0]'
+                                        : order.status === 'confirmed'
+                                            ? 'bg-[#4F46E5]'
+                                            : order.status === 'in_process'
+                                                ? 'bg-[#0891B2]'
+                                                : (order.status === 'cancelled' || order.status === 'incident')
+                                                    ? 'bg-[#C91F47]'
+                                                    : 'bg-[#D97706]'"
                             >
-                                {{ getCustomerInitials(order.customer) }}
+                                <span class="text-xl font-extrabold tabular-nums leading-none" style="font-family: 'Outfit', sans-serif;">
+                                    {{ order.fixed_quantity > 0 && order.exchange_quantity <= 0
+                                        ? order.fixed_quantity
+                                        : (order.exchange_quantity > 0 && order.fixed_quantity <= 0 ? order.exchange_quantity : order.total_bottles) }}
+                                </span>
+                                <span class="text-[9px] font-bold uppercase tracking-wider text-white/90 mt-0.5 leading-none">
+                                    {{ order.fixed_quantity > 0 && order.exchange_quantity <= 0
+                                        ? (order.fixed_quantity === 1 ? 'fijo' : 'fijos')
+                                        : (order.exchange_quantity > 0 && order.fixed_quantity <= 0 ? 'cambio' : '20L') }}
+                                </span>
                             </div>
 
-                            <div class="min-w-0 flex-1">
-                                <p class="text-sm font-bold text-[#1E1545] truncate">
-                                    {{ getCustomerPrimaryName(order.customer) }}
-                                    <span v-if="getCustomerSecondaryNickname(order.customer)" class="text-xs font-normal text-[#7D7890]">
-                                        {{ getCustomerSecondaryNickname(order.customer) }}
+                            <!-- Identidad del cliente + estado -->
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-[15px] font-bold text-[#0B1F3A] leading-tight break-words" style="font-family: 'Outfit', sans-serif;">
+                                            {{ order.customer?.nickname || getCustomerPrimaryName(order.customer) }}
+                                        </p>
+                                        <p
+                                            v-if="order.customer?.nickname && order.customer?.name"
+                                            class="text-xs font-medium text-[#52657A] leading-snug break-words mt-0.5"
+                                        >
+                                            {{ order.customer.name }}
+                                        </p>
+                                    </div>
+
+                                    <span
+                                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0"
+                                        :class="getStatusMeta(order.status).badgeClass"
+                                    >
+                                        <component
+                                            :is="getStatusMeta(order.status).icon"
+                                            class="w-3 h-3 shrink-0"
+                                            :class="getStatusMeta(order.status).iconClass"
+                                        />
+                                        <span>{{ order.status_label }}</span>
                                     </span>
-                                </p>
-                                <p class="text-[11px] text-[#7D7890] flex items-center gap-1.5 mt-0.5 tabular-nums truncate">
-                                    <span class="font-semibold" :class="order.customer?.has_account ? 'text-[#077B79]' : 'text-[#6B677C]'">
-                                        {{ order.customer?.has_account ? 'Con cuenta' : 'Sin cuenta' }}
+                                </div>
+
+                                <!-- Folio + Zona en línea limpia -->
+                                <div class="flex items-center gap-2 flex-wrap pt-0.5">
+                                    <span class="font-mono text-[11px] font-bold text-white bg-[#0B1F3A] px-2.5 py-0.5 rounded-full tabular-nums">
+                                        {{ order.folio }}
                                     </span>
-                                    <span>·</span>
-                                    <span class="truncate">{{ order.created_at }}</span>
-                                </p>
+                                    <span
+                                        v-if="order.delivery_zone_label"
+                                        class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#475569]"
+                                    >
+                                        <MapPin class="w-3 h-3 text-[#2B95E0] shrink-0" />
+                                        <span>{{ order.delivery_zone_label }}</span>
+                                    </span>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Pie tarjeta: Envases (20L) + Acción -->
-                        <div class="pt-3 border-t border-[#F0EEF7] flex items-center justify-between gap-2">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <span
-                                    v-if="order.fixed_quantity > 0"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#ECECFB] text-[#5F5DC4] border border-[#DCD9F4] tabular-nums"
-                                >
-                                    <Tag class="w-3.5 h-3.5 shrink-0" />
-                                    <span>{{ order.fixed_quantity }} {{ order.fixed_quantity === 1 ? 'fijo (20L)' : 'fijos (20L)' }}</span>
-                                </span>
+                        <!-- Pie compacto: fecha + ver detalle -->
+                        <div class="pt-2.5 border-t border-[#E2EEF9] flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-medium text-[#5A7490] tabular-nums">
+                                {{ order.created_at }}
+                            </span>
 
-                                <span
-                                    v-if="order.exchange_quantity > 0"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#DCF6F6] text-[#077B79] border border-[#99E6E5] tabular-nums"
-                                >
-                                    <RefreshCw class="w-3.5 h-3.5 shrink-0" />
-                                    <span>{{ order.exchange_quantity }} cambio (20L)</span>
-                                </span>
-
-                                <span
-                                    v-if="order.fixed_quantity <= 0 && order.exchange_quantity <= 0"
-                                    class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F4F3F8] text-[#6B677C] border border-[#E4E1EE] tabular-nums"
-                                >
-                                    {{ order.total_bottles }} env.
-                                </span>
-                            </div>
-
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold text-[#3B76DF] bg-[#EEF4FE] border border-[#C5DAFC] shrink-0">
-                                <span>Ver</span>
+                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold text-white bg-[#4F46E5] shrink-0">
+                                <span>Ver detalle</span>
                                 <ArrowUpRight class="w-3.5 h-3.5" />
                             </span>
                         </div>
                     </Link>
 
-                    <div v-if="orders.total > 0" class="bg-white rounded-2xl border border-[#E6E4F0] px-4 py-2 shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)]">
+                    <div v-if="orders.total > 0" class="bg-white rounded-[22px] border border-[#D4E4F4] px-4 py-2.5 shadow-sm">
                         <PaginationBar :paginator="orders" item-label="pedidos" />
                     </div>
                 </div>
@@ -560,23 +548,23 @@ const getCustomerInitials = (customer) => {
                 <!-- 3. ESTADO VACÍO -->
                 <section
                     v-if="orders.data.length === 0"
-                    class="bg-white rounded-2xl shadow-[0_2px_10px_-6px_rgba(30,21,69,0.06)] border border-[#E6E4F0] py-14 px-5 text-center"
+                    class="bg-white rounded-[22px] shadow-[0_8px_24px_-16px_rgba(11,31,58,0.16)] border border-[#D4E4F4] py-14 px-5 text-center"
                 >
                     <div class="max-w-md mx-auto space-y-3">
-                        <div class="h-14 w-14 rounded-2xl bg-[#EEF4FE] text-[#598FEF] border border-[#C5DAFC] flex items-center justify-center mx-auto">
+                        <div class="h-14 w-14 rounded-2xl bg-[#2B95E0] text-white flex items-center justify-center mx-auto shadow-sm">
                             <PackageOpen class="w-7 h-7" />
                         </div>
-                        <h4 class="text-base font-bold text-[#1E1545]">
+                        <h4 class="text-base font-bold text-[#0B1F3A]">
                             No se encontraron pedidos
                         </h4>
-                        <p class="text-xs sm:text-sm text-[#7D7890] leading-relaxed">
-                            No existen pedidos que coincidan con los filtros o parámetros de búsqueda aplicados.
+                        <p class="text-xs sm:text-sm text-[#5A7490] leading-relaxed">
+                            No existen pedidos que coincidan con los filtros aplicados.
                         </p>
                         <div v-if="hasActiveFilters()" class="pt-2 flex justify-center">
                             <button
                                 type="button"
                                 @click="resetFilters"
-                                class="px-4 py-2 rounded-xl text-xs font-semibold text-[#C93266] bg-[#FDECF2] hover:bg-[#FCE0EA] border border-[#F9C4D6] transition cursor-pointer"
+                                class="px-4 py-2 rounded-full text-xs font-bold text-white bg-[#C91F47] hover:bg-[#A8163A] transition cursor-pointer shadow-sm"
                             >
                                 Limpiar filtros
                             </button>

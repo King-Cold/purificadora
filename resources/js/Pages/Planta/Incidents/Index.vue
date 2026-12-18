@@ -1,6 +1,5 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -8,7 +7,12 @@ import {
     AlertTriangle,
     Camera,
     CheckCircle2,
+    Factory,
+    Minus,
     Plus,
+    Search,
+    Trash2,
+    Truck,
     X,
 } from 'lucide-vue-next';
 
@@ -20,6 +24,8 @@ const props = defineProps({
 
 const page = usePage();
 const incidentFilter = ref('pendientes'); // 'pendientes' | 'resueltas' | 'todas'
+const originFilter = ref('todos'); // 'todos' | 'planta' | 'reparto'
+const searchQuery = ref('');
 
 const handleIncidentsEscape = (e) => {
     if (e.key !== 'Escape') return;
@@ -34,6 +40,8 @@ useAutoRefreshOnFocus(['inventoryState', 'customersWithFixed'], {
     shouldSkip: () => showIncidentModal.value || Boolean(previewModalUrl.value) || incidentForm.processing,
 });
 
+const isRepartoStage = (stage) => ['en_camion', 'carga', 'carga_camion', 'ruta'].includes(stage);
+
 const allIncidents = computed(() => props.inventoryState?.incidents || []);
 const pendingIncidents = computed(() =>
     allIncidents.value.filter((i) => i.status === 'pendiente_resolucion')
@@ -41,16 +49,45 @@ const pendingIncidents = computed(() =>
 const resolvedIncidents = computed(() =>
     allIncidents.value.filter((i) => i.status !== 'pendiente_resolucion')
 );
+
 const filteredIncidents = computed(() => {
-    if (incidentFilter.value === 'pendientes') return pendingIncidents.value;
-    if (incidentFilter.value === 'resueltas') return resolvedIncidents.value;
-    return allIncidents.value;
+    let list = allIncidents.value;
+    if (incidentFilter.value === 'pendientes') list = pendingIncidents.value;
+    else if (incidentFilter.value === 'resueltas') list = resolvedIncidents.value;
+
+    if (originFilter.value === 'planta') {
+        list = list.filter((i) => !isRepartoStage(i.stage));
+    } else if (originFilter.value === 'reparto') {
+        list = list.filter((i) => isRepartoStage(i.stage));
+    }
+
+    const q = searchQuery.value.trim().toLowerCase();
+    if (q) {
+        list = list.filter((i) => {
+            const haystack = [
+                translateDamageType(i.damage_type),
+                translateStage(i.stage),
+                i.notes || '',
+                i.customer?.nickname || '',
+                i.customer?.name || '',
+                i.order?.folio || '',
+                i.reported_by_user?.name || '',
+                i.bottle_type || '',
+            ]
+                .join(' ')
+                .toLowerCase();
+            return haystack.includes(q);
+        });
+    }
+
+    return list;
 });
 
 const totalUnlocated = computed(() => Number(props.inventoryState?.balances?.exchange_unlocated || 0));
-const totalOpenIssues = computed(() => pendingIncidents.value.length + (totalUnlocated.value > 0 ? 1 : 0));
 
-// Reporte unificado de incidencia
+// =========================================================================
+// REPORTE UNIFICADO DE INCIDENCIA
+// =========================================================================
 const showIncidentModal = ref(false);
 const incidentPlace = ref('plant_empty');
 const photoPreviewUrl = ref(null);
@@ -68,6 +105,48 @@ const incidentForm = useForm({
     notes: '',
     photo: null,
 });
+
+const damageTypeOptions = [
+    { value: 'rotura', label: 'Roto' },
+    { value: 'fisura', label: 'Fisura' },
+    { value: 'contaminacion', label: 'Contaminado' },
+    { value: 'deformacion', label: 'Deformado' },
+    { value: 'otro', label: 'Otro' },
+];
+
+const quickNotePresets = computed(() => {
+    if (incidentForm.location_status === 'sin_localizar') {
+        return ['Faltante en conteo', 'No aparece en almacén', 'Faltante al descargar'];
+    }
+    return ['Golpe al descargar', 'Fisura en la base', 'Cuello fracturado', 'Mal olor / sucio'];
+});
+
+const exchangePlaceOptions = computed(() => {
+    const b = props.inventoryState?.balances || {};
+    return [
+        { value: 'plant_empty', label: 'Vacíos Planta', stock: Number(b.exchange_empty_available || 0) },
+        { value: 'plant_full', label: 'Llenos Planta', stock: Number(b.exchange_full_available || 0) },
+        { value: 'truck_full', label: 'Llenos Camión', stock: Number(b.truck_full_available || 0) },
+        { value: 'truck_empty', label: 'Vacíos Camión', stock: Number(b.truck_empty_collected || 0) },
+    ];
+});
+
+const selectedPlaceStock = computed(() => {
+    if (incidentForm.bottle_type !== 'cambio') return null;
+    const found = exchangePlaceOptions.value.find((o) => o.value === incidentPlace.value);
+    return found ? found.stock : 0;
+});
+
+const maxQuantityAllowed = computed(() => {
+    if (incidentForm.bottle_type === 'cambio') {
+        return Math.max(1, Number(selectedPlaceStock.value || 0));
+    }
+    return 99;
+});
+
+const isSelectedPlaceEmpty = computed(() =>
+    incidentForm.bottle_type === 'cambio' && Number(selectedPlaceStock.value || 0) <= 0
+);
 
 const clearPhoto = () => {
     incidentForm.photo = null;
@@ -91,10 +170,9 @@ const openIncidentModal = () => {
     incidentForm.bottle_type = 'cambio';
     incidentForm.customer_id = '';
     incidentForm.order_item_id = '';
-    const b = props.inventoryState?.balances || {};
-    incidentPlace.value = Number(b.exchange_empty_available || 0) > 0 ? 'plant_empty' : 'plant_full';
-    incidentForm.stage = 'almacen_vacio';
-    incidentForm.bottle_condition = 'empty';
+    const firstWithStock = exchangePlaceOptions.value.find((o) => o.stock > 0);
+    incidentPlace.value = firstWithStock ? firstWithStock.value : 'plant_empty';
+    syncExchangePlace();
     incidentForm.location_status = 'separado';
     incidentForm.quantity = 1;
     incidentForm.damage_type = 'rotura';
@@ -118,22 +196,33 @@ const syncExchangePlace = () => {
         incidentForm.stage = 'en_camion';
         incidentForm.bottle_condition = 'empty';
     }
+    if (incidentForm.quantity > maxQuantityAllowed.value) {
+        incidentForm.quantity = maxQuantityAllowed.value;
+    }
 };
 
 watch(incidentPlace, syncExchangePlace);
-watch(() => incidentForm.bottle_type, (type) => {
-    if (type === 'cambio') {
-        incidentForm.customer_id = '';
-        incidentForm.order_item_id = '';
-        syncExchangePlace();
-    } else {
-        incidentForm.location_status = 'separado';
-        incidentForm.stage = 'recepcion';
+watch(
+    () => incidentForm.bottle_type,
+    (type) => {
+        if (type === 'cambio') {
+            incidentForm.customer_id = '';
+            incidentForm.order_item_id = '';
+            syncExchangePlace();
+        } else {
+            incidentForm.location_status = 'separado';
+            incidentForm.stage = 'recepcion';
+        }
     }
-});
+);
+
+const adjustQty = (delta) => {
+    const next = (Number(incidentForm.quantity) || 1) + delta;
+    incidentForm.quantity = Math.min(maxQuantityAllowed.value, Math.max(1, next));
+};
 
 const submitIncident = () => {
-    if (incidentForm.processing) return;
+    if (incidentForm.processing || isSelectedPlaceEmpty.value) return;
     syncExchangePlace();
     incidentForm.post(route('planta.inventory.incidents.store'), {
         forceFormData: true,
@@ -164,6 +253,7 @@ const translateDamageType = (type) => {
         fisura: 'Fisura o fuga',
         contaminacion: 'Contaminado',
         deformacion: 'Deformado',
+        falta_no_localizado: 'Sin localizar',
         otro: 'Otro',
     };
     return map[type] || type;
@@ -171,19 +261,27 @@ const translateDamageType = (type) => {
 
 const translateStage = (stage) => {
     const map = {
-        recepcion: 'Planta (Vacíos)',
-        almacen_vacio: 'Planta (Vacíos)',
-        lavado: 'Planta',
-        llenado: 'Planta',
-        almacen: 'Planta (Llenos)',
-        almacen_planta: 'Planta (Llenos)',
-        preparado: 'Planta (Listos)',
+        recepcion: 'Planta · Vacíos',
+        almacen_vacio: 'Planta · Vacíos',
+        lavado: 'Planta · Lavado',
+        llenado: 'Planta · Llenado',
+        almacen: 'Planta · Llenos',
+        almacen_planta: 'Planta · Llenos',
+        preparado: 'Planta · Listos',
         carga: 'Carga a camión',
         carga_camion: 'Carga a camión',
         en_camion: 'En camión',
         ruta: 'En ruta',
     };
     return map[stage] || stage;
+};
+
+const getIncidentTileClass = (inc) => {
+    if (inc.status !== 'pendiente_resolucion') return 'bg-[#10B981] text-white';
+    if (inc.location_status === 'sin_localizar' || inc.damage_type === 'falta_no_localizado') {
+        return 'bg-[#D97706] text-white';
+    }
+    return 'bg-[#C91F47] text-white';
 };
 </script>
 
@@ -194,10 +292,10 @@ const translateStage = (stage) => {
         <div class="planta-page bg-[#EBF3FA] min-h-full pb-28 md:pb-12">
             <!-- Encabezado sólido marino profundo -->
             <header class="relative -mt-px w-full overflow-hidden bg-[#0C2D48] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-[0_14px_32px_-16px_rgba(12,45,72,0.45)]">
-                <div class="relative z-10 mx-auto w-full max-w-[98%] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-6 sm:pb-7 flex items-end justify-between gap-3">
+                <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-6 sm:pb-7 flex items-end justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.05em] text-[#7CC4F8]">
-                            Planta · Control y Almacén
+                            Planta y Reparto · Control de envases
                         </p>
                         <h1 class="planta-display text-[24px] sm:text-[32px] font-bold tracking-[-0.025em] text-white leading-tight mt-0.5">
                             Incidencias
@@ -217,312 +315,544 @@ const translateStage = (stage) => {
                 </div>
             </header>
 
-            <div class="mx-auto w-full max-w-[98%] 2xl:max-w-[1600px] px-3.5 sm:px-6 lg:px-8 pt-5 space-y-4">
+            <div class="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 space-y-4">
 
                 <!-- Errores globales -->
                 <div
                     v-if="Object.keys(page.props.errors || {}).length > 0"
-                    class="p-4 rounded-2xl bg-[#FCECEF] border border-[#C91F47]/25 text-[#9F1239] flex items-center gap-3"
+                    class="p-3.5 rounded-[20px] bg-white border border-[#F0BAC7] text-[#C91F47] flex items-center gap-3 shadow-sm"
                     role="alert"
                 >
-                    <AlertTriangle class="w-5 h-5 text-[#C91F47] shrink-0" />
+                    <div class="h-9 w-9 rounded-xl bg-[#C91F47] text-white flex items-center justify-center shrink-0">
+                        <AlertTriangle class="w-4 h-4" />
+                    </div>
                     <div class="text-xs sm:text-sm font-semibold">
                         <p v-for="(err, key) in page.props.errors" :key="key">{{ err }}</p>
                     </div>
                 </div>
 
-                <!-- MÓVIL: TIRA COMPACTA DE 3 CIFRAS -->
-                <section class="sm:hidden bg-white rounded-2xl border border-[#D4E4F4] p-3 grid grid-cols-3 divide-x divide-[#F4F9FD] text-center shadow-sm">
-                    <div class="px-1">
-                        <span class="text-[11px] font-semibold text-[#64748B] block">Pendientes</span>
-                        <span class="text-xl font-black tabular-nums" :class="totalOpenIssues > 0 ? 'text-[#D99A27]' : 'text-[#26845B]'">{{ totalOpenIssues }}</span>
-                    </div>
-                    <div class="px-1">
-                        <span class="text-[11px] font-semibold text-[#64748B] block">Sin localizar</span>
-                        <span class="text-xl font-black text-[#0C2D48] tabular-nums">{{ totalUnlocated }}</span>
-                    </div>
-                    <div class="px-1">
-                        <span class="text-[11px] font-semibold text-[#64748B] block">Resueltas</span>
-                        <span class="text-xl font-black text-[#26845B] tabular-nums">{{ resolvedIncidents.length }}</span>
-                    </div>
-                </section>
-
-                <!-- 3 KPIS COMPACTOS EN ESCRITORIO CON ENCABEZADOS PÁLIDOS -->
-                <section class="hidden sm:grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="rounded-2xl border border-[#F5D9BA] bg-white overflow-hidden">
-                        <div class="bg-gradient-to-r from-[#FFF0DF] via-[#FFF6EB] to-[#FFFAF4] px-5 py-2.5 border-b border-[#F6DEC3] flex items-center justify-between">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#8A460D]">Pendientes Admin</p>
-                            <AlertTriangle v-if="totalOpenIssues > 0" class="w-4 h-4 text-[#C25E0A]" />
-                            <CheckCircle2 v-else class="w-4 h-4 text-[#26845B]" />
-                        </div>
-                        <div class="p-5 flex items-baseline justify-between gap-2">
-                            <p class="text-2xl sm:text-3xl font-bold tabular-nums" :class="totalOpenIssues > 0 ? 'text-[#C25E0A]' : 'text-[#26845B]'">
-                                {{ totalOpenIssues }}
-                            </p>
-                            <span class="text-xs text-[#64748B]">Por autorizar</span>
-                        </div>
-                    </div>
-
-                    <div class="rounded-2xl border border-[#F5CEDD] bg-white overflow-hidden">
-                        <div class="bg-gradient-to-r from-[#FDE9F1] via-[#FEF1F6] to-[#FFF8FB] px-5 py-2.5 border-b border-[#F6D3E1] flex items-center justify-between">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#8F1D47]">Sin localizar</p>
-                            <span class="px-2 py-0.5 rounded-md bg-white/85 border border-[#F3C5D7] text-[10px] font-bold text-[#C8235D]">En revisión</span>
-                        </div>
-                        <div class="p-5 flex items-baseline justify-between gap-2">
-                            <p class="text-2xl sm:text-3xl font-bold text-[#0C2D48] tabular-nums">{{ totalUnlocated }}</p>
-                            <span class="text-xs text-[#64748B]">Unidades</span>
-                        </div>
-                    </div>
-
-                    <div class="rounded-2xl border border-[#C3E5D3] bg-white overflow-hidden">
-                        <div class="bg-gradient-to-r from-[#E6F5ED] via-[#EFF9F4] to-[#F7FCFA] px-5 py-2.5 border-b border-[#CBE8D9] flex items-center justify-between">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#1B5E42]">Resueltas</p>
-                            <CheckCircle2 class="w-4 h-4 text-[#26845B]" />
-                        </div>
-                        <div class="p-5 flex items-baseline justify-between gap-2">
-                            <p class="text-2xl sm:text-3xl font-bold text-[#26845B] tabular-nums">{{ resolvedIncidents.length }}</p>
-                            <span class="text-xs text-[#64748B]">Cerradas</span>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- LISTA DE INCIDENCIAS -->
-                <section class="rounded-2xl border border-[#D4E4F4] bg-white overflow-hidden">
-                    <div class="bg-[#F4F9FD] px-5 sm:px-6 py-3.5 border-b border-[#ECEAF3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <h2 class="text-sm font-bold text-[#0C2D48]">Bitácora de incidencias</h2>
-
-                        <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#E7E4ED] self-start sm:self-auto">
-                            <button
-                                type="button"
-                                @click="incidentFilter = 'pendientes'"
-                                class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'pendientes' ? 'bg-[#0C2D48] text-white' : 'text-[#64748B] hover:text-[#0C2D48]'"
-                            >
-                                Pendientes ({{ pendingIncidents.length }})
-                            </button>
-                            <button
-                                type="button"
-                                @click="incidentFilter = 'resueltas'"
-                                class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'resueltas' ? 'bg-[#0C2D48] text-white' : 'text-[#64748B] hover:text-[#0C2D48]'"
-                            >
-                                Resueltas ({{ resolvedIncidents.length }})
-                            </button>
-                            <button
-                                type="button"
-                                @click="incidentFilter = 'todas'"
-                                class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                                :class="incidentFilter === 'todas' ? 'bg-[#0C2D48] text-white' : 'text-[#64748B] hover:text-[#0C2D48]'"
-                            >
-                                Todas
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="p-5 sm:p-6 space-y-4">
-
-                    <div
-                        v-if="totalUnlocated > 0 && incidentFilter !== 'resueltas'"
-                        class="p-3.5 rounded-xl bg-[#FEF3C7]/60 border border-[#D99A27]/30 flex items-center gap-2 text-xs text-[#92400E] font-semibold"
-                    >
-                        <AlertTriangle class="w-4 h-4 shrink-0" />
-                        <span>Hay {{ totalUnlocated }} botellón(es) de cambio sin localizar pendientes de resolución por Administración.</span>
-                    </div>
-
-                    <div v-if="filteredIncidents.length === 0" class="py-10 text-center space-y-1.5">
-                        <CheckCircle2 class="w-7 h-7 text-[#26845B] mx-auto" />
-                        <p class="text-sm font-bold text-[#0C2D48]">
-                            {{ incidentFilter === 'pendientes' ? 'Sin incidencias pendientes' : 'No hay incidencias en esta vista' }}
-                        </p>
-                        <p class="text-xs text-[#64748B]">Usa "Reportar incidencia" si detectas algún botellón dañado o faltante.</p>
-                    </div>
-
-                    <div v-else class="divide-y divide-[#F4F9FD]">
-                        <article
-                            v-for="inc in filteredIncidents"
-                            :key="inc.id"
-                            class="py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                <!-- 1. RESUMEN SÓLIDO MARINO (SIN SATURAR) -->
+                <section class="bg-[#0C2D48] text-white rounded-[22px] p-4 grid grid-cols-3 divide-x divide-white/15 text-center shadow-sm">
+                    <div class="px-1.5">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#9BC9EC] block">Pendientes</span>
+                        <span
+                            class="planta-display text-2xl sm:text-3xl font-bold tabular-nums mt-0.5 block leading-none"
+                            :class="pendingIncidents.length > 0 ? 'text-[#FBBF24]' : 'text-[#34D399]'"
                         >
-                            <div class="space-y-1.5 min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
+                            {{ pendingIncidents.length }}
+                        </span>
+                    </div>
+                    <div class="px-1.5">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#9BC9EC] block">Sin localizar</span>
+                        <span
+                            class="planta-display text-2xl sm:text-3xl font-bold tabular-nums mt-0.5 block leading-none"
+                            :class="totalUnlocated > 0 ? 'text-[#FB7185]' : 'text-white'"
+                        >
+                            {{ totalUnlocated }}
+                        </span>
+                    </div>
+                    <div class="px-1.5">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#9BC9EC] block">Resueltas</span>
+                        <span class="planta-display text-2xl sm:text-3xl font-bold text-[#34D399] tabular-nums mt-0.5 block leading-none">
+                            {{ resolvedIncidents.length }}
+                        </span>
+                    </div>
+                </section>
+
+                <!-- 2. PESTAÑAS DE ESTADO + FILTRO POR ORIGEN Y BUSCADOR -->
+                <div class="space-y-2.5">
+                    <div class="bg-white rounded-full border border-[#D4E4F4] shadow-sm p-1 grid grid-cols-3 gap-1">
+                        <button
+                            type="button"
+                            @click="incidentFilter = 'pendientes'"
+                            class="planta-display py-2 px-2.5 rounded-full text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+                            :class="incidentFilter === 'pendientes' ? 'bg-[#0C2D48] text-white shadow-sm' : 'text-[#475569] hover:text-[#0C2D48]'"
+                        >
+                            <span>Pendientes</span>
+                            <span
+                                class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                                :class="incidentFilter === 'pendientes' ? 'bg-white/20 text-white' : 'bg-[#FFFBEB] text-[#B45309]'"
+                            >
+                                {{ pendingIncidents.length }}
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="incidentFilter = 'resueltas'"
+                            class="planta-display py-2 px-2.5 rounded-full text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+                            :class="incidentFilter === 'resueltas' ? 'bg-[#10B981] text-white shadow-sm' : 'text-[#475569] hover:text-[#0C2D48]'"
+                        >
+                            <span>Resueltas</span>
+                            <span
+                                class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                                :class="incidentFilter === 'resueltas' ? 'bg-white/20 text-white' : 'bg-[#ECFDF5] text-[#059669]'"
+                            >
+                                {{ resolvedIncidents.length }}
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="incidentFilter = 'todas'"
+                            class="planta-display py-2 px-2.5 rounded-full text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+                            :class="incidentFilter === 'todas' ? 'bg-[#0891B2] text-white shadow-sm' : 'text-[#475569] hover:text-[#0C2D48]'"
+                        >
+                            <span>Todas</span>
+                        </button>
+                    </div>
+
+                    <!-- Buscador + filtro rápido de origen (solo si hay registros) -->
+                    <div v-if="allIncidents.length > 0" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <div class="relative flex-1">
+                            <Search class="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                v-model="searchQuery"
+                                type="text"
+                                placeholder="Buscar cliente, folio o problema..."
+                                class="w-full h-10 pl-10 pr-9 rounded-full bg-white border border-[#D4E4F4] text-xs font-medium text-[#0C2D48] placeholder:text-[#94A3B8] focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/15 shadow-sm"
+                            />
+                            <button
+                                v-if="searchQuery"
+                                type="button"
+                                @click="searchQuery = ''"
+                                aria-label="Limpiar búsqueda"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-[#EBF3FA] text-[#475569] flex items-center justify-center cursor-pointer"
+                            >
+                                <X class="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button
+                                type="button"
+                                @click="originFilter = 'todos'"
+                                class="h-9 px-3.5 rounded-full text-xs font-bold border transition cursor-pointer"
+                                :class="originFilter === 'todos' ? 'bg-[#0C2D48] text-white border-[#0C2D48]' : 'bg-white text-[#475569] border-[#D4E4F4] hover:border-[#0C2D48]/40'"
+                            >
+                                Todos
+                            </button>
+                            <button
+                                type="button"
+                                @click="originFilter = 'planta'"
+                                class="h-9 px-3.5 rounded-full text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5"
+                                :class="originFilter === 'planta' ? 'bg-[#0891B2] text-white border-[#0891B2]' : 'bg-white text-[#0891B2] border-[#D4E4F4] hover:border-[#0891B2]/50'"
+                            >
+                                <Factory class="w-3.5 h-3.5" />
+                                <span>Planta</span>
+                            </button>
+                            <button
+                                type="button"
+                                @click="originFilter = 'reparto'"
+                                class="h-9 px-3.5 rounded-full text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5"
+                                :class="originFilter === 'reparto' ? 'bg-[#2B95E0] text-white border-[#2B95E0]' : 'bg-white text-[#2B95E0] border-[#D4E4F4] hover:border-[#2B95E0]/50'"
+                            >
+                                <Truck class="w-3.5 h-3.5" />
+                                <span>Reparto</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alerta sutil de envases sin localizar -->
+                <div
+                    v-if="totalUnlocated > 0 && incidentFilter !== 'resueltas'"
+                    class="px-4 py-3 rounded-[20px] bg-[#FFFBEB] border border-[#F59E0B] flex items-center gap-2.5 text-xs text-[#92400E] font-semibold shadow-sm"
+                >
+                    <AlertTriangle class="w-4 h-4 text-[#D97706] shrink-0" />
+                    <span>Hay {{ totalUnlocated }} {{ totalUnlocated === 1 ? 'botellón de cambio sin localizar pendiente' : 'botellones de cambio sin localizar pendientes' }} de revisión por Administración.</span>
+                </div>
+
+                <!-- 3. LISTA DE INCIDENCIAS -->
+                <div
+                    v-if="filteredIncidents.length === 0"
+                    class="bg-white rounded-[22px] border border-[#D4E4F4] p-10 text-center space-y-2 shadow-sm"
+                >
+                    <div class="w-12 h-12 rounded-2xl bg-[#ECFDF5] text-[#10B981] mx-auto flex items-center justify-center">
+                        <CheckCircle2 class="w-6 h-6" />
+                    </div>
+                    <p class="planta-display text-sm font-bold text-[#0C2D48]">
+                        {{ searchQuery || originFilter !== 'todos'
+                            ? 'Sin resultados para este filtro'
+                            : (incidentFilter === 'pendientes' ? 'Sin incidencias pendientes' : 'No hay incidencias registradas') }}
+                    </p>
+                    <p class="text-xs text-[#64748B]">
+                        {{ searchQuery || originFilter !== 'todos'
+                            ? 'Prueba limpiando la búsqueda o cambiando el origen.'
+                            : 'Aquí aparecerán los reportes de Planta y los enviados por el Repartidor.' }}
+                    </p>
+                </div>
+
+                <div v-else class="space-y-3">
+                    <article
+                        v-for="inc in filteredIncidents"
+                        :key="inc.id"
+                        class="bg-white rounded-[22px] border border-[#D4E4F4] p-4 sm:px-5 shadow-[0_6px_20px_-12px_rgba(12,45,72,0.14)] space-y-3"
+                    >
+                        <div class="flex items-start gap-3.5">
+                            <!-- Bloque sólido de cantidad + severidad -->
+                            <div
+                                class="w-[50px] h-[50px] rounded-2xl flex flex-col items-center justify-center shrink-0 shadow-sm"
+                                :class="getIncidentTileClass(inc)"
+                            >
+                                <span class="planta-display text-xl font-extrabold tabular-nums leading-none">
+                                    {{ inc.quantity }}
+                                </span>
+                                <span class="text-[9px] font-bold uppercase tracking-wider text-white/85 mt-0.5 leading-none">
+                                    {{ inc.quantity === 1 ? 'envase' : 'envases' }}
+                                </span>
+                            </div>
+
+                            <!-- Contenido principal -->
+                            <div class="min-w-0 flex-1 space-y-1.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h3 class="planta-display text-sm sm:text-base font-bold text-[#0C2D48] leading-tight">
+                                        {{ translateDamageType(inc.damage_type) }}
+                                    </h3>
                                     <span
-                                        class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase"
-                                        :class="inc.bottle_type === 'fijo' ? 'bg-[#EBF4FC] text-[#0C2D48]' : 'bg-[#E5F4FD] text-[#2B95E0]'"
+                                        class="px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 border"
+                                        :class="inc.status === 'pendiente_resolucion'
+                                            ? 'bg-[#FFFBEB] border-[#F59E0B]/50 text-[#B45309]'
+                                            : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]'"
                                     >
+                                        {{ inc.status === 'pendiente_resolucion' ? 'Pendiente Admin' : 'Resuelta' }}
+                                    </span>
+                                </div>
+
+                                <!-- Origen + tipo + etapa -->
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                        :class="isRepartoStage(inc.stage)
+                                            ? 'bg-[#EBF4FC] text-[#2B95E0]'
+                                            : 'bg-[#E6F7FA] text-[#0891B2]'"
+                                    >
+                                        <Truck v-if="isRepartoStage(inc.stage)" class="w-3 h-3 shrink-0" />
+                                        <Factory v-else class="w-3 h-3 shrink-0" />
+                                        <span>{{ isRepartoStage(inc.stage) ? 'Reparto' : 'Planta' }}</span>
+                                    </span>
+
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F1F6FB] text-[#0C2D48]">
                                         {{ inc.bottle_type === 'fijo' ? 'Fijo' : 'Cambio' }}
                                     </span>
-                                    <span class="text-xs sm:text-sm font-bold text-[#0C2D48] tabular-nums">
-                                        {{ inc.quantity }} u. · {{ translateDamageType(inc.damage_type) }}
+
+                                    <span class="text-[11px] font-medium text-[#64748B]">
+                                        · {{ translateStage(inc.stage) }}
                                     </span>
-                                    <span class="text-xs text-[#64748B]">· {{ translateStage(inc.stage) }}</span>
                                 </div>
 
-                                <p v-if="inc.customer" class="text-xs font-semibold text-[#0C2D48]">
-                                    Cliente: {{ inc.customer.nickname || inc.customer.name }}
-                                    <span v-if="inc.order?.folio" class="font-mono text-[#2B95E0] ml-1">{{ inc.order.folio }}</span>
+                                <!-- Cliente / folio si es Fijo -->
+                                <p v-if="inc.customer" class="text-xs font-semibold text-[#0C2D48] break-words">
+                                    {{ inc.customer.nickname || inc.customer.name }}
+                                    <span v-if="inc.order?.folio" class="font-mono text-[11px] text-[#2B95E0] ml-1">{{ inc.order.folio }}</span>
                                 </p>
 
-                                <p v-if="inc.notes" class="text-xs text-[#0C2D48] leading-relaxed">{{ inc.notes }}</p>
+                                <!-- Nota + miniatura de evidencia -->
+                                <div v-if="inc.notes || inc.photo_url" class="flex items-center justify-between gap-3 pt-0.5">
+                                    <p v-if="inc.notes" class="text-xs text-[#475569] leading-relaxed break-words flex-1">
+                                        {{ inc.notes }}
+                                    </p>
 
-                                <div v-if="inc.photo_url" class="pt-1">
                                     <button
+                                        v-if="inc.photo_url"
                                         type="button"
                                         @click="previewModalUrl = inc.photo_url"
-                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E5F4FD] hover:bg-[#D1EBFC] text-[#2B95E0] text-[11px] font-bold cursor-pointer transition"
+                                        class="relative group shrink-0 rounded-xl overflow-hidden border-2 border-[#D4E4F4] hover:border-[#0891B2] transition cursor-pointer"
+                                        title="Ver evidencia fotográfica"
                                     >
-                                        <Camera class="w-3.5 h-3.5" />
-                                        <span>Ver evidencia fotográfica</span>
+                                        <img
+                                            :src="inc.photo_url"
+                                            alt="Evidencia"
+                                            class="h-12 w-12 object-cover block"
+                                        />
+                                        <span class="absolute inset-0 bg-[#0C2D48]/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                                            <Camera class="w-4 h-4" />
+                                        </span>
                                     </button>
                                 </div>
-
-                                <p v-if="inc.status !== 'pendiente_resolucion' && inc.resolution_notes" class="text-xs text-[#26845B] font-medium">
-                                    Resolución: {{ inc.resolution_notes }}
-                                    <span v-if="inc.resolved_by_user?.name" class="text-[#64748B]">({{ inc.resolved_by_user.name }})</span>
-                                </p>
                             </div>
+                        </div>
 
-                            <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0">
-                                <span
-                                    class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold"
-                                    :class="inc.status === 'pendiente_resolucion'
-                                        ? 'bg-[#FEF3C7] text-[#B45309]'
-                                        : 'bg-[#E6F7EE] text-[#26845B]'"
-                                >
-                                    {{ inc.status === 'pendiente_resolucion' ? 'Pendiente Admin' : 'Resuelta' }}
-                                </span>
-                                <span class="text-[11px] text-[#64748B] tabular-nums">
-                                    {{ inc.reported_by_user?.name || 'Operador' }} · {{ formatDate(inc.created_at) }}
-                                </span>
-                            </div>
-                        </article>
-                    </div>
-                    </div>
-                </section>
+                        <!-- Nota de resolución (solo si ya fue cerrada) -->
+                        <div
+                            v-if="inc.status !== 'pendiente_resolucion' && inc.resolution_notes"
+                            class="px-3.5 py-2 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#047857] font-medium"
+                        >
+                            <strong>Resolución:</strong> {{ inc.resolution_notes }}
+                            <span v-if="inc.resolved_by_user?.name" class="text-[#059669]/80"> · {{ inc.resolved_by_user.name }}</span>
+                        </div>
+
+                        <!-- Pie limpio con autor y fecha -->
+                        <div class="pt-2 border-t border-[#EBF3FA] flex items-center justify-between text-[11px] text-[#64748B] tabular-nums">
+                            <span>Reportó: <strong class="text-[#475569]">{{ inc.reported_by_user?.name || 'Operador' }}</strong></span>
+                            <span>{{ formatDate(inc.created_at) }}</span>
+                        </div>
+                    </article>
+                </div>
             </div>
         </div>
 
-        <!-- MODAL: REPORTAR INCIDENCIA -->
-        <div v-if="showIncidentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C2D48]/45 backdrop-blur-[2px]" @click.self="showIncidentModal = false">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#D4E4F4] space-y-4">
-                <div class="flex items-center justify-between border-b border-[#F4F9FD] pb-3">
-                    <div>
-                        <h3 class="text-base font-bold text-[#0C2D48]">Reportar incidencia</h3>
-                        <p class="text-xs text-[#64748B]">Separa botellones dañados o sin localizar</p>
+        <!-- MODAL COMPACTO: REPORTAR INCIDENCIA -->
+        <div
+            v-if="showIncidentModal"
+            class="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-[#0C2D48]/55 backdrop-blur-[2px]"
+            @click.self="showIncidentModal = false"
+        >
+            <div class="planta-page bg-[#EDF4FB] rounded-[26px] max-w-md w-full max-h-[90dvh] overflow-hidden shadow-2xl flex flex-col">
+                <!-- Cabecera limpia en 1 línea -->
+                <div class="bg-white px-4 sm:px-5 py-3.5 shadow-[0_1px_0_rgba(12,45,72,0.06)] flex items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-[#C91F47] text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <AlertTriangle class="w-4 h-4" />
+                        </div>
+                        <h3 class="planta-display text-base font-bold text-[#0C2D48] leading-tight truncate">
+                            Reportar incidencia
+                        </h3>
                     </div>
-                    <button type="button" @click="showIncidentModal = false" class="text-[#64748B] hover:text-[#0C2D48] cursor-pointer"><X class="w-4 h-4" /></button>
+                    <button
+                        type="button"
+                        @click="showIncidentModal = false"
+                        aria-label="Cerrar"
+                        class="h-8 w-8 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0C2D48] flex items-center justify-center cursor-pointer shrink-0 transition"
+                    >
+                        <X class="w-4 h-4" />
+                    </button>
                 </div>
 
-                <form @submit.prevent="submitIncident" class="space-y-3.5">
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <button
-                            type="button"
-                            @click="incidentForm.bottle_type = 'cambio'"
-                            class="p-2.5 rounded-xl border text-xs font-bold transition cursor-pointer"
-                            :class="incidentForm.bottle_type === 'cambio' ? 'bg-[#E5F4FD] border-[#2B95E0] text-[#0C2D48]' : 'border-[#D4E4F4] text-[#64748B]'"
-                        >
-                            Botellón de Cambio
-                        </button>
-                        <button
-                            type="button"
-                            @click="incidentForm.bottle_type = 'fijo'"
-                            class="p-2.5 rounded-xl border text-xs font-bold transition cursor-pointer"
-                            :class="incidentForm.bottle_type === 'fijo' ? 'bg-[#EBF4FC] border-[#0C2D48] text-[#0C2D48]' : 'border-[#D4E4F4] text-[#64748B]'"
-                        >
-                            Botellón Fijo
-                        </button>
-                    </div>
-
-                    <div v-if="incidentForm.bottle_type === 'fijo'">
-                        <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Cliente propietario *</label>
-                        <select v-model="incidentForm.customer_id" required class="w-full h-10 text-xs font-semibold rounded-xl border-[#D4E4F4] text-[#0C2D48]">
-                            <option value="">Selecciona cliente...</option>
-                            <option v-for="cust in customersWithFixed" :key="cust.id" :value="cust.id">
-                                {{ cust.nickname || cust.name }}
-                            </option>
-                        </select>
-                        <p v-if="incidentForm.errors.customer_id" class="text-xs text-[#C91F47] mt-1">{{ incidentForm.errors.customer_id }}</p>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div v-if="incidentForm.bottle_type === 'cambio'">
-                            <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Dónde ocurrió *</label>
-                            <select v-model="incidentPlace" class="w-full h-10 text-xs font-semibold rounded-xl border-[#D4E4F4] text-[#0C2D48]">
-                                <option value="plant_empty">Vacíos en Planta</option>
-                                <option value="plant_full">Llenos en Planta</option>
-                                <option value="truck_full">Llenos en Camión</option>
-                                <option value="truck_empty">Vacíos en Camión</option>
-                            </select>
-                        </div>
-                        <div v-else>
-                            <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Etapa *</label>
-                            <select v-model="incidentForm.stage" class="w-full h-10 text-xs font-semibold rounded-xl border-[#D4E4F4] text-[#0C2D48]">
-                                <option value="recepcion">Planta (Vacíos)</option>
-                                <option value="almacen">Planta (Llenos)</option>
-                                <option value="en_camion">En Camión</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Cantidad *</label>
-                            <input v-model.number="incidentForm.quantity" type="number" min="1" required class="w-full h-10 text-sm font-bold text-[#0C2D48] rounded-xl border-[#D4E4F4]" />
-                            <p v-if="incidentForm.errors.quantity" class="text-xs text-[#C91F47] mt-1">{{ incidentForm.errors.quantity }}</p>
-                        </div>
-                    </div>
-
-                    <div class="grid gap-3" :class="incidentForm.bottle_type === 'cambio' ? 'grid-cols-2' : 'grid-cols-1'">
-                        <div>
-                            <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Tipo de problema *</label>
-                            <select v-model="incidentForm.damage_type" class="w-full h-10 text-xs font-semibold rounded-xl border-[#D4E4F4] text-[#0C2D48]">
-                                <option value="rotura">Roto / quebrado</option>
-                                <option value="fisura">Fisura o fuga</option>
-                                <option value="contaminacion">Contaminado</option>
-                                <option value="deformacion">Deformado</option>
-                                <option value="otro">Otro</option>
-                            </select>
-                        </div>
-
-                        <div v-if="incidentForm.bottle_type === 'cambio'">
-                            <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Estado *</label>
-                            <select v-model="incidentForm.location_status" class="w-full h-10 text-xs font-semibold rounded-xl border-[#D4E4F4] text-[#0C2D48]">
-                                <option value="separado">Dañado separado</option>
-                                <option value="sin_localizar">Sin localizar</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Descripción *</label>
-                        <input v-model="incidentForm.notes" type="text" required placeholder="Ej: Se fracturó el cuello al descargar" class="w-full h-10 text-xs rounded-xl border-[#D4E4F4]" />
-                        <p v-if="incidentForm.errors.notes" class="text-xs text-[#C91F47] mt-1">{{ incidentForm.errors.notes }}</p>
-                    </div>
-
-                    <div v-if="incidentForm.location_status !== 'sin_localizar'">
-                        <label class="block text-xs font-bold uppercase text-[#64748B] mb-1">Evidencia fotográfica (opcional)</label>
-                        <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            @change="onPhotoChange"
-                            class="block w-full text-xs text-[#64748B] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#F4F9FD] file:text-[#0C2D48] hover:file:bg-[#D4E4F4] cursor-pointer"
-                        />
-                        <p v-if="incidentForm.errors.photo" class="text-xs text-[#C91F47] mt-1">{{ incidentForm.errors.photo }}</p>
-                        <div v-if="photoPreviewUrl" class="mt-2 flex items-center gap-3">
-                            <img :src="photoPreviewUrl" alt="Vista previa de evidencia" class="h-16 w-16 object-cover rounded-xl border border-[#D4E4F4]" />
-                            <button type="button" @click="clearPhoto" class="text-xs font-bold text-[#C91F47] hover:underline cursor-pointer">
-                                Quitar foto
+                <form @submit.prevent="submitIncident" class="flex-1 min-h-0 flex flex-col">
+                    <div class="p-3.5 sm:p-4 space-y-3 overflow-y-auto flex-1">
+                        <!-- Selector de tipo: Cambio vs Fijo -->
+                        <div class="bg-white rounded-full border border-[#D4E4F4] p-1 grid grid-cols-2 gap-1">
+                            <button
+                                type="button"
+                                @click="incidentForm.bottle_type = 'cambio'"
+                                class="planta-display py-2 rounded-full text-xs font-bold transition cursor-pointer"
+                                :class="incidentForm.bottle_type === 'cambio' ? 'bg-[#0891B2] text-white shadow-sm' : 'text-[#475569] hover:text-[#0C2D48]'"
+                            >
+                                Botellón de Cambio
+                            </button>
+                            <button
+                                type="button"
+                                @click="incidentForm.bottle_type = 'fijo'"
+                                class="planta-display py-2 rounded-full text-xs font-bold transition cursor-pointer"
+                                :class="incidentForm.bottle_type === 'fijo' ? 'bg-[#0C2D48] text-white shadow-sm' : 'text-[#475569] hover:text-[#0C2D48]'"
+                            >
+                                Botellón Fijo
                             </button>
                         </div>
+
+                        <!-- Tarjeta 1: Ubicación + Cantidad -->
+                        <div class="p-3.5 rounded-2xl bg-white border border-[#D4E4F4] shadow-[0_2px_8px_rgba(12,45,72,0.04)] space-y-3">
+                            <div v-if="incidentForm.bottle_type === 'fijo'">
+                                <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1">Cliente propietario *</label>
+                                <select
+                                    v-model="incidentForm.customer_id"
+                                    required
+                                    class="w-full h-10 px-3 text-xs font-bold rounded-xl bg-[#F4F9FD] border border-[#BFD6EC] text-[#0C2D48] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20"
+                                >
+                                    <option value="">Selecciona cliente...</option>
+                                    <option v-for="cust in customersWithFixed" :key="cust.id" :value="cust.id">
+                                        {{ cust.nickname || cust.name }}
+                                    </option>
+                                </select>
+                                <p v-if="incidentForm.errors.customer_id" class="text-xs text-[#C91F47] mt-1">{{ incidentForm.errors.customer_id }}</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                                <div v-if="incidentForm.bottle_type === 'cambio'">
+                                    <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1">Dónde ocurrió *</label>
+                                    <select
+                                        v-model="incidentPlace"
+                                        class="w-full h-10 px-3 text-xs font-bold rounded-xl bg-[#F4F9FD] border border-[#BFD6EC] text-[#0C2D48] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20"
+                                    >
+                                        <option v-for="opt in exchangePlaceOptions" :key="opt.value" :value="opt.value">
+                                            {{ opt.label }} ({{ opt.stock }})
+                                        </option>
+                                    </select>
+                                </div>
+                                <div v-else>
+                                    <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1">Etapa *</label>
+                                    <select
+                                        v-model="incidentForm.stage"
+                                        class="w-full h-10 px-3 text-xs font-bold rounded-xl bg-[#F4F9FD] border border-[#BFD6EC] text-[#0C2D48] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20"
+                                    >
+                                        <option value="recepcion">Planta · Vacíos</option>
+                                        <option value="almacen">Planta · Llenos</option>
+                                        <option value="en_camion">En Camión</option>
+                                    </select>
+                                </div>
+
+                                <!-- Contador táctil limitado al stock real -->
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="block text-[10px] font-bold uppercase text-[#64748B]">Cantidad *</label>
+                                        <span
+                                            v-if="incidentForm.bottle_type === 'cambio'"
+                                            class="text-[10px] font-bold tabular-nums"
+                                            :class="isSelectedPlaceEmpty ? 'text-[#C91F47]' : 'text-[#0891B2]'"
+                                        >
+                                            Disp: {{ selectedPlaceStock }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-2 h-10 px-1.5 rounded-xl bg-[#F4F9FD] border border-[#BFD6EC]">
+                                        <button
+                                            type="button"
+                                            @click="adjustQty(-1)"
+                                            :disabled="incidentForm.quantity <= 1 || isSelectedPlaceEmpty"
+                                            class="h-7 w-7 rounded-full bg-[#0C2D48] text-white flex items-center justify-center disabled:opacity-30 cursor-pointer"
+                                        >
+                                            <Minus class="w-3.5 h-3.5" />
+                                        </button>
+                                        <span class="planta-display text-base font-bold text-[#0C2D48] tabular-nums">
+                                            {{ incidentForm.quantity }}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            @click="adjustQty(1)"
+                                            :disabled="incidentForm.quantity >= maxQuantityAllowed || isSelectedPlaceEmpty"
+                                            class="h-7 w-7 rounded-full bg-[#C91F47] text-white flex items-center justify-center disabled:opacity-30 cursor-pointer"
+                                        >
+                                            <Plus class="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p v-if="isSelectedPlaceEmpty" class="text-[11px] font-semibold text-[#C91F47]">
+                                No hay envases disponibles en esta ubicación. Elige otra.
+                            </p>
+                        </div>
+
+                        <!-- Tarjeta 2: Tipo de problema + Estado + Descripción rápida -->
+                        <div class="p-3.5 rounded-2xl bg-white border border-[#D4E4F4] shadow-[0_2px_8px_rgba(12,45,72,0.04)] space-y-3">
+                            <!-- Estado (solo Cambio) -->
+                            <div v-if="incidentForm.bottle_type === 'cambio'" class="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    @click="incidentForm.location_status = 'separado'"
+                                    class="py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer"
+                                    :class="incidentForm.location_status === 'separado'
+                                        ? 'bg-[#FFF1F3] border-[#C91F47] text-[#C91F47]'
+                                        : 'bg-[#F4F9FD] border-[#D4E4F4] text-[#64748B]'"
+                                >
+                                    Dañado separado
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="incidentForm.location_status = 'sin_localizar'"
+                                    class="py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer"
+                                    :class="incidentForm.location_status === 'sin_localizar'
+                                        ? 'bg-[#FFFBEB] border-[#D97706] text-[#B45309]'
+                                        : 'bg-[#F4F9FD] border-[#D4E4F4] text-[#64748B]'"
+                                >
+                                    Sin localizar
+                                </button>
+                            </div>
+
+                            <!-- Chips rápidos de problema -->
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-[#64748B] mb-1.5">Tipo de problema *</label>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button
+                                        v-for="opt in damageTypeOptions"
+                                        :key="opt.value"
+                                        type="button"
+                                        @click="incidentForm.damage_type = opt.value"
+                                        class="px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer"
+                                        :class="incidentForm.damage_type === opt.value
+                                            ? 'bg-[#0C2D48] text-white border-[#0C2D48]'
+                                            : 'bg-[#F4F9FD] text-[#475569] border-[#D4E4F4] hover:border-[#0C2D48]/40'"
+                                    >
+                                        {{ opt.label }}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Descripción + sugerencias en 1 toque -->
+                            <div class="space-y-1.5">
+                                <label class="block text-[10px] font-bold uppercase text-[#64748B]">Descripción *</label>
+                                <div class="flex flex-wrap gap-1">
+                                    <button
+                                        v-for="preset in quickNotePresets"
+                                        :key="preset"
+                                        type="button"
+                                        @click="incidentForm.notes = preset"
+                                        class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EBF4FC] hover:bg-[#DCEAF7] text-[#0C2D48] transition cursor-pointer"
+                                    >
+                                        + {{ preset }}
+                                    </button>
+                                </div>
+                                <input
+                                    v-model="incidentForm.notes"
+                                    type="text"
+                                    required
+                                    placeholder="Ej: Se fracturó al descargar..."
+                                    class="w-full h-10 px-3 text-xs font-medium rounded-xl bg-[#F4F9FD] border border-[#BFD6EC] text-[#0C2D48] focus:bg-white focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20 placeholder:text-[#94A3B8]"
+                                />
+                                <p v-if="incidentForm.errors.notes" class="text-xs text-[#C91F47]">{{ incidentForm.errors.notes }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Evidencia fotográfica con cámara móvil -->
+                        <div v-if="incidentForm.location_status !== 'sin_localizar'" class="p-3.5 rounded-2xl bg-white border border-[#D4E4F4]">
+                            <div v-if="!photoPreviewUrl">
+                                <label class="flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl border-2 border-dashed border-[#BFD6EC] bg-[#F4F9FD] hover:bg-[#EBF4FC] text-xs font-bold text-[#0C2D48] cursor-pointer transition">
+                                    <Camera class="w-4 h-4 text-[#0891B2]" />
+                                    <span>Tomar foto o adjuntar evidencia (opcional)</span>
+                                    <input
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        capture="environment"
+                                        @change="onPhotoChange"
+                                        class="hidden"
+                                    />
+                                </label>
+                            </div>
+                            <div v-else class="flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <img :src="photoPreviewUrl" alt="Vista previa" class="h-14 w-14 object-cover rounded-xl border border-[#D4E4F4] shrink-0" />
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-[#0C2D48] truncate">Foto adjunta</p>
+                                        <p class="text-[11px] text-[#64748B]">Lista para enviar</p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    @click="clearPhoto"
+                                    class="h-9 px-3 rounded-full bg-[#FFF1F3] text-[#C91F47] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                                >
+                                    <Trash2 class="w-3.5 h-3.5" />
+                                    <span>Quitar</span>
+                                </button>
+                            </div>
+                            <p v-if="incidentForm.errors.photo" class="text-xs text-[#C91F47] mt-1.5">{{ incidentForm.errors.photo }}</p>
+                        </div>
+
+                        <div
+                            v-if="incidentForm.errors.incident || incidentForm.errors.stage || incidentForm.errors.location_status || incidentForm.errors.quantity"
+                            role="alert"
+                            class="p-3 rounded-2xl bg-[#FFF1F3] border border-[#F0BAC7] text-xs font-semibold text-[#C91F47] space-y-1"
+                        >
+                            <p v-if="incidentForm.errors.incident">{{ incidentForm.errors.incident }}</p>
+                            <p v-if="incidentForm.errors.stage">{{ incidentForm.errors.stage }}</p>
+                            <p v-if="incidentForm.errors.location_status">{{ incidentForm.errors.location_status }}</p>
+                            <p v-if="incidentForm.errors.quantity">{{ incidentForm.errors.quantity }}</p>
+                        </div>
                     </div>
 
-                    <div v-if="incidentForm.errors.incident || incidentForm.errors.stage || incidentForm.errors.location_status" role="alert" class="p-2.5 rounded-xl bg-[#FCECEF] border border-[#F6C8D2] text-xs font-semibold text-[#B91C3C] space-y-1">
-                        <p v-if="incidentForm.errors.incident">{{ incidentForm.errors.incident }}</p>
-                        <p v-if="incidentForm.errors.stage">{{ incidentForm.errors.stage }}</p>
-                        <p v-if="incidentForm.errors.location_status">{{ incidentForm.errors.location_status }}</p>
-                    </div>
-
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" @click="showIncidentModal = false" class="h-10 px-4 rounded-xl text-xs font-bold text-[#64748B] hover:bg-[#F4F9FD] cursor-pointer">Cancelar</button>
-                        <button type="submit" :disabled="incidentForm.processing" class="h-10 px-5 rounded-xl bg-[#C91F47] hover:bg-[#C91A3C] text-white text-xs font-bold disabled:opacity-50 cursor-pointer">
-                            {{ incidentForm.processing ? 'Guardando...' : 'Registrar incidencia' }}
+                    <!-- Pie fijo -->
+                    <div class="bg-white px-4 py-3 border-t border-[#D4E4F4] grid grid-cols-2 gap-2.5 shrink-0">
+                        <button
+                            type="button"
+                            @click="showIncidentModal = false"
+                            class="h-11 px-4 rounded-full bg-[#F4F9FD] hover:bg-[#E2EFFB] text-[#0C2D48] border border-[#BFD6EC] text-xs sm:text-sm font-bold cursor-pointer transition"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="incidentForm.processing || isSelectedPlaceEmpty"
+                            class="planta-display h-11 px-4 rounded-full bg-[#C91F47] hover:bg-[#A61739] text-white text-xs sm:text-sm font-bold disabled:opacity-50 cursor-pointer shadow-sm transition"
+                        >
+                            {{ incidentForm.processing ? 'Guardando...' : 'Registrar' }}
                         </button>
                     </div>
                 </form>
@@ -532,17 +862,22 @@ const translateStage = (stage) => {
         <!-- LIGHTBOX: EVIDENCIA FOTOGRÁFICA -->
         <div
             v-if="previewModalUrl"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C2D48]/70 backdrop-blur-[2px]"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C2D48]/80 backdrop-blur-[3px]"
             @click.self="previewModalUrl = null"
         >
-            <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-xl border border-[#D4E4F4] space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-[#0C2D48]">Evidencia fotográfica de incidencia</h3>
-                    <button type="button" @click="previewModalUrl = null" class="text-[#64748B] hover:text-[#0C2D48] cursor-pointer">
+            <div class="bg-white rounded-[24px] max-w-2xl w-full p-4 shadow-2xl space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="planta-display text-sm font-bold text-[#0C2D48]">Evidencia fotográfica</h3>
+                    <button
+                        type="button"
+                        @click="previewModalUrl = null"
+                        aria-label="Cerrar"
+                        class="h-8 w-8 rounded-full bg-[#EBF3FA] hover:bg-[#DCEAF7] text-[#0C2D48] flex items-center justify-center cursor-pointer transition"
+                    >
                         <X class="w-4 h-4" />
                     </button>
                 </div>
-                <img :src="previewModalUrl" alt="Evidencia fotográfica" class="w-full max-h-[70vh] object-contain rounded-xl bg-[#EBF3FA]" />
+                <img :src="previewModalUrl" alt="Evidencia fotográfica" class="w-full max-h-[72vh] object-contain rounded-2xl bg-[#EBF3FA]" />
             </div>
         </div>
     </AuthenticatedLayout>
