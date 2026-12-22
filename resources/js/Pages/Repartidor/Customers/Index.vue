@@ -5,6 +5,7 @@ import RepartidorBottomNav from '@/Components/RepartidorBottomNav.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { buildWhatsappUrl } from '@/utils/whatsapp';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     CheckCircle2,
     ChevronRight,
@@ -32,6 +33,8 @@ const props = defineProps({
         default: () => ({ search: '', zone: 'all', debt_only: false }),
     },
 });
+
+useAutoRefreshOnFocus(['customers']);
 
 const page = usePage();
 const searchTerm = ref(props.filters.search || '');
@@ -134,17 +137,17 @@ const formatMoney = (val) => {
 };
 
 const trafficPillClass = (color) => {
-    if (color === 'green') return 'bg-[#EEF8EF] text-[#2F7D39] border-[#CBE6CF]';
-    if (color === 'yellow') return 'bg-[#FFEED1] text-[#9A5508] border-[#F3DFC2]';
-    if (color === 'red') return 'bg-[#FCECEF] text-[#B91C3C] border-[#F6C8D2]';
-    return 'bg-[#F4F3F8] text-[#747181] border-[#E6E4F0]';
+    if (color === 'green') return 'bg-[#10B981] text-white border-transparent';
+    if (color === 'yellow') return 'bg-[#D97706] text-white border-transparent';
+    if (color === 'red') return 'bg-[#C91F47] text-white border-transparent';
+    return 'bg-[#0F2942] text-white border-transparent';
 };
 
 const trafficDotClass = (color) => {
-    if (color === 'green') return 'bg-[#4BAF58]';
-    if (color === 'yellow') return 'bg-[#E88300]';
-    if (color === 'red') return 'bg-[#E82147]';
-    return 'bg-[#A6A3B2]';
+    if (color === 'green') return 'bg-white';
+    if (color === 'yellow') return 'bg-white';
+    if (color === 'red') return 'bg-white';
+    return 'bg-white/80';
 };
 
 const getCustomerInitials = (customer) => {

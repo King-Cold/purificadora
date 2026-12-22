@@ -401,7 +401,7 @@ const submitDebtLimit = () => {
 /* =========================================================================
    4. ZONAS DISPONIBLES DE ENTREGA (4 BASE EDITABLES + PERSONALIZADAS)
    ========================================================================= */
-const zoneColorSwatches = ['#2B95E0', '#10B981', '#4F46E5', '#D97706', '#C91F47', '#0891B2'];
+const zoneColorSwatches = ['#2B95E0', '#10B981', '#4F46E5', '#D97706', '#C91F47', '#2B95E0'];
 
 const cloneZones = (list) => (list || []).map((z) => ({
     key: z.key,
@@ -604,7 +604,7 @@ const formatCurrency = (val) => {
                         role="tab"
                         :aria-selected="activeTab === 'debt'"
                         @click="selectTab('debt')"
-                        class="group text-left p-3.5 sm:p-4 rounded-[20px] border transition-all duration-150 cursor-pointer flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0891B2]/40"
+                        class="group text-left p-3.5 sm:p-4 rounded-[20px] border transition-all duration-150 cursor-pointer flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B95E0]/40"
                         :class="activeTab === 'debt'
                             ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white shadow-[0_10px_24px_-12px_rgba(11,31,58,0.55)]'
                             : 'bg-white border-[#D4E4F4] text-[#0B1F3A] hover:border-[#2B95E0] shadow-[0_6px_18px_-14px_rgba(11,31,58,0.16)]'"
@@ -1225,7 +1225,7 @@ const formatCurrency = (val) => {
                                             v-model="debtLimitForm.max_pending_payment_bottles"
                                             type="number"
                                             min="0"
-                                            class="no-spinners w-24 text-center text-lg font-extrabold text-[#0B1F3A] tabular-nums bg-white border-[#BFD6EC] focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20 rounded-xl min-h-[40px] transition duration-150"
+                                            class="no-spinners w-24 text-center text-lg font-extrabold text-[#0B1F3A] tabular-nums bg-white border-[#BFD6EC] focus:border-[#2B95E0] focus:ring-2 focus:ring-[#2B95E0]/20 rounded-xl min-h-[40px] transition duration-150"
                                             required
                                         />
 

@@ -13,6 +13,7 @@ import {
     Factory,
     MoreHorizontal,
     PackageCheck,
+    Search,
     SlidersHorizontal,
     X,
 } from 'lucide-vue-next';
@@ -52,9 +53,22 @@ const page = usePage();
 const formError = computed(() => page.props.errors?.fill || page.props.errors?.received_quantity || null);
 
 const currentTab = ref(props.activeTab || 'por-recibir');
+const searchQuery = ref('');
+
+const matchesQuery = (item) => {
+    const q = searchQuery.value.trim().toLowerCase();
+    if (!q) return true;
+    return [item.customer_nickname, item.customer_name, item.order_folio]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+};
+
+const filteredPending = computed(() => props.fixedPending.filter(matchesQuery));
+const filteredToFill = computed(() => props.fixedToFill.filter(matchesQuery));
 
 const setTab = (tab) => {
     currentTab.value = tab;
+    searchQuery.value = '';
     router.get(route('planta.fijos.index'), { tab }, {
         preserveState: true,
         preserveScroll: true,
@@ -403,43 +417,67 @@ useAutoRefreshOnFocus(
                     <div class="font-semibold">{{ formError }}</div>
                 </div>
 
-                <!-- 2 pestañas en píldora (Turquesa | Azul cielo) -->
-                <div class="bg-white rounded-full border border-[#D4E4F4] shadow-sm p-1 grid grid-cols-2 sm:inline-grid gap-1">
-                    <button
-                        @click="setTab('por-recibir')"
-                        type="button"
-                        class="planta-display px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold transition min-h-[42px] inline-flex items-center justify-center gap-2 cursor-pointer"
-                        :class="currentTab === 'por-recibir'
-                            ? 'bg-[#0891B2] text-white shadow-sm'
-                            : 'text-[#475569] hover:text-[#0C2D48]'"
-                    >
-                        <PackageCheck class="w-4 h-4 shrink-0" />
-                        <span>Por recibir</span>
-                        <span
-                            class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
-                            :class="currentTab === 'por-recibir' ? 'bg-white/25 text-white' : 'bg-[#E6F7FA] text-[#0891B2]'"
+                <!-- 2 pestañas en píldora + buscador rápido cuando hay varios -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="bg-white rounded-full border border-[#D4E4F4] shadow-sm p-1 grid grid-cols-2 sm:inline-grid gap-1">
+                        <button
+                            @click="setTab('por-recibir')"
+                            type="button"
+                            class="planta-display px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold transition min-h-[42px] inline-flex items-center justify-center gap-2 cursor-pointer"
+                            :class="currentTab === 'por-recibir'
+                                ? 'bg-[#0891B2] text-white shadow-sm'
+                                : 'text-[#475569] hover:text-[#0C2D48]'"
                         >
-                            {{ fixedPendingCount }}
-                        </span>
-                    </button>
+                            <PackageCheck class="w-4 h-4 shrink-0" />
+                            <span>Por recibir</span>
+                            <span
+                                class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
+                                :class="currentTab === 'por-recibir' ? 'bg-white/25 text-white' : 'bg-[#0891B2] text-white'"
+                            >
+                                {{ fixedPendingCount }}
+                            </span>
+                        </button>
 
-                    <button
-                        @click="setTab('por-llenar')"
-                        type="button"
-                        class="planta-display px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold transition min-h-[42px] inline-flex items-center justify-center gap-2 cursor-pointer"
-                        :class="currentTab === 'por-llenar'
-                            ? 'bg-[#2B95E0] text-white shadow-sm'
-                            : 'text-[#475569] hover:text-[#0C2D48]'"
-                    >
-                        <Droplets class="w-4 h-4 shrink-0" />
-                        <span>Por llenar</span>
-                        <span
-                            class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
-                            :class="currentTab === 'por-llenar' ? 'bg-white/25 text-white' : 'bg-[#EBF4FC] text-[#2B95E0]'"
+                        <button
+                            @click="setTab('por-llenar')"
+                            type="button"
+                            class="planta-display px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold transition min-h-[42px] inline-flex items-center justify-center gap-2 cursor-pointer"
+                            :class="currentTab === 'por-llenar'
+                                ? 'bg-[#2B95E0] text-white shadow-sm'
+                                : 'text-[#475569] hover:text-[#0C2D48]'"
                         >
-                            {{ fixedToFillCount }}
-                        </span>
-                    </button>
+                            <Droplets class="w-4 h-4 shrink-0" />
+                            <span>Por llenar</span>
+                            <span
+                                class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
+                                :class="currentTab === 'por-llenar' ? 'bg-white/25 text-white' : 'bg-[#2B95E0] text-white'"
+                            >
+                                {{ fixedToFillCount }}
+                            </span>
+                        </button>
+                    </div>
+
+                    <div
+                        v-if="(currentTab === 'por-recibir' && fixedPending.length > 1) || (currentTab === 'por-llenar' && fixedToFill.length > 1)"
+                        class="relative sm:w-64"
+                    >
+                        <Search class="w-3.5 h-3.5 text-[#5A7490] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                            v-model="searchQuery"
+                            type="text"
+                            placeholder="Buscar cliente, apodo o folio..."
+                            class="w-full h-10 pl-9 pr-8 rounded-full border-[#BFD6EC] bg-white text-xs font-semibold text-[#0C2D48] placeholder-[#6B829C] focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20 shadow-sm"
+                        />
+                        <button
+                            v-if="searchQuery"
+                            type="button"
+                            @click="searchQuery = ''"
+                            class="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-[#5A7490] hover:text-[#0C2D48] flex items-center justify-center cursor-pointer"
+                            aria-label="Limpiar búsqueda"
+                        >
+                            <X class="w-3.5 h-3.5" />
+                        </button>
+                    </div>
                 </div>
 
                 <!-- ========================================================================= -->
@@ -481,19 +519,23 @@ useAutoRefreshOnFocus(
                     </div>
 
                     <div
-                        v-if="fixedPending.length === 0"
+                        v-if="filteredPending.length === 0"
                         class="bg-white rounded-[22px] border border-[#D4E4F4] p-10 text-center space-y-2 shadow-sm"
                     >
-                        <div class="w-12 h-12 rounded-2xl bg-[#E6F7FA] text-[#0891B2] mx-auto flex items-center justify-center">
+                        <div class="w-12 h-12 rounded-2xl bg-[#0891B2] text-white mx-auto flex items-center justify-center shadow-sm">
                             <PackageCheck class="w-6 h-6" />
                         </div>
-                        <p class="planta-display text-sm font-bold text-[#0C2D48]">No hay fijos pendientes de recibir</p>
-                        <p class="text-xs text-[#64748B]">Cuando el repartidor recoja fijos de clientes, aparecerán aquí.</p>
+                        <p class="planta-display text-sm font-bold text-[#0C2D48]">
+                            {{ searchQuery ? 'Sin coincidencias en Por recibir' : 'No hay fijos pendientes de recibir' }}
+                        </p>
+                        <p class="text-xs text-[#64748B]">
+                            {{ searchQuery ? 'Prueba con otro apodo, nombre o folio.' : 'Cuando el repartidor recoja fijos de clientes, aparecerán aquí.' }}
+                        </p>
                     </div>
 
                     <div v-else class="space-y-3">
                         <div
-                            v-for="item in fixedPending"
+                            v-for="item in filteredPending"
                             :key="item.order_item_id"
                             class="bg-white rounded-[22px] border border-[#D4E4F4] p-4 sm:px-5 shadow-[0_6px_20px_-12px_rgba(12,45,72,0.14)] space-y-3.5"
                         >
@@ -596,19 +638,23 @@ useAutoRefreshOnFocus(
                     </div>
 
                     <div
-                        v-if="fixedToFill.length === 0"
+                        v-if="filteredToFill.length === 0"
                         class="bg-white rounded-[22px] border border-[#D4E4F4] p-10 text-center space-y-2 shadow-sm"
                     >
-                        <div class="w-12 h-12 rounded-2xl bg-[#EBF4FC] text-[#2B95E0] mx-auto flex items-center justify-center">
+                        <div class="w-12 h-12 rounded-2xl bg-[#2B95E0] text-white mx-auto flex items-center justify-center shadow-sm">
                             <Droplets class="w-6 h-6" />
                         </div>
-                        <p class="planta-display text-sm font-bold text-[#0C2D48]">No hay fijos pendientes por llenar</p>
-                        <p class="text-xs text-[#64748B]">Todo envase marcado como lleno pasa directo a Reparto.</p>
+                        <p class="planta-display text-sm font-bold text-[#0C2D48]">
+                            {{ searchQuery ? 'Sin coincidencias en Por llenar' : 'No hay fijos pendientes por llenar' }}
+                        </p>
+                        <p class="text-xs text-[#64748B]">
+                            {{ searchQuery ? 'Prueba con otro apodo, nombre o folio.' : 'Todo envase marcado como lleno pasa directo a Reparto.' }}
+                        </p>
                     </div>
 
                     <div v-else class="space-y-3">
                         <div
-                            v-for="item in fixedToFill"
+                            v-for="item in filteredToFill"
                             :key="item.order_item_id"
                             class="bg-white rounded-[22px] border border-[#D4E4F4] p-4 sm:px-5 shadow-[0_6px_20px_-12px_rgba(12,45,72,0.14)] space-y-3.5"
                         >
@@ -641,7 +687,7 @@ useAutoRefreshOnFocus(
                                 <button
                                     @click="openFillIncidentModal(item)"
                                     type="button"
-                                    class="hidden sm:inline-flex h-10 px-3.5 rounded-full items-center gap-1.5 text-xs font-bold text-[#92400E] bg-[#FFFBEB] hover:bg-[#FEF3C7] border border-[#F59E0B] transition cursor-pointer"
+                                    class="hidden sm:inline-flex h-10 px-3.5 rounded-full items-center gap-1.5 text-xs font-bold text-[#0C2D48] bg-[#F4F9FD] hover:bg-[#E2EFFB] border border-[#BFD6EC] transition cursor-pointer"
                                     title="Reportar envase dañado en lavado/llenado"
                                 >
                                     <AlertTriangle class="w-3.5 h-3.5 text-[#D97706]" />

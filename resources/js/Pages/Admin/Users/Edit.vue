@@ -82,7 +82,7 @@ const getRoleBadgeClass = (role) => {
         case 'Repartidor':
             return 'bg-[#10B981] text-white';
         case 'Operador Planta':
-            return 'bg-[#0891B2] text-white';
+            return 'bg-[#2B95E0] text-white';
         case 'Cliente':
             return 'bg-[#2B95E0] text-white';
         default:
@@ -306,10 +306,10 @@ const submit = () => {
                                     class="p-3.5 rounded-2xl border text-left transition cursor-pointer"
                                     :class="selectedBottleType === 'exchange'
                                         ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white shadow-sm'
-                                        : 'bg-[#F4F9FD] border-[#D4E4F4] text-[#0B1F3A] hover:border-[#0891B2]'"
+                                        : 'bg-[#F4F9FD] border-[#D4E4F4] text-[#0B1F3A] hover:border-[#2B95E0]'"
                                 >
                                     <span class="flex items-center gap-1.5 text-xs font-bold" :class="selectedBottleType === 'exchange' ? 'text-white' : 'text-[#0B1F3A]'">
-                                        <RefreshCw class="w-3.5 h-3.5" :class="selectedBottleType === 'exchange' ? 'text-[#22D3EE]' : 'text-[#0891B2]'" />
+                                        <RefreshCw class="w-3.5 h-3.5" :class="selectedBottleType === 'exchange' ? 'text-[#22D3EE]' : 'text-[#2B95E0]'" />
                                         <span>De cambio</span>
                                     </span>
                                     <span class="block text-[11px] mt-0.5" :class="selectedBottleType === 'exchange' ? 'text-white/75' : 'text-[#5A7490]'">Intercambiables</span>

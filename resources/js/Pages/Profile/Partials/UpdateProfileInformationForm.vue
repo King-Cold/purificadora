@@ -12,6 +12,10 @@ defineProps({
     status: {
         type: String,
     },
+    accentClass: {
+        type: String,
+        default: 'bg-[#4F46E5]',
+    },
 });
 
 const user = usePage().props.auth.user;
@@ -25,7 +29,7 @@ const form = useForm({
 <template>
     <section>
         <header class="flex items-center gap-3 pb-4 border-b border-[#E2EEF9]">
-            <div class="w-9 h-9 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <div class="w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm" :class="accentClass">
                 <User class="w-4 h-4" />
             </div>
             <div>

@@ -1248,7 +1248,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                         type="button"
                         @click="flushOfflineQueue()"
                         :disabled="isSyncingOffline"
-                        class="px-3 py-1.5 rounded-xl bg-[#4BAF58] hover:bg-[#3D9B4A] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 shrink-0"
+                        class="px-3.5 py-1.5 rounded-full bg-[#10B981] hover:bg-[#059669] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 shrink-0"
                     >
                         <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isSyncingOffline }" aria-hidden="true" />
                         <span>{{ isSyncingOffline ? 'Sincronizando...' : 'Sincronizar ahora' }}</span>
@@ -1257,7 +1257,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
 
                 <div
                     v-if="offlineAuthExpired"
-                    class="px-3.5 py-2.5 rounded-2xl bg-[#FCECEF] border border-[#F6C8D2] text-[#B91C3C] text-xs flex items-center justify-between gap-2.5 flex-wrap"
+                    class="px-3.5 py-2.5 rounded-2xl bg-[#FFF1F3] border border-[#F0BAC7] text-[#C91F47] text-xs flex items-center justify-between gap-2.5 flex-wrap"
                 >
                     <span class="font-semibold">
                         Tu sesión expiró mientras estabas sin señal. Recarga e inicia sesión para enviar tus operaciones guardadas.
@@ -1265,7 +1265,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                     <button
                         type="button"
                         @click="reloadForExpiredAuth"
-                        class="px-3 py-1.5 rounded-xl bg-[#B91C3C] text-white font-bold text-xs cursor-pointer shrink-0"
+                        class="px-3.5 py-1.5 rounded-full bg-[#C91F47] hover:bg-[#A61739] text-white font-bold text-xs cursor-pointer shrink-0 shadow-sm"
                     >
                         Recargar sesión
                     </button>
@@ -1273,25 +1273,25 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
 
                 <div
                     v-if="offlineNotice"
-                    class="px-3.5 py-2 rounded-xl bg-[#EEF8EF] border border-[#CBE6CF] text-[#236B2C] text-xs font-bold flex items-center gap-2"
+                    class="px-3.5 py-2.5 rounded-2xl bg-[#10B981] text-white text-xs font-bold flex items-center gap-2 shadow-sm"
                 >
-                    <CheckCircle2 class="w-4 h-4 text-[#4BAF58] shrink-0" aria-hidden="true" />
+                    <CheckCircle2 class="w-4 h-4 text-white shrink-0" aria-hidden="true" />
                     <span>{{ offlineNotice }}</span>
                 </div>
 
                 <div
                     v-if="conflictOutboxOps.length > 0"
-                    class="p-3.5 rounded-2xl bg-[#FCECEF] border border-[#F6C8D2] space-y-2.5"
+                    class="p-3.5 rounded-2xl bg-[#FFF1F3] border border-[#F0BAC7] space-y-2.5"
                 >
                     <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 text-xs font-extrabold text-[#9F1239]">
+                        <div class="flex items-center gap-2 text-xs font-extrabold text-[#C91F47]">
                             <AlertTriangle class="w-4 h-4 shrink-0" aria-hidden="true" />
                             <span>{{ conflictOutboxOps.length }} {{ conflictOutboxOps.length === 1 ? 'operación requiere revisión' : 'operaciones requieren revisión' }}</span>
                         </div>
                         <button
                             type="button"
                             @click="showOutboxDetails = !showOutboxDetails"
-                            class="text-[11px] font-bold text-[#9F1239] underline cursor-pointer"
+                            class="text-[11px] font-bold text-[#C91F47] underline cursor-pointer"
                         >
                             {{ showOutboxDetails ? 'Ocultar' : 'Ver detalle' }}
                         </button>
@@ -1301,16 +1301,16 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                         <div
                             v-for="op in conflictOutboxOps"
                             :key="op.operation_uuid"
-                            class="p-2.5 rounded-xl bg-white border border-[#F6C8D2] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                            class="p-3 rounded-xl bg-white border border-[#F0BAC7] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                         >
                             <div class="min-w-0">
-                                <p class="font-bold text-[#1E1545] truncate">
-                                    {{ op.customer_label }} <span v-if="op.folio" class="font-mono text-[11px] text-[#747181]">· {{ op.folio }}</span>
+                                <p class="font-bold text-[#0F2942] break-words">
+                                    {{ op.customer_label }} <span v-if="op.folio" class="font-mono text-[11px] text-[#5A7490]">· {{ op.folio }}</span>
                                 </p>
-                                <p class="text-[11px] font-semibold text-[#5F5DC4]">
+                                <p class="text-[11px] font-bold text-[#2B95E0]">
                                     {{ formatActionTypeLabel(op.action_type) }}
                                 </p>
-                                <p class="text-[11px] text-[#B91C3C] mt-0.5">
+                                <p class="text-[11px] text-[#C91F47] mt-0.5">
                                     {{ op.error_message }}
                                 </p>
                             </div>
@@ -1319,7 +1319,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                                     v-if="isOnline"
                                     type="button"
                                     @click="retryConflictOp(op)"
-                                    class="px-2.5 py-1.5 rounded-lg bg-[#EEF4FE] text-[#3B76DF] border border-[#C5DAFC] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                                    class="px-3 py-1.5 rounded-full bg-[#2B95E0] hover:bg-[#1E7CC2] text-white font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer shadow-sm"
                                 >
                                     <RotateCcw class="w-3 h-3" aria-hidden="true" />
                                     <span>Reintentar</span>
@@ -1327,7 +1327,7 @@ useAutoRefreshOnFocus(['items', 'tabCounts', 'zoneCounts', 'truckState', 'lastUp
                                 <button
                                     type="button"
                                     @click="discardConflictOp(op)"
-                                    class="px-2.5 py-1.5 rounded-lg bg-[#F4F3F8] text-[#5E5A70] border border-[#E6E4F0] font-bold text-[11px] cursor-pointer"
+                                    class="px-3 py-1.5 rounded-full bg-[#EBF4FC] hover:bg-[#DCEAF7] text-[#0F2942] border border-[#BFD6EC] font-bold text-[11px] cursor-pointer"
                                 >
                                     Descartar
                                 </button>

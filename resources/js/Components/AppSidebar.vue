@@ -264,6 +264,12 @@ const navGroups = computed(() => {
                 label: 'Control y Almacén',
                 items: [
                     {
+                        label: 'Bitácoras',
+                        href: getRouteUrl('planta.logbooks.index'),
+                        icon: 'fa-solid fa-clipboard-check',
+                        active: isRouteActive('planta.logbooks.*'),
+                    },
+                    {
                         label: 'Existencias',
                         href: getRouteUrl('planta.inventory.index'),
                         icon: 'fa-solid fa-warehouse',
@@ -314,6 +320,12 @@ const navGroups = computed(() => {
                         href: getRouteUrl('admin.orders.index'),
                         icon: 'fa-solid fa-clipboard-list',
                         active: isRouteActive('admin.orders.*'),
+                    },
+                    {
+                        label: 'Bitácoras de Planta',
+                        href: getRouteUrl('admin.logbooks.index'),
+                        icon: 'fa-solid fa-clipboard-check',
+                        active: isRouteActive('admin.logbooks.*'),
                     },
                     {
                         label: 'Comentarios',

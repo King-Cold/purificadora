@@ -46,7 +46,7 @@ const getRoleBadgeClass = (roleName) => {
         case 'Repartidor':
             return 'bg-[#10B981] text-white';
         case 'Operador Planta':
-            return 'bg-[#0891B2] text-white';
+            return 'bg-[#2B95E0] text-white';
         case 'Cliente':
             return 'bg-[#2B95E0] text-white';
         default:

@@ -3,18 +3,23 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { confirmAction } from '@/utils/swal';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     ArrowLeft,
     Coins,
     Droplets,
+    ExternalLink,
     IdCard,
     MapPin,
     Pencil,
+    Phone,
     Plus,
     Trash2,
     UserCheck,
     Wallet,
 } from 'lucide-vue-next';
+
+useAutoRefreshOnFocus(['customer', 'debtSummary']);
 
 const props = defineProps({
     customer: {
@@ -181,8 +186,17 @@ const deleteCustomer = async () => {
                                 <div v-if="hasValue(customer.phone)" class="py-3 flex items-center justify-between gap-4">
                                     <dt class="text-[#5A7490] font-semibold shrink-0">Teléfono</dt>
                                     <dd class="font-bold text-[#0B1F3A] tabular-nums text-right">
-                                        {{ customer.phone }}
-                                        <span v-if="hasValue(customer.secondary_phone)" class="block text-[11px] font-medium text-[#5A7490]">
+                                        <div class="inline-flex items-center gap-2 justify-end flex-wrap">
+                                            <span>{{ customer.phone }}</span>
+                                            <a
+                                                :href="`tel:${customer.phone}`"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2B95E0] hover:bg-[#1E7CC2] text-white text-[11px] font-bold shadow-sm transition"
+                                            >
+                                                <Phone class="w-3 h-3" />
+                                                <span>Llamar</span>
+                                            </a>
+                                        </div>
+                                        <span v-if="hasValue(customer.secondary_phone)" class="block text-[11px] font-medium text-[#5A7490] mt-0.5">
                                             Alt: {{ customer.secondary_phone }}
                                         </span>
                                     </dd>
@@ -302,6 +316,17 @@ const deleteCustomer = async () => {
                                     >
                                         <span class="font-bold text-[#0B1F3A]">Ref:</span> {{ customer.address.reference }}
                                     </p>
+                                    <div v-if="customer.address.maps_is_exact && customer.address.maps_url" class="pt-2">
+                                        <a
+                                            :href="customer.address.maps_url"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0B1F3A] hover:bg-[#16345C] text-white text-xs font-bold shadow-sm transition"
+                                        >
+                                            <ExternalLink class="w-3.5 h-3.5 text-[#7CC4F8]" />
+                                            <span>Ver en Google Maps</span>
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
 

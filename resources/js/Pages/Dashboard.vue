@@ -17,6 +17,7 @@ import {
     ClipboardList,
     Clock,
     Droplets,
+    FileDown,
     HandCoins,
     MapPin,
     PackageOpen,
@@ -29,6 +30,7 @@ import {
     Truck,
     Users,
     Wallet,
+    X,
     XCircle,
 } from 'lucide-vue-next';
 
@@ -212,16 +214,16 @@ const kpiCards = computed(() => {
             unit: 'uds.',
             href: route('admin.exchange-inventory.index'),
             icon: Droplets,
-            color: '#0891B2',
+            color: '#2B95E0',
             gradientId: 'kpiSparkOrange',
             spark: bottlesSpark.value,
             isHero: false,
-            cardClass: 'bg-white border-[#DCEAF6] hover:border-[#0891B2]',
-            iconWrap: 'bg-[#0891B2] text-white shadow-sm',
+            cardClass: 'bg-white border-[#DCEAF6] hover:border-[#2B95E0]',
+            iconWrap: 'bg-[#2B95E0] text-white shadow-sm',
             labelColor: 'text-[#475569]',
             badge: {
                 text: `${props.kpis.route_bottles_today} ruta`,
-                className: 'text-[#0891B2]',
+                className: 'text-[#2B95E0]',
                 trend: null,
             },
             subtext: `${props.kpis.counter_bottles_today} mostrador`,
@@ -355,8 +357,8 @@ const channelItems = computed(() => {
             bottles: Number(props.channels.exchange_bottles || 0),
             revenue: Number(props.channels.exchange_revenue || 0),
             pct: totalChannelBottles.value > 0 ? Math.round((Number(props.channels.exchange_bottles || 0) / denom) * 100) : 0,
-            barColor: 'bg-[#0891B2]',
-            badgeClass: 'bg-[#0891B2] text-white',
+            barColor: 'bg-[#2B95E0]',
+            badgeClass: 'bg-[#2B95E0] text-white',
             icon: RefreshCw,
         },
         {
@@ -440,8 +442,8 @@ const getOrderStatusMeta = (status) => {
             };
         case 'in_process':
             return {
-                badge: 'bg-[#0891B2] text-white',
-                iconWrap: 'bg-[#0891B2] text-white',
+                badge: 'bg-[#2B95E0] text-white',
+                iconWrap: 'bg-[#2B95E0] text-white',
                 icon: Droplets,
             };
         case 'cancelled':
@@ -486,9 +488,9 @@ const pipelineStages = computed(() => [
         statusParam: 'in_process',
         label: 'En proceso',
         value: props.operations.pipeline.in_process,
-        bg: 'bg-[#F4F9FD] border-[#DCEAF7] hover:border-[#0891B2]/50 hover:bg-white',
-        text: 'text-[#0891B2]',
-        chipBg: 'bg-[#0891B2] text-white',
+        bg: 'bg-[#F4F9FD] border-[#DCEAF7] hover:border-[#2B95E0]/50 hover:bg-white',
+        text: 'text-[#2B95E0]',
+        chipBg: 'bg-[#2B95E0] text-white',
         icon: Droplets,
     },
     {
@@ -517,8 +519,8 @@ const quickActions = [
         sub: 'Cambios e incidencias',
         href: route('admin.exchange-inventory.index'),
         icon: Boxes,
-        iconClass: 'bg-[#0891B2] text-white shadow-sm',
-        hoverBorder: 'hover:border-[#0891B2]/50 hover:bg-white',
+        iconClass: 'bg-[#2B95E0] text-white shadow-sm',
+        hoverBorder: 'hover:border-[#2B95E0]/50 hover:bg-white',
     },
     {
         label: 'Adeudos',
@@ -553,6 +555,30 @@ const quickActions = [
         hoverBorder: 'hover:border-[#10B981]/50 hover:bg-white',
     },
 ];
+
+// Selector rápido para Reporte Ejecutivo Mensual PDF
+const nowDate = new Date();
+const showMonthlyPdfModal = ref(false);
+const pdfMonth = ref(nowDate.getMonth() + 1);
+const pdfYear = ref(nowDate.getFullYear());
+const pdfMonths = [
+    { value: 1, label: 'Enero' },
+    { value: 2, label: 'Febrero' },
+    { value: 3, label: 'Marzo' },
+    { value: 4, label: 'Abril' },
+    { value: 5, label: 'Mayo' },
+    { value: 6, label: 'Junio' },
+    { value: 7, label: 'Julio' },
+    { value: 8, label: 'Agosto' },
+    { value: 9, label: 'Septiembre' },
+    { value: 10, label: 'Octubre' },
+    { value: 11, label: 'Noviembre' },
+    { value: 12, label: 'Diciembre' },
+];
+const pdfYears = [nowDate.getFullYear() - 1, nowDate.getFullYear(), nowDate.getFullYear() + 1];
+const monthlyPdfUrl = computed(() =>
+    route('admin.dashboard.monthly-pdf', { year: pdfYear.value, month: pdfMonth.value })
+);
 </script>
 
 <template>
@@ -597,8 +623,17 @@ const quickActions = [
                             </h1>
                         </div>
 
-                        <!-- Estado + alerta integrada -->
+                        <!-- Estado + reporte mensual + alerta integrada -->
                         <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+                            <button
+                                type="button"
+                                @click="showMonthlyPdfModal = true"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold shadow-sm transition cursor-pointer"
+                            >
+                                <FileDown class="w-3.5 h-3.5 shrink-0" />
+                                <span>Reporte PDF del mes</span>
+                            </button>
+
                             <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-white tabular-nums backdrop-blur-sm">
                                 <span
                                     class="h-2 w-2 rounded-full shrink-0"
@@ -1163,7 +1198,7 @@ const quickActions = [
                                 <h2 class="admin-display text-base font-bold text-[#0B1F3A] tracking-tight">Inventario 20L</h2>
                                 <Link
                                     :href="route('admin.exchange-inventory.index')"
-                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#0891B2] hover:bg-[#0E7490] text-xs font-bold text-white transition shrink-0 shadow-sm"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#2B95E0] hover:bg-[#1E7CC2] text-xs font-bold text-white transition shrink-0 shadow-sm"
                                 >
                                     <span>Supervisar</span>
                                     <ArrowRight class="w-3.5 h-3.5" :stroke-width="2" />
@@ -1197,13 +1232,13 @@ const quickActions = [
                                 </div>
 
                                 <div class="p-3 rounded-2xl bg-[#F4F9FD] border border-[#DCEAF7] flex flex-col items-center">
-                                    <span class="h-8 w-8 rounded-xl bg-[#0891B2] text-white flex items-center justify-center shadow-sm">
+                                    <span class="h-8 w-8 rounded-xl bg-[#2B95E0] text-white flex items-center justify-center shadow-sm">
                                         <RefreshCw class="w-4 h-4" :stroke-width="2.2" />
                                     </span>
                                     <p class="admin-display text-xl font-bold text-[#0B1F3A] mt-2 tabular-nums leading-none">
                                         {{ operations.inventory.plant_empty_available }}
                                     </p>
-                                    <span class="text-[10px] font-bold text-[#0891B2] uppercase tracking-wide mt-1">Vacíos</span>
+                                    <span class="text-[10px] font-bold text-[#2B95E0] uppercase tracking-wide mt-1">Vacíos</span>
                                     <span class="text-[10px] font-semibold text-[#64748B] mt-0.5">Disponibles</span>
                                 </div>
                             </div>
@@ -1214,14 +1249,14 @@ const quickActions = [
                                     <span class="text-[#64748B]">
                                         Meta circuito: <strong class="text-[#0B1F3A] tabular-nums">{{ operations.inventory.active_total }} / {{ operations.inventory.target_quantity }}</strong>
                                     </span>
-                                    <span class="text-[11px] font-bold text-[#0891B2] tabular-nums">
+                                    <span class="text-[11px] font-bold text-[#2B95E0] tabular-nums">
                                         {{ targetCoveragePct }}%
                                     </span>
                                 </div>
                                 <div class="h-2.5 w-full rounded-full bg-[#EBF3FA] overflow-hidden">
                                     <div
                                         class="h-full rounded-full transition-all duration-500"
-                                        :class="operations.inventory.diff_status === 'below' ? 'bg-[#D97706]' : 'bg-[#0891B2]'"
+                                        :class="operations.inventory.diff_status === 'below' ? 'bg-[#D97706]' : 'bg-[#2B95E0]'"
                                         :style="{ width: `${targetCoveragePct}%` }"
                                     ></div>
                                 </div>
@@ -1394,6 +1429,73 @@ const quickActions = [
                     </div>
                 </section>
 
+            </div>
+        </div>
+
+        <!-- Modal: Descargar Reporte Ejecutivo Mensual en PDF -->
+        <div
+            v-if="showMonthlyPdfModal"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1F3A]/55 backdrop-blur-[2px]"
+            @click.self="showMonthlyPdfModal = false"
+        >
+            <div class="bg-white rounded-[24px] max-w-md w-full p-5 sm:p-6 shadow-xl border border-[#D4E4F4] space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <FileDown class="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h3 class="admin-display text-base font-bold text-[#0B1F3A]">Reporte Ejecutivo Mensual</h3>
+                            <p class="text-xs text-[#5A7490] mt-0.5">Ingresos, 20L, pedidos, clientes y bitácoras en un PDF.</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="showMonthlyPdfModal = false"
+                        class="w-8 h-8 rounded-xl bg-[#EBF4FC] hover:bg-[#DCEAF7] text-[#0B1F3A] flex items-center justify-center cursor-pointer"
+                    >
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-[#5A7490] mb-1">Mes</label>
+                        <select
+                            v-model.number="pdfMonth"
+                            class="w-full h-11 rounded-xl border-[#BFD6EC] bg-[#F4F9FD] focus:bg-white text-sm font-bold text-[#0B1F3A] focus:border-[#4F46E5]"
+                        >
+                            <option v-for="m in pdfMonths" :key="m.value" :value="m.value">{{ m.label }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-[#5A7490] mb-1">Año</label>
+                        <select
+                            v-model.number="pdfYear"
+                            class="w-full h-11 rounded-xl border-[#BFD6EC] bg-[#F4F9FD] focus:bg-white text-sm font-bold text-[#0B1F3A] focus:border-[#4F46E5]"
+                        >
+                            <option v-for="y in pdfYears" :key="y" :value="y">{{ y }}</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E2EEF9]">
+                    <button
+                        type="button"
+                        @click="showMonthlyPdfModal = false"
+                        class="h-10 px-4 rounded-full bg-[#EBF4FC] hover:bg-[#DCEAF7] text-[#0B1F3A] text-xs font-bold cursor-pointer"
+                    >
+                        Cancelar
+                    </button>
+                    <a
+                        :href="monthlyPdfUrl"
+                        @click="showMonthlyPdfModal = false"
+                        class="inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold shadow-sm transition"
+                    >
+                        <FileDown class="w-4 h-4" />
+                        <span>Descargar PDF</span>
+                    </a>
+                </div>
             </div>
         </div>
     </AuthenticatedLayout>

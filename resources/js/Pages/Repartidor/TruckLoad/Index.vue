@@ -250,10 +250,10 @@ const MOVEMENT_META = {
 };
 
 const MOVEMENT_STATUS_META = {
-    proposed: { label: 'Pendiente', cls: 'bg-[#FFF8EB] text-[#9A5508] border-[#F3DFC2]' },
-    accepted_with_discrepancy: { label: 'Con diferencia', cls: 'bg-[#FFF8EB] text-[#9A5508] border-[#F3DFC2]' },
-    rejected: { label: 'Rechazado', cls: 'bg-[#FCECEF] text-[#B91C3C] border-[#F6C8D2]' },
-    cancelled: { label: 'Cancelado', cls: 'bg-[#F4F3F8] text-[#5E5A70] border-[#E6E4F0]' },
+    proposed: { label: 'Pendiente', cls: 'bg-[#D97706] text-white border-transparent' },
+    accepted_with_discrepancy: { label: 'Con diferencia', cls: 'bg-[#D97706] text-white border-transparent' },
+    rejected: { label: 'Rechazado', cls: 'bg-[#C91F47] text-white border-transparent' },
+    cancelled: { label: 'Cancelado', cls: 'bg-[#0F2942] text-white border-transparent' },
 };
 
 const formattedMovements = computed(() =>
@@ -522,7 +522,7 @@ useAutoRefreshOnFocus(
                     <div
                         class="p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between gap-2.5 transition"
                         :class="truckInventory.exchange_empty_collected > 0
-                            ? 'bg-[#0891B2] text-white shadow-sm'
+                            ? 'bg-[#2B95E0] text-white shadow-sm'
                             : 'bg-[#F4F9FD] border border-[#D4E4F4] text-[#0F2942]'"
                     >
                         <div class="flex items-center justify-between gap-1.5">
@@ -531,7 +531,7 @@ useAutoRefreshOnFocus(
                             </span>
                             <span
                                 class="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
-                                :class="truckInventory.exchange_empty_collected > 0 ? 'bg-white/20 text-white' : 'bg-[#E6F1FA] text-[#0891B2]'"
+                                :class="truckInventory.exchange_empty_collected > 0 ? 'bg-white/20 text-white' : 'bg-[#E6F1FA] text-[#2B95E0]'"
                             >
                                 <RefreshCw class="w-3.5 h-3.5" aria-hidden="true" />
                             </span>

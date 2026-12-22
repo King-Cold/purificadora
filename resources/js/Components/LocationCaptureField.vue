@@ -305,8 +305,8 @@ const clearLocation = () => {
     >
         <div class="flex items-start justify-between gap-2.5">
             <div class="min-w-0 space-y-0.5">
-                <span class="text-xs font-extrabold text-[#1E1545] flex items-center gap-1.5">
-                    <MapPin class="w-3.5 h-3.5 text-[#598FEF] shrink-0" aria-hidden="true" />
+                <span class="text-xs font-extrabold text-[#0B1F3A] flex items-center gap-1.5">
+                    <MapPin class="w-3.5 h-3.5 text-[#2B95E0] shrink-0" aria-hidden="true" />
                     <span>{{ title }}</span>
                 </span>
                 <p v-if="!compact || !hasLocation" class="text-[11px] text-[#7A758E] leading-relaxed">
@@ -376,7 +376,7 @@ const clearLocation = () => {
             <button
                 type="button"
                 @click="showManualInput = !showManualInput"
-                class="inline-flex items-center gap-1 text-[11px] font-bold text-[#3B76DF] hover:text-[#1E1545] cursor-pointer"
+                class="inline-flex items-center gap-1 text-[11px] font-bold text-[#2B95E0] hover:text-[#0B1F3A] cursor-pointer"
             >
                 <Link2 class="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{{ showManualInput ? 'Ocultar enlace manual' : 'O pegar enlace / coordenadas de Google Maps' }}</span>
@@ -401,7 +401,7 @@ const clearLocation = () => {
                         v-model="manualLinkDraft"
                         type="text"
                         placeholder="Ej. https://maps.app.goo.gl/... o 20.8143, -89.2499"
-                        class="flex-1 min-h-[40px] px-3 text-base sm:text-xs rounded-xl border border-[#E6E4F0] bg-[#F8F8FC] text-[#1E1545] focus:bg-white focus:border-[#598FEF] focus:ring-2 focus:ring-[#598FEF]/20"
+                        class="flex-1 min-h-[40px] px-3 text-base sm:text-xs rounded-xl border border-[#BFD6EC] bg-[#F4F9FD] text-[#0B1F3A] focus:bg-white focus:border-[#2B95E0] focus:ring-2 focus:ring-[#2B95E0]/20"
                     />
                     <button
                         type="button"

@@ -351,16 +351,27 @@ const getChargeBadgeClass = (charge) => {
                             <span>Mis pedidos</span>
                         </Link>
 
-                        <button
-                            type="button"
-                            @click="refreshOrder"
-                            :disabled="isRefreshing"
-                            aria-label="Actualizar estado del pedido"
-                            title="Actualizar estado"
-                            class="inline-flex items-center justify-center h-9 w-9 rounded-full text-white bg-white/15 hover:bg-white/25 border border-white/15 transition cursor-pointer disabled:opacity-60 shrink-0"
-                        >
-                            <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': isRefreshing }" aria-hidden="true" />
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <Link
+                                v-if="order.tracking_key === 'entregado' || order.is_cancelled"
+                                :href="route('cliente.orders.create')"
+                                class="client-display inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-bold text-white bg-[#087FC4] hover:bg-[#0669A3] shadow-sm transition shrink-0"
+                            >
+                                <Droplets class="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Volver a pedir</span>
+                            </Link>
+
+                            <button
+                                type="button"
+                                @click="refreshOrder"
+                                :disabled="isRefreshing"
+                                aria-label="Actualizar estado del pedido"
+                                title="Actualizar estado"
+                                class="inline-flex items-center justify-center h-9 w-9 rounded-full text-white bg-white/15 hover:bg-white/25 border border-white/15 transition cursor-pointer disabled:opacity-60 shrink-0"
+                            >
+                                <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': isRefreshing }" aria-hidden="true" />
+                            </button>
+                        </div>
                     </div>
 
                     <div class="show-anim-up show-delay-1 flex items-end justify-between gap-3">

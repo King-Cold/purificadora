@@ -49,9 +49,28 @@ const form = useForm({
 });
 
 // Cálculo dinámico en tiempo real del importe
-const currentTotal = computed(() => {
+const currentTotalNumber = computed(() => {
     const qty = Number(form.quantity) || 0;
-    return (qty * props.unitPrice).toFixed(2);
+    return Math.round(qty * props.unitPrice * 100) / 100;
+});
+
+const currentTotal = computed(() => currentTotalNumber.value.toFixed(2));
+
+// Calculadora opcional de cambio en mostrador (no bloquea el registro)
+const cashReceived = ref(null);
+const quickBills = [20, 50, 100, 200, 500];
+
+const changeSummary = computed(() => {
+    if (cashReceived.value === null || cashReceived.value === '') return null;
+    const paid = Number(cashReceived.value);
+    if (isNaN(paid) || paid <= 0) return null;
+    const diff = Math.round((paid - currentTotalNumber.value) * 100) / 100;
+    return {
+        paid,
+        diff,
+        isShort: diff < 0,
+        absFormatted: Math.abs(diff).toFixed(2),
+    };
 });
 
 // Controles táctiles de incremento y decremento (mínimo 1)
@@ -84,6 +103,7 @@ const submitRefill = () => {
             // Deja listo el formulario para la siguiente atención restableciendo a 1
             form.reset('quantity', 'notes');
             form.quantity = 1;
+            cashReceived.value = null;
             isSubmitting.value = false;
         },
         onError: () => {
@@ -331,6 +351,49 @@ const deleteRefill = () => {
                                 </div>
                             </div>
 
+                            <!-- Calculadora rápida de cambio (opcional) -->
+                            <div class="rounded-2xl bg-[#F4F9FD] border border-[#D4E4F4] p-3.5 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#5A7490]">
+                                        Paga con (opcional)
+                                    </span>
+                                    <button
+                                        v-if="cashReceived !== null && cashReceived !== ''"
+                                        type="button"
+                                        @click="cashReceived = null"
+                                        class="text-[11px] font-bold text-[#0891B2] hover:underline cursor-pointer"
+                                    >
+                                        Limpiar
+                                    </button>
+                                </div>
+
+                                <div class="grid grid-cols-5 gap-1.5">
+                                    <button
+                                        v-for="bill in quickBills"
+                                        :key="bill"
+                                        type="button"
+                                        @click="cashReceived = Number(cashReceived) === bill ? null : bill"
+                                        class="h-8 rounded-full text-[11px] font-bold border transition cursor-pointer tabular-nums"
+                                        :class="Number(cashReceived) === bill
+                                            ? 'bg-[#0891B2] text-white border-[#0891B2] shadow-sm'
+                                            : 'bg-white text-[#0C2D48] border-[#BFD6EC] hover:border-[#0891B2]'"
+                                    >
+                                        ${{ bill }}
+                                    </button>
+                                </div>
+
+                                <div
+                                    v-if="changeSummary"
+                                    class="rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold tabular-nums text-white"
+                                    :class="changeSummary.isShort ? 'bg-[#C91F47]' : 'bg-[#0891B2]'"
+                                >
+                                    <span>{{ changeSummary.isShort ? 'Falta por cobrar' : 'Cambio a devolver' }}</span>
+                                    <span class="planta-display text-sm font-extrabold">
+                                        ${{ changeSummary.absFormatted }}
+                                    </span>
+                                </div>
+                            </div>
+
                             <!-- Botón Principal Turquesa -->
                             <button
                                 type="submit"
@@ -363,7 +426,7 @@ const deleteRefill = () => {
 
                         <!-- Estado Vacío -->
                         <div v-if="recentRefills.length === 0" class="py-14 px-6 text-center bg-[#F4F9FD]">
-                            <div class="h-12 w-12 rounded-2xl bg-[#E6F7FA] text-[#0891B2] flex items-center justify-center mx-auto mb-3">
+                            <div class="h-12 w-12 rounded-2xl bg-[#0891B2] text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
                                 <i class="fa-solid fa-droplet text-lg"></i>
                             </div>
                             <h3 class="planta-display text-sm font-bold text-[#0C2D48]">
@@ -414,7 +477,7 @@ const deleteRefill = () => {
                                                 ${{ Number(item.unit_price).toFixed(2) }}
                                             </td>
                                             <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] text-xs font-bold tabular-nums">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#0C2D48] text-white text-xs font-bold tabular-nums">
                                                     ${{ Number(item.total_amount).toFixed(2) }}
                                                 </span>
                                             </td>
@@ -462,7 +525,7 @@ const deleteRefill = () => {
                                         <button
                                             type="button"
                                             @click="confirmDeleteRefill(item)"
-                                            class="h-8 w-8 rounded-full flex items-center justify-center bg-[#FFF1F3] text-[#C91F47] hover:bg-[#FFE4E8] transition cursor-pointer"
+                                            class="h-8 w-8 rounded-full flex items-center justify-center bg-[#F4F9FD] border border-[#BFD6EC] text-[#C91F47] hover:bg-[#C91F47] hover:text-white hover:border-[#C91F47] transition cursor-pointer"
                                             title="Eliminar registro por equivocación"
                                             aria-label="Eliminar registro"
                                         >

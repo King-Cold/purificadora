@@ -451,7 +451,7 @@ const getMovementMeta = (type) => {
         },
         plant_washing_started: {
             label: 'Inicio de lavado',
-            badge: 'bg-[#0891B2] text-white',
+            badge: 'bg-[#2B95E0] text-white',
         },
         plant_washing_finished: {
             label: 'Llenos terminados',
@@ -1385,15 +1385,15 @@ const getMovementMeta = (type) => {
                             </div>
 
                             <div class="p-4 rounded-2xl bg-white border border-[#D4E4F4] space-y-2.5">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#0891B2]">En Camión</p>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#2B95E0]">En Camión</p>
                                 <div class="grid grid-cols-2 gap-2">
                                     <div>
                                         <label class="block text-[10px] font-bold uppercase text-[#5A7490] mb-1">Llenos *</label>
-                                        <input v-model.number="recountForm.truck_full_count" type="number" min="0" max="10000" required class="no-spinners w-full h-10 text-base font-extrabold text-[#0B1F3A] tabular-nums bg-[#F4F9FD] focus:bg-white rounded-xl border-[#BFD6EC] focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20" />
+                                        <input v-model.number="recountForm.truck_full_count" type="number" min="0" max="10000" required class="no-spinners w-full h-10 text-base font-extrabold text-[#0B1F3A] tabular-nums bg-[#F4F9FD] focus:bg-white rounded-xl border-[#BFD6EC] focus:border-[#2B95E0] focus:ring-2 focus:ring-[#2B95E0]/20" />
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-bold uppercase text-[#5A7490] mb-1">Vacíos *</label>
-                                        <input v-model.number="recountForm.truck_empty_count" type="number" min="0" max="10000" required class="no-spinners w-full h-10 text-base font-extrabold text-[#0B1F3A] tabular-nums bg-[#F4F9FD] focus:bg-white rounded-xl border-[#BFD6EC] focus:border-[#0891B2] focus:ring-2 focus:ring-[#0891B2]/20" />
+                                        <input v-model.number="recountForm.truck_empty_count" type="number" min="0" max="10000" required class="no-spinners w-full h-10 text-base font-extrabold text-[#0B1F3A] tabular-nums bg-[#F4F9FD] focus:bg-white rounded-xl border-[#BFD6EC] focus:border-[#2B95E0] focus:ring-2 focus:ring-[#2B95E0]/20" />
                                     </div>
                                 </div>
                             </div>

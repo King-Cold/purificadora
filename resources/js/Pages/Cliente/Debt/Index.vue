@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     AlertCircle,
     ArrowLeft,
@@ -20,6 +21,8 @@ const props = defineProps({
     weeklyPromo: { type: Object, default: null },
     clarificationNote: { type: String, default: '' },
 });
+
+useAutoRefreshOnFocus(['statement', 'payments', 'freeDeliveries', 'weeklyPromo']);
 
 const paymentRows = computed(() => props.payments?.data || []);
 const pendingCharges = computed(() => props.statement?.charges || []);

@@ -7,6 +7,7 @@ import InputError from '@/Components/InputError.vue';
 import LocationCaptureField from '@/Components/LocationCaptureField.vue';
 import { alertWarning } from '@/utils/swal';
 import {
+    ArrowLeft,
     Check,
     CheckCircle2,
     Droplets,
@@ -92,7 +93,7 @@ const registerAnother = () => {
                             :href="route('repartidor.customers.index')"
                             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-semibold text-white bg-white/15 hover:bg-white/25 border border-white/20 transition"
                         >
-                            <i class="fa-solid fa-arrow-left text-xs"></i>
+                            <ArrowLeft class="w-3.5 h-3.5" />
                             <span>Clientes</span>
                         </Link>
                     </div>
@@ -114,16 +115,16 @@ const registerAnother = () => {
                     v-if="newlyCreated"
                     class="bg-white rounded-[22px] p-6 border border-[#D5E8F7] shadow-[0_8px_24px_-16px_rgba(15,41,66,0.14)] text-center space-y-5"
                 >
-                    <div class="w-14 h-14 mx-auto rounded-full bg-[#E8F4FC] text-[#2B95E0] flex items-center justify-center">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-[#10B981] text-white flex items-center justify-center shadow-sm">
                         <CheckCircle2 class="w-7 h-7" />
                     </div>
 
                     <div class="space-y-1">
                         <span
                             v-if="newlyCreated.zone"
-                            class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#E8F4FC] text-[#0F2942]"
+                            class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[11px] font-bold bg-[#2B95E0] text-white shadow-sm"
                         >
-                            <MapPin class="w-3 h-3 text-[#2B95E0]" />
+                            <MapPin class="w-3 h-3" />
                             <span>{{ newlyCreated.zone }}</span>
                         </span>
                         <h3 class="text-xl font-bold text-[#0F2942] pt-1">
@@ -172,8 +173,8 @@ const registerAnother = () => {
                     class="bg-white rounded-[22px] p-5 sm:p-6 border border-[#D5E8F7] shadow-[0_8px_24px_-16px_rgba(15,41,66,0.14)] space-y-5"
                 >
                     <div class="space-y-1.5">
-                        <label for="nickname" class="block text-xs font-bold uppercase tracking-wider text-[#747181]">
-                            Apodo o referencia <span class="text-[#E82147]">*</span>
+                        <label for="nickname" class="block text-xs font-bold uppercase tracking-wider text-[#5A7490]">
+                            Apodo o referencia <span class="text-[#C91F47]">*</span>
                         </label>
                         <input
                             id="nickname"
@@ -182,28 +183,28 @@ const registerAnother = () => {
                             required
                             autofocus
                             placeholder="Ej. Don Beto, Tienda La Esquina..."
-                            class="w-full h-11 rounded-xl border-[#E9E7F0] bg-[#F8F7FC] focus:bg-white text-sm font-semibold text-[#1E1545] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                            class="w-full h-11 rounded-xl border-[#BFD6EC] bg-[#F4F9FD] focus:bg-white text-sm font-semibold text-[#0F2942] placeholder:text-[#64748B] focus:border-[#2B95E0] focus:ring-[#2B95E0]/20"
                         />
                         <InputError :message="form.errors.nickname" />
                     </div>
 
                     <div class="space-y-1.5">
-                        <label for="name" class="block text-xs font-bold uppercase tracking-wider text-[#747181]">
-                            Nombre completo <span class="font-normal lowercase text-[#A6A3B2]">(opcional)</span>
+                        <label for="name" class="block text-xs font-bold uppercase tracking-wider text-[#5A7490]">
+                            Nombre completo <span class="font-normal lowercase text-[#64748B]">(opcional)</span>
                         </label>
                         <input
                             id="name"
                             v-model="form.name"
                             type="text"
                             placeholder="Ej. Alberto Pérez Dzul"
-                            class="w-full h-11 rounded-xl border-[#E9E7F0] bg-[#F8F7FC] focus:bg-white text-sm text-[#1E1545] focus:border-[#0071BA] focus:ring-[#0071BA]"
+                            class="w-full h-11 rounded-xl border-[#BFD6EC] bg-[#F4F9FD] focus:bg-white text-sm text-[#0F2942] placeholder:text-[#64748B] focus:border-[#2B95E0] focus:ring-[#2B95E0]/20"
                         />
                         <InputError :message="form.errors.name" />
                     </div>
 
                     <div class="space-y-2">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-[#747181]">
-                            Zona de reparto <span class="text-[#E82147]">*</span>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-[#5A7490]">
+                            Zona de reparto <span class="text-[#C91F47]">*</span>
                         </label>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <button
@@ -213,10 +214,10 @@ const registerAnother = () => {
                                 @click="form.delivery_zone = zone.id"
                                 class="h-11 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 cursor-pointer"
                                 :class="form.delivery_zone === zone.id
-                                    ? 'bg-[#1E1545] text-white border-[#1E1545] shadow-sm'
-                                    : 'bg-[#F8F7FC] text-[#292638] border-[#E9E7F0] hover:bg-[#EEEAF7]'"
+                                    ? 'bg-[#2B95E0] text-white border-[#2B95E0] shadow-sm'
+                                    : 'bg-[#F4F9FD] text-[#0F2942] border-[#BFD6EC] hover:border-[#2B95E0]'"
                             >
-                                <MapPin class="w-3.5 h-3.5" :class="form.delivery_zone === zone.id ? 'text-[#7DD3FC]' : 'text-[#A6A3B2]'" />
+                                <MapPin class="w-3.5 h-3.5" :class="form.delivery_zone === zone.id ? 'text-white' : 'text-[#2B95E0]'" />
                                 <span>{{ zone.label }}</span>
                             </button>
                         </div>
@@ -233,17 +234,17 @@ const registerAnother = () => {
                         :error="form.errors.latitude || form.errors.longitude || form.errors.google_maps_url"
                     />
 
-                    <div class="pt-2 flex items-center gap-2.5 border-t border-[#F4F3F8]">
+                    <div class="pt-3 flex items-center gap-2.5 border-t border-[#E6F0F8]">
                         <Link
                             :href="route('repartidor.customers.index')"
-                            class="h-12 px-4 rounded-xl font-bold text-xs bg-[#F4F3F8] hover:bg-[#E9E7F0] text-[#747181] transition inline-flex items-center justify-center"
+                            class="h-12 px-5 rounded-full font-bold text-xs bg-[#EBF4FC] hover:bg-[#DCEAF7] text-[#0F2942] transition inline-flex items-center justify-center"
                         >
                             Cancelar
                         </Link>
                         <button
                             type="submit"
                             :disabled="form.processing || !form.nickname.trim()"
-                            class="flex-1 h-12 px-5 rounded-xl font-bold text-sm bg-[#1E1545] hover:bg-[#2B1F60] text-white disabled:opacity-50 transition shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                            class="flex-1 h-12 px-5 rounded-full font-bold text-sm bg-[#10B981] hover:bg-[#059669] text-white disabled:opacity-50 transition shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                         >
                             <Check class="w-4 h-4" />
                             <span>{{ form.processing ? 'Guardando...' : 'Guardar cliente' }}</span>

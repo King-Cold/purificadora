@@ -114,7 +114,7 @@ const accentStyles = computed(() => {
             <template v-if="showHome">
                 <Link
                     :href="homeUrl"
-                    class="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-[#F5F4F8] border border-[#E7E4ED] text-[#777386] hover:text-[#1E1545] hover:bg-[#EEEAF7] hover:border-[#D8CEEE] transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E1545]/30"
+                    class="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-[#F4F9FD] border border-[#D4E4F4] text-[#5A7490] hover:text-[#0B1F3A] hover:bg-[#EBF4FC] hover:border-[#BFD6EC] transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/30"
                     title="Ir al Dashboard"
                 >
                     <Home class="w-3.5 h-3.5" />
@@ -122,7 +122,7 @@ const accentStyles = computed(() => {
 
                 <ChevronRight
                     v-if="breadcrumbs.length > 0"
-                    class="w-3.5 h-3.5 text-[#C8C2D6] shrink-0"
+                    class="w-3.5 h-3.5 text-[#94A3B8] shrink-0"
                 />
             </template>
 
@@ -130,21 +130,21 @@ const accentStyles = computed(() => {
                 <Link
                     v-if="item.href && index < breadcrumbs.length - 1"
                     :href="item.href"
-                    class="inline-flex items-center px-2 py-0.5 rounded-lg text-[#777386] hover:text-[#1E1545] hover:bg-[#F5F4F8] font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E1545]/30"
+                    class="inline-flex items-center px-2 py-0.5 rounded-lg text-[#5A7490] hover:text-[#0B1F3A] hover:bg-[#EBF4FC] font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]/30"
                 >
                     <span class="max-w-[160px] sm:max-w-xs truncate">{{ item.label }}</span>
                 </Link>
 
                 <span
                     v-else
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-[#F5F4F8] border border-[#E7E4ED] text-[#211B35] font-semibold"
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-[#EBF4FC] border border-[#BFD6EC] text-[#0B1F3A] font-semibold"
                 >
                     <span class="max-w-[180px] sm:max-w-xs truncate">{{ item.label }}</span>
                 </span>
 
                 <ChevronRight
                     v-if="index < breadcrumbs.length - 1"
-                    class="w-3.5 h-3.5 text-[#C8C2D6] shrink-0"
+                    class="w-3.5 h-3.5 text-[#94A3B8] shrink-0"
                 />
             </template>
         </nav>

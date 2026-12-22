@@ -14,6 +14,10 @@ const props = defineProps({
         type: String,
         default: 'default', // 'default' | 'client'
     },
+    accentClass: {
+        type: String,
+        default: 'bg-[#4F46E5]',
+    },
 });
 
 const page = usePage();
@@ -75,21 +79,21 @@ const updatePassword = () => {
 
 <template>
     <section>
-        <header class="flex items-start gap-3">
+        <header class="flex items-start gap-3 pb-4 border-b" :class="variant === 'client' ? 'border-[#DCEAF3]' : 'border-[#E2EEF9]'">
             <div
-                v-if="variant === 'client'"
-                class="h-10 w-10 rounded-full bg-[#EEF7FE] text-[#087FC4] flex items-center justify-center shrink-0"
+                class="h-9 w-9 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm"
+                :class="variant === 'client' ? 'bg-[#087FC4]' : accentClass"
             >
-                <ShieldCheck class="w-5 h-5" aria-hidden="true" />
+                <ShieldCheck class="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
                 <h2
-                    class="text-base sm:text-lg"
-                    :class="variant === 'client' ? 'font-bold text-[#0B2559]' : 'font-extrabold text-[#1E1545]'"
+                    class="text-sm sm:text-base font-extrabold"
+                    :class="variant === 'client' ? 'text-[#07377B]' : 'text-[#0B1F3A]'"
                 >
                     Actualizar contraseña
                 </h2>
-                <p class="mt-0.5 text-xs sm:text-sm text-slate-500 leading-relaxed">
+                <p class="mt-0.5 text-xs text-[#5A7490] leading-relaxed">
                     Usa una contraseña segura de al menos 8 caracteres para proteger tu cuenta y tus pedidos.
                 </p>
             </div>
@@ -113,7 +117,7 @@ const updatePassword = () => {
                         type="button"
                         @click="showCurrent = !showCurrent"
                         :aria-label="showCurrent ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'"
-                        class="absolute inset-y-0 right-0 px-3 flex items-center justify-center text-slate-400 hover:text-[#1E1545] transition cursor-pointer"
+                        class="absolute inset-y-0 right-0 px-3 flex items-center justify-center text-slate-400 hover:text-[#0B1F3A] transition cursor-pointer"
                     >
                         <EyeOff v-if="showCurrent" class="w-4 h-4" aria-hidden="true" />
                         <Eye v-else class="w-4 h-4" aria-hidden="true" />
@@ -141,7 +145,7 @@ const updatePassword = () => {
                         type="button"
                         @click="showNew = !showNew"
                         :aria-label="showNew ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'"
-                        class="absolute inset-y-0 right-0 px-3 flex items-center justify-center text-slate-400 hover:text-[#1E1545] transition cursor-pointer"
+                        class="absolute inset-y-0 right-0 px-3 flex items-center justify-center text-slate-400 hover:text-[#0B1F3A] transition cursor-pointer"
                     >
                         <EyeOff v-if="showNew" class="w-4 h-4" aria-hidden="true" />
                         <Eye v-else class="w-4 h-4" aria-hidden="true" />
@@ -173,7 +177,7 @@ const updatePassword = () => {
                         type="button"
                         @click="showConfirm = !showConfirm"
                         :aria-label="showConfirm ? 'Ocultar confirmación' : 'Mostrar confirmación'"
-                        class="absolute inset-y-0 right-0 px-3 flex items-center justify-center text-slate-400 hover:text-[#1E1545] transition cursor-pointer"
+                        class="absolute inset-y-0 right-0 px-3 flex items-center justify-center text-slate-400 hover:text-[#0B1F3A] transition cursor-pointer"
                     >
                         <EyeOff v-if="showConfirm" class="w-4 h-4" aria-hidden="true" />
                         <Eye v-else class="w-4 h-4" aria-hidden="true" />
@@ -185,7 +189,7 @@ const updatePassword = () => {
 
             <div
                 class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t"
-                :class="variant === 'client' ? 'border-[#DCEAF3]' : 'border-[#E9E7F0]'"
+                :class="variant === 'client' ? 'border-[#DCEAF3]' : 'border-[#E2EEF9]'"
             >
                 <div>
                     <Transition

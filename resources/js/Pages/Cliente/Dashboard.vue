@@ -206,7 +206,7 @@ const activeOrderBadge = computed(() => {
             <!-- ========================================== -->
             <section
                 aria-label="Bienvenida y acción principal"
-                class="relative -mt-px w-full overflow-hidden bg-gradient-to-b from-[#07377B] via-[#085CA8] to-[#088FD9] text-white rounded-b-[32px] sm:rounded-b-[36px] shadow-[0_18px_38px_-16px_rgba(6,46,104,0.48)]"
+                class="relative -mt-px w-full overflow-hidden bg-[#07377B] text-white rounded-b-[32px] sm:rounded-b-[36px] shadow-[0_18px_38px_-16px_rgba(6,46,104,0.48)]"
             >
                 <!-- Capas suaves de arcos y ondas azules detrás del botellón -->
                 <svg
@@ -216,8 +216,8 @@ const activeOrderBadge = computed(() => {
                     preserveAspectRatio="xMidYMid slice"
                     fill="none"
                 >
-                    <circle cx="490" cy="172" r="112" fill="#38BDF8" fill-opacity="0.12" />
-                    <circle cx="512" cy="176" r="76" fill="#7DD3FC" fill-opacity="0.13" />
+                    <circle cx="490" cy="172" r="112" fill="#087FC4" fill-opacity="0.22" />
+                    <circle cx="512" cy="176" r="76" fill="#38BDF8" fill-opacity="0.16" />
                     <circle cx="490" cy="172" r="148" stroke="white" stroke-opacity="0.09" stroke-width="1.5" />
                     <path
                         d="M-20,235 C120,195 255,265 415,210 C505,180 560,195 620,175 L620,295 L-20,295 Z"
@@ -225,17 +225,6 @@ const activeOrderBadge = computed(() => {
                         fill-opacity="0.06"
                     />
                 </svg>
-
-                <div
-                    aria-hidden="true"
-                    class="pointer-events-none absolute right-6 top-14 w-44 h-44 rounded-full bg-sky-300/20 blur-2xl"
-                ></div>
-
-                <!-- Velo superior para fusión invisible con la barra #07377B -->
-                <div
-                    aria-hidden="true"
-                    class="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#07377B] via-[#07377B]/70 to-transparent"
-                ></div>
 
                 <!-- Botellón 20L protagonista: tapa completa arriba, base difuminada hasta abajo -->
                 <img
@@ -483,8 +472,8 @@ const activeOrderBadge = computed(() => {
                             class="relative overflow-hidden min-w-0 h-full flex flex-col justify-between text-left rounded-[24px] p-4 sm:p-5 transition-all duration-200 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087FC4] focus-visible:ring-offset-2"
                             :class="activeDrawer === 'account'
                                 ? (hasDebt
-                                    ? 'bg-gradient-to-br from-[#9F1239] via-[#BE1E42] to-[#C91F47] text-white border border-transparent shadow-[0_14px_28px_-12px_rgba(159,18,57,0.48)]'
-                                    : 'bg-gradient-to-br from-[#072B61] via-[#0B3B78] to-[#087FC4] text-white border border-transparent shadow-[0_14px_28px_-12px_rgba(7,43,97,0.48)]')
+                                    ? 'bg-[#C91F47] text-white border border-transparent shadow-[0_14px_28px_-12px_rgba(159,18,57,0.48)]'
+                                    : 'bg-[#07377B] text-white border border-transparent shadow-[0_14px_28px_-12px_rgba(7,43,97,0.48)]')
                                 : (hasDebt
                                     ? 'bg-white text-[#0B2559] border border-[#F5DCE2] hover:border-[#E7BCC7] shadow-[0_10px_26px_-16px_rgba(11,59,120,0.16)]'
                                     : 'bg-white text-[#0B2559] border border-[#E4F0FA] hover:border-[#B7DDF7] shadow-[0_10px_26px_-16px_rgba(11,59,120,0.16)]')"
@@ -561,7 +550,7 @@ const activeOrderBadge = computed(() => {
                             :aria-expanded="activeDrawer === 'promo'"
                             class="relative overflow-hidden min-w-0 h-full flex flex-col justify-between text-left rounded-[24px] p-4 sm:p-5 transition-all duration-200 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087FC4] focus-visible:ring-offset-2"
                             :class="activeDrawer === 'promo'
-                                ? 'bg-gradient-to-br from-[#07377B] via-[#085CA8] to-[#087FC4] text-white border border-transparent shadow-[0_14px_28px_-12px_rgba(8,92,168,0.48)]'
+                                ? 'bg-[#087FC4] text-white border border-transparent shadow-[0_14px_28px_-12px_rgba(8,92,168,0.48)]'
                                 : 'bg-white text-[#0B2559] border border-[#E4F0FA] hover:border-[#B7DDF7] shadow-[0_10px_26px_-16px_rgba(11,59,120,0.16)]'"
                         >
                             <!-- Sombra circular suave en esquina superior derecha -->
@@ -622,7 +611,7 @@ const activeOrderBadge = computed(() => {
                                             class="h-full rounded-full transition-all duration-500"
                                             :class="activeDrawer === 'promo'
                                                 ? (weekly_promo?.can_redeem ? 'bg-emerald-300' : 'bg-white')
-                                                : (weekly_promo?.can_redeem ? 'bg-emerald-500' : 'bg-gradient-to-r from-[#0B3B78] to-[#087FC4]')"
+                                                : (weekly_promo?.can_redeem ? 'bg-emerald-500' : 'bg-[#087FC4]')"
                                             :style="{ width: `${promoPercent}%` }"
                                         ></div>
                                     </div>

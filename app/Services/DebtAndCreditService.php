@@ -504,12 +504,18 @@ class DebtAndCreditService
             ->filter(fn (array $row) => $row['unpaid_units'] > 0 || $row['remaining_amount'] > 0)
             ->values();
 
+        $mapsData = $customer->address
+            ? $customer->address->resolveMapsData()
+            : ['maps_url' => null, 'maps_is_exact' => false];
+
         return [
             'id' => $customer->id,
             'code' => $customer->code ?? "CLI-{$customer->id}",
             'name' => $customer->name,
             'nickname' => $customer->nickname,
             'phone' => $customer->phone,
+            'maps_url' => $mapsData['maps_url'] ?? null,
+            'maps_is_exact' => (bool) ($mapsData['maps_is_exact'] ?? false),
             'has_account' => !is_null($customer->user_id),
             'pending_bottles' => $pendingBottles,
             'pending_amount' => round($pendingAmount, 2),

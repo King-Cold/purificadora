@@ -6,6 +6,8 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DebtController as AdminDebtController;
 use App\Http\Controllers\Admin\ExchangeInventoryController;
 use App\Http\Controllers\Admin\GeneralSettingController;
+use App\Http\Controllers\Admin\LogbookController as AdminLogbookController;
+use App\Http\Controllers\Admin\MonthlySummaryPdfController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\UserController;
@@ -16,6 +18,7 @@ use App\Http\Controllers\Cliente\DebtController as ClientDebtController;
 use App\Http\Controllers\Cliente\OrderController as ClientOrderController;
 use App\Http\Controllers\Cliente\OrderReviewController as ClientOrderReviewController;
 use App\Http\Controllers\DashboardRedirectController;
+use App\Http\Controllers\Planta\LogbookController as PlantaLogbookController;
 use App\Http\Controllers\Planta\PlantCambiosController;
 use App\Http\Controllers\Planta\PlantDashboardController;
 use App\Http\Controllers\Planta\PlantFixedBottlesController;
@@ -55,6 +58,7 @@ Route::middleware(['auth', 'role:Super Admin|Administrador'])
     ->name('admin.')
     ->group(function () {
         Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+        Route::get('/dashboard/resumen-mensual-pdf', MonthlySummaryPdfController::class)->name('dashboard.monthly-pdf');
 
         // Usuarios
         Route::controller(UserController::class)
@@ -155,6 +159,20 @@ Route::middleware(['auth', 'role:Super Admin|Administrador'])
             ->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('/{customer}/liquidar', 'settle')->name('settle');
+            });
+
+        // Bitácoras sanitarias y de mantenimiento de planta
+        Route::controller(AdminLogbookController::class)
+            ->prefix('bitacoras')
+            ->name('logbooks.')
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/actividades/toggle', 'toggleEntry')->name('entries.toggle');
+                Route::post('/cloracion', 'storeChlorination')->name('chlorination.store');
+                Route::put('/cloracion/{log}', 'updateChlorination')->name('chlorination.update');
+                Route::delete('/cloracion/{log}', 'destroyChlorination')->name('chlorination.destroy');
+                Route::put('/encabezados', 'updateMonthMeta')->name('meta.update');
+                Route::get('/pdf/{type}', 'downloadPdf')->name('pdf');
             });
     });
 
@@ -390,6 +408,19 @@ Route::middleware(['auth', 'role:Operador Planta|Administrador|Super Admin'])
             Route::get('/incidencias', 'incidents')->name('incidents.index');
             Route::get('/historial', 'history')->name('history.index');
         });
+
+        // Bitácoras de Planta (Mantenimiento, Limpieza y Cloración Diaria + PDF)
+        Route::controller(PlantaLogbookController::class)
+            ->prefix('bitacoras')
+            ->name('logbooks.')
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/actividades/toggle', 'toggleEntry')->name('entries.toggle');
+                Route::post('/cloracion', 'storeChlorination')->name('chlorination.store');
+                Route::put('/cloracion/{log}', 'updateChlorination')->name('chlorination.update');
+                Route::delete('/cloracion/{log}', 'destroyChlorination')->name('chlorination.destroy');
+                Route::get('/pdf/{type}', 'downloadPdf')->name('pdf');
+            });
 
         // Mesa de trabajo: lavado y llenado
         Route::controller(PlantProductionController::class)

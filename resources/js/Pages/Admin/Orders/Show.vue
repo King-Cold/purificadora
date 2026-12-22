@@ -307,13 +307,13 @@ const hasDistinctRecipient = computed(() => {
                                         <div class="flex items-center justify-between gap-1.5">
                                             <span
                                                 class="text-[11px] font-bold uppercase tracking-wider"
-                                                :class="Number(order.exchange_quantity) > 0 ? 'text-[#0891B2]' : 'text-[#5A7490]'"
+                                                :class="Number(order.exchange_quantity) > 0 ? 'text-[#2B95E0]' : 'text-[#5A7490]'"
                                             >
                                                 Cambio
                                             </span>
                                             <RefreshCw
                                                 class="w-3.5 h-3.5 hidden sm:block"
-                                                :class="Number(order.exchange_quantity) > 0 ? 'text-[#0891B2]' : 'text-[#94A3B8]'"
+                                                :class="Number(order.exchange_quantity) > 0 ? 'text-[#2B95E0]' : 'text-[#94A3B8]'"
                                                 aria-hidden="true"
                                             />
                                         </div>

@@ -120,7 +120,7 @@ const getStatusMeta = (statusKey) => {
             };
         case 'in_route':
             return {
-                badgeClass: 'bg-[#0891B2] text-white',
+                badgeClass: 'bg-[#2B95E0] text-white',
                 icon: Truck,
                 iconClass: 'text-white',
             };
@@ -466,7 +466,7 @@ const getCustomerInitials = (customer) => {
                                         : order.status === 'confirmed'
                                             ? 'bg-[#4F46E5]'
                                             : order.status === 'in_process'
-                                                ? 'bg-[#0891B2]'
+                                                ? 'bg-[#2B95E0]'
                                                 : (order.status === 'cancelled' || order.status === 'incident')
                                                     ? 'bg-[#C91F47]'
                                                     : 'bg-[#D97706]'"

@@ -15,7 +15,9 @@ import {
     ChevronRight,
     Droplets,
     HandCoins,
+    MapPin,
     Minus,
+    Phone,
     Plus,
     ReceiptText,
     Search,
@@ -453,6 +455,30 @@ const submitSettle = () => {
                             >
                                 Cambiar
                             </button>
+                        </div>
+
+                        <div
+                            v-if="activeCustomer.phone || (activeCustomer.maps_is_exact && activeCustomer.maps_url)"
+                            class="flex items-center gap-2 flex-wrap"
+                        >
+                            <a
+                                v-if="activeCustomer.phone"
+                                :href="`tel:${activeCustomer.phone}`"
+                                class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#2B95E0] hover:bg-[#1E7CC2] text-white text-xs font-bold shadow-sm transition"
+                            >
+                                <Phone class="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Llamar</span>
+                            </a>
+                            <a
+                                v-if="activeCustomer.maps_is_exact && activeCustomer.maps_url"
+                                :href="activeCustomer.maps_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#0F2942] hover:bg-[#173A5C] text-white text-xs font-bold shadow-sm transition"
+                            >
+                                <MapPin class="w-3.5 h-3.5 text-[#7CC4F8]" aria-hidden="true" />
+                                <span>Ver en Maps</span>
+                            </a>
                         </div>
 
                         <div class="flex items-center justify-between pt-3 border-t border-[#EBF3FA] text-xs">

@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
 import {
     ArrowLeft,
     MapPin,
@@ -33,6 +34,8 @@ const props = defineProps({
 
 const page = usePage();
 const flashSuccess = computed(() => page.props.flash?.success);
+
+useAutoRefreshOnFocus(['address', 'customer']);
 const flashError = computed(() => page.props.flash?.error);
 
 const showDeleteModal = ref(false);
@@ -228,11 +231,11 @@ const confirmDelete = () => {
                         <div class="pt-4 border-t border-[#EDF4FA] flex flex-wrap items-center justify-between gap-3">
                             <div class="flex flex-wrap items-center gap-3">
                                 <a
-                                    v-if="address.maps_url"
+                                    v-if="address.maps_is_exact && address.maps_url"
                                     :href="address.maps_url"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="client-display inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-full text-xs font-semibold text-[#087FC4] bg-[#EEF7FE] hover:bg-[#E0F2FE] transition"
+                                    class="client-display inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-full text-xs font-bold text-white bg-[#087FC4] hover:bg-[#0669A3] shadow-sm transition"
                                 >
                                     <ExternalLink class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                     <span>Ver punto en Google Maps</span>

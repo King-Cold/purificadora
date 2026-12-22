@@ -5,6 +5,9 @@ import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import { confirmAction } from '@/utils/swal';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
+
+useAutoRefreshOnFocus(['customers']);
 import {
     Plus,
     Search,
@@ -114,7 +117,7 @@ const hasValidPhone = (customer) => {
 
 const getAvatarClasses = (customer) => {
     return customer?.has_account
-        ? 'bg-[#0891B2] text-white border-transparent shadow-sm'
+        ? 'bg-[#2B95E0] text-white border-transparent shadow-sm'
         : 'bg-[#0B1F3A] text-white border-transparent shadow-sm';
 };
 
@@ -295,8 +298,8 @@ const confirmDelete = async (customer) => {
                                 </p>
 
                                 <div class="flex items-center gap-2 flex-wrap mt-1.5 text-[11px]">
-                                    <span class="inline-flex items-center gap-1 font-bold" :class="customer.has_account ? 'text-[#0891B2]' : 'text-[#64748B]'">
-                                        <span class="h-1.5 w-1.5 rounded-full" :class="customer.has_account ? 'bg-[#0891B2]' : 'bg-[#94A3B8]'"></span>
+                                    <span class="inline-flex items-center gap-1 font-bold" :class="customer.has_account ? 'text-[#2B95E0]' : 'text-[#64748B]'">
+                                        <span class="h-1.5 w-1.5 rounded-full" :class="customer.has_account ? 'bg-[#2B95E0]' : 'bg-[#94A3B8]'"></span>
                                         {{ customer.has_account ? 'Con cuenta' : 'Sin cuenta' }}
                                     </span>
                                     <span class="text-[#CBD5E1]">·</span>
@@ -304,7 +307,7 @@ const confirmDelete = async (customer) => {
                                     <span v-else-if="customer.bottle_type === 'fixed'" class="font-bold text-[#4F46E5] tabular-nums">
                                         {{ customer.fixed_bottles_count }} {{ customer.fixed_bottles_count === 1 ? 'fijo' : 'fijos' }}
                                     </span>
-                                    <span v-else-if="customer.bottle_type === 'exchange'" class="font-bold text-[#0891B2] tabular-nums">
+                                    <span v-else-if="customer.bottle_type === 'exchange'" class="font-bold text-[#2B95E0] tabular-nums">
                                         {{ customer.exchange_bottles_count }} cambio
                                     </span>
                                     <span v-else class="font-semibold text-[#D97706]">Sin configurar</span>

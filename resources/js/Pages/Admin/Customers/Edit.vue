@@ -381,7 +381,7 @@ const submit = () => {
                                             'p-3.5 rounded-2xl border text-left transition flex items-center justify-between gap-3 cursor-pointer',
                                             bottleType === 'exchange'
                                                 ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white shadow-sm'
-                                                : 'bg-[#F4F9FD] border-[#D4E4F4] text-[#0B1F3A] hover:border-[#0891B2]'
+                                                : 'bg-[#F4F9FD] border-[#D4E4F4] text-[#0B1F3A] hover:border-[#2B95E0]'
                                         ]"
                                     >
                                         <div class="flex items-start gap-3">

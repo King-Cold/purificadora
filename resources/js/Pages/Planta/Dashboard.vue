@@ -83,41 +83,41 @@ const getMovementStyle = (mov) => {
         return {
             icon: CheckCircle2,
             iconClass: 'bg-[#10B981] text-white shadow-sm',
-            qtyClass: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+            qtyClass: 'bg-[#10B981] text-white border-transparent',
         };
     }
     if (raw.includes('incid') || raw.includes('dañ') || raw.includes('baja') || raw.includes('sin localizar')) {
         return {
             icon: AlertTriangle,
             iconClass: 'bg-[#C91F47] text-white shadow-sm',
-            qtyClass: 'bg-[#FFF1F3] text-[#9F1239] border-[#F0BAC7]',
+            qtyClass: 'bg-[#C91F47] text-white border-transparent',
         };
     }
     if (raw.includes('recepci') || raw.includes('descarga') || raw.includes('recolec')) {
         return {
             icon: Inbox,
             iconClass: 'bg-[#0891B2] text-white shadow-sm',
-            qtyClass: 'bg-[#E6F7FA] text-[#0E7490] border-[#A5F3FC]',
+            qtyClass: 'bg-[#0891B2] text-white border-transparent',
         };
     }
     if (raw.includes('lavad') || raw.includes('llenad')) {
         return {
             icon: Droplets,
             iconClass: 'bg-[#2B95E0] text-white shadow-sm',
-            qtyClass: 'bg-[#EBF4FC] text-[#0369A1] border-[#BAE6FD]',
+            qtyClass: 'bg-[#2B95E0] text-white border-transparent',
         };
     }
     if (raw.includes('subida') || raw.includes('carga') || raw.includes('cami')) {
         return {
             icon: Truck,
             iconClass: 'bg-[#0C2D48] text-white shadow-sm',
-            qtyClass: 'bg-[#EBF4FC] text-[#0C2D48] border-[#BFD6EC]',
+            qtyClass: 'bg-[#0C2D48] text-white border-transparent',
         };
     }
     return {
         icon: Activity,
-        iconClass: 'bg-[#475569] text-white shadow-sm',
-        qtyClass: 'bg-[#F1F5F9] text-[#334155] border-[#CBD5E1]',
+        iconClass: 'bg-[#0C2D48] text-white shadow-sm',
+        qtyClass: 'bg-[#0C2D48] text-white border-transparent',
     };
 };
 </script>
@@ -202,7 +202,6 @@ const getMovementStyle = (mov) => {
                         :href="route('planta.quick-refill.index')"
                         class="group relative overflow-hidden rounded-[22px] border border-[#D4E4F4] bg-white p-4 sm:p-5 shadow-[0_6px_20px_-12px_rgba(12,45,72,0.14)] hover:border-[#0891B2] transition flex flex-col justify-between"
                     >
-                        <div aria-hidden="true" class="pointer-events-none absolute -right-6 -top-6 w-20 h-20 rounded-full bg-[#E6F7FA]"></div>
                         <div class="relative z-10 flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Mostrador hoy</p>
@@ -229,11 +228,6 @@ const getMovementStyle = (mov) => {
                             ? 'bg-[#C91F47] text-white'
                             : 'bg-white border border-[#D4E4F4] text-[#0C2D48] hover:border-[#10B981]'"
                     >
-                        <div
-                            v-if="alerts.pending_incidents <= 0"
-                            aria-hidden="true"
-                            class="pointer-events-none absolute -right-6 -top-6 w-20 h-20 rounded-full bg-[#ECFDF5]"
-                        ></div>
                         <div class="relative z-10 flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider" :class="alerts.pending_incidents > 0 ? 'text-white/85' : 'text-[#64748B]'">
@@ -273,7 +267,7 @@ const getMovementStyle = (mov) => {
                                 </div>
                                 <Link
                                     :href="route('planta.fijos.index')"
-                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-[#E6F7FA] text-[#0891B2] hover:bg-[#0891B2] hover:text-white transition shrink-0"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-[#0891B2] text-white hover:bg-[#0E7490] transition shrink-0 shadow-sm"
                                 >
                                     <span>Abrir</span>
                                     <ArrowRight class="w-3.5 h-3.5" />
@@ -371,7 +365,7 @@ const getMovementStyle = (mov) => {
                                 </div>
                                 <Link
                                     :href="route('planta.cambios.index')"
-                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-[#EBF4FC] text-[#2B95E0] hover:bg-[#2B95E0] hover:text-white transition shrink-0"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-[#2B95E0] text-white hover:bg-[#1E7CC2] transition shrink-0 shadow-sm"
                                 >
                                     <span>Gestionar</span>
                                     <ArrowRight class="w-3.5 h-3.5" />

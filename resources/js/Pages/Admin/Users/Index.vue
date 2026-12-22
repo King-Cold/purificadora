@@ -5,6 +5,9 @@ import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import { confirmAction } from '@/utils/swal';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
+
+useAutoRefreshOnFocus(['users', 'totalUsersCount']);
 import {
     Search,
     X,
@@ -100,7 +103,7 @@ const getRoleBadgeClass = (roleName) => {
         case 'Repartidor':
             return 'bg-[#10B981] text-white border-transparent font-bold';
         case 'Operador Planta':
-            return 'bg-[#0891B2] text-white border-transparent font-bold';
+            return 'bg-[#2B95E0] text-white border-transparent font-bold';
         case 'Cliente':
             return 'bg-[#2B95E0] text-white border-transparent font-bold';
         default:
@@ -117,7 +120,7 @@ const getRoleAvatarClasses = (roleName) => {
         case 'Repartidor':
             return 'bg-[#10B981] text-white border-transparent shadow-sm';
         case 'Operador Planta':
-            return 'bg-[#0891B2] text-white border-transparent shadow-sm';
+            return 'bg-[#2B95E0] text-white border-transparent shadow-sm';
         default:
             return 'bg-[#2B95E0] text-white border-transparent shadow-sm';
     }

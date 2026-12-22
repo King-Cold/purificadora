@@ -5,6 +5,9 @@ import AdminPageHeader from '@/Components/AdminPageHeader.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { confirmAction } from '@/utils/swal';
+import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
+
+useAutoRefreshOnFocus(['reviews', 'stats']);
 import {
     Star,
     Search,
@@ -242,7 +245,7 @@ onUnmounted(() => {
                                 class="px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer"
                                 :class="String(landing) === opt.value
                                     ? (opt.value === 'featured'
-                                        ? 'bg-[#0891B2] text-white shadow-sm'
+                                        ? 'bg-[#2B95E0] text-white shadow-sm'
                                         : 'bg-[#0B1F3A] text-white shadow-sm')
                                     : 'text-[#475569] hover:text-[#0B1F3A]'"
                             >
@@ -322,7 +325,7 @@ onUnmounted(() => {
 
                                         <span
                                             v-if="review.show_on_landing"
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0891B2] text-white shrink-0"
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#2B95E0] text-white shrink-0"
                                         >
                                             <Globe class="w-2.5 h-2.5" aria-hidden="true" />
                                             <span>En portada</span>

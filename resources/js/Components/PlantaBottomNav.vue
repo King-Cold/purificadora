@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     AlertTriangle,
     Boxes,
+    ClipboardCheck,
     Clock,
     Droplets,
     Factory,
@@ -43,7 +44,8 @@ const isCurrent = (name) => {
             return (
                 route().current('planta.inventory.*') ||
                 route().current('planta.incidents.*') ||
-                route().current('planta.history.*')
+                route().current('planta.history.*') ||
+                route().current('planta.logbooks.*')
             );
         }
         return false;
@@ -101,6 +103,22 @@ onUnmounted(() => {
             </div>
 
             <div class="p-4 space-y-2.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                <Link
+                    :href="route('planta.logbooks.index')"
+                    class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#F8FBFE] border shadow-[0_2px_8px_rgba(12,45,72,0.05)] flex items-center gap-3 transition"
+                    :class="route().current('planta.logbooks.*')
+                        ? 'border-[#0891B2] ring-1 ring-[#0891B2]/20'
+                        : 'border-[#D4E4F4]'"
+                >
+                    <div class="w-10 h-10 rounded-xl bg-[#0891B2] text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <ClipboardCheck class="w-4 h-4" />
+                    </div>
+                    <div class="min-w-0">
+                        <span class="block text-sm font-bold text-[#0C2D48]">Bitácoras</span>
+                        <span class="block text-xs text-[#64748B]">Mantenimiento, limpieza, cloración y PDF</span>
+                    </div>
+                </Link>
+
                 <Link
                     :href="route('planta.inventory.index')"
                     class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#F8FBFE] border shadow-[0_2px_8px_rgba(12,45,72,0.05)] flex items-center gap-3 transition"

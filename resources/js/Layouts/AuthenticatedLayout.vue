@@ -172,6 +172,7 @@ const currentSectionTitle = computed(() => {
             return url.includes('tab=incidencias') ? 'Incidencias' : 'Cambios';
         }
         if (route().current('admin.debt.*')) return 'Adeudos';
+        if (route().current('admin.logbooks.*')) return 'Bitácoras de Planta';
         if (route().current('admin.settings.*')) return 'Configuración';
 
         // Rutas de Repartidor
@@ -191,6 +192,7 @@ const currentSectionTitle = computed(() => {
         if (route().current('planta.inventory.*')) return 'Existencias';
         if (route().current('planta.incidents.*')) return 'Incidencias';
         if (route().current('planta.history.*')) return 'Historial';
+        if (route().current('planta.logbooks.*')) return 'Bitácoras';
         if (route().current('planta.reception.*')) return 'Recepción en planta';
         if (route().current('planta.production.*')) return 'Lavado y llenado';
         if (route().current('planta.loads.*')) return 'Cargas al repartidor';
@@ -545,15 +547,15 @@ const isPlantaOnly = computed(() => {
                                         :class="isClientOnly
                                             ? 'text-[#526071]'
                                             : isRepartidorOnly
-                                                ? 'text-[#4B6354]'
-                                                : 'text-[#747181]'"
+                                                ? 'text-[#2B95E0]'
+                                                : 'text-[#5A7490]'"
                                     ></i>
                                     <span>Mi perfil</span>
                                 </DropdownLink>
 
                                 <div
                                     class="my-1 border-t"
-                                    :class="isClientOnly ? 'border-[#DCEAF3]' : 'border-[#E9E7F0]'"
+                                    :class="isClientOnly ? 'border-[#DCEAF3]' : 'border-[#E2EEF9]'"
                                 ></div>
 
                                 <DropdownLink

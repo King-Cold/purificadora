@@ -302,6 +302,7 @@ class CustomerController extends Controller
         $zonesMap = CustomerAddress::zonesMap(false);
         if ($address) {
             $isHocaba = empty($address->city) || in_array(strtolower(trim($address->city)), ['hocaba', 'hocabá', 'hocabá, yucatán', 'hocaba, yucatan']);
+            $mapsData = $address->resolveMapsData();
             $addressData = [
                 'id' => $address->id,
                 'street_and_number' => $address->street,
@@ -313,7 +314,8 @@ class CustomerController extends Controller
                     : 'Otro municipio (' . $address->city . ')',
                 'reference' => $address->reference,
                 'full_address' => $address->full_address,
-                'maps_url' => $address->maps_url,
+                'maps_url' => $mapsData['maps_url'] ?? null,
+                'maps_is_exact' => (bool) ($mapsData['maps_is_exact'] ?? false),
             ];
         }
 
