@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\OrderReview;
 use App\Services\SettingService;
 use App\Services\StoreScheduleService;
+use App\Services\WeeklyPromotionService;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -26,8 +27,23 @@ class WelcomeController extends Controller
             'average' => 0.0,
             'count' => 0,
         ];
+        $deliveryZones = array_map(
+            fn (array $z) => ['key' => $z['key'], 'name' => $z['name']],
+            SettingService::DEFAULT_DELIVERY_ZONES
+        );
+        $weeklyPromo = [
+            'enabled' => true,
+            'required_bottles' => WeeklyPromotionService::REQUIRED_PAID_BOTTLES,
+            'free_bottles' => 1,
+        ];
 
         try {
+            if (Schema::hasTable('app_settings')) {
+                $deliveryZones = array_map(
+                    fn (array $z) => ['key' => $z['key'], 'name' => $z['name']],
+                    $settingService->getDeliveryZones(true)
+                );
+            }
             if (Schema::hasTable('branch_schedules')) {
                 $schedule = $scheduleService->getScheduleSummary();
                 $scheduleStatus = $scheduleService->checkOrderReception();
@@ -100,6 +116,8 @@ class WelcomeController extends Controller
             'presentations' => $presentations,
             'reviews' => $reviews,
             'reviewsMeta' => $reviewsMeta,
+            'deliveryZones' => $deliveryZones,
+            'weeklyPromo' => $weeklyPromo,
         ]);
     }
 }

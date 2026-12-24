@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { useAutoRefreshOnFocus } from '@/Composables/useAutoRefreshOnFocus';
@@ -156,6 +156,26 @@ const setQuantity = (qty) => {
         form.fixed_quantity = 0;
     }
 };
+
+onMounted(() => {
+    let initialQty = null;
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const queryQty = parseInt(params.get('qty') || '', 10);
+        if (Number.isInteger(queryQty) && queryQty >= 1) {
+            initialQty = queryQty;
+        }
+        const storedQty = parseInt(sessionStorage.getItem('puritronic_pending_qty') || '', 10);
+        sessionStorage.removeItem('puritronic_pending_qty');
+        if (!initialQty && Number.isInteger(storedQty) && storedQty >= 1) {
+            initialQty = storedQty;
+        }
+    } catch {}
+
+    if (initialQty && maxQuantity.value > 0) {
+        setQuantity(initialQty);
+    }
+});
 
 const incrementFixed = () => {
     if (form.fixed_quantity < registeredFixed.value) form.fixed_quantity++;

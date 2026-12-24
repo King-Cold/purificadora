@@ -13,13 +13,16 @@ import {
     Download,
     Droplet,
     Droplets,
+    Gift,
     HelpCircle,
     Home,
     Map,
     MapPin,
     Menu,
+    Minus,
     Navigation,
     Phone,
+    Plus,
     RefreshCw,
     Settings,
     Share,
@@ -83,6 +86,23 @@ const props = defineProps({
         default: () => ({
             average: 0,
             count: 0,
+        }),
+    },
+    deliveryZones: {
+        type: Array,
+        default: () => [
+            { key: 'north', name: 'Norte' },
+            { key: 'south', name: 'Sur' },
+            { key: 'east', name: 'Este' },
+            { key: 'west', name: 'Oeste' },
+        ],
+    },
+    weeklyPromo: {
+        type: Object,
+        default: () => ({
+            enabled: true,
+            required_bottles: 9,
+            free_bottles: 1,
         }),
     },
 });
@@ -464,6 +484,65 @@ const heroQualityItems = [
     { title: 'Sellado total', subtitle: 'Lavado a presión', icon: Award },
     { title: 'Envío hoy', subtitle: 'Rápido a tu casa', icon: Home },
 ];
+
+// Cotizador interactivo en 1 toque (#catalogo) + Promo semanal + Zonas activas
+const calcQty = ref(2);
+const decrementCalcQty = () => {
+    if (calcQty.value > 1) calcQty.value -= 1;
+};
+const incrementCalcQty = () => {
+    if (calcQty.value < 20) calcQty.value += 1;
+};
+
+const primaryHomePrice = computed(() => {
+    const first = bottleProducts.value[0];
+    const parsed = Number(first?.homePrice ?? 15);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 15;
+});
+
+const calcTotal = computed(() => {
+    const total = calcQty.value * primaryHomePrice.value;
+    return Number.isInteger(total) ? total : total.toFixed(2);
+});
+
+const calcWhatsappUrl = computed(() => {
+    const unit = calcQty.value === 1 ? 'garrafón' : 'garrafones';
+    const msg = `Hola, quisiera pedir ${calcQty.value} ${unit} de 20L a domicilio ($${calcTotal.value} MXN).`;
+    return `https://wa.me/529991404397?text=${encodeURIComponent(msg)}`;
+});
+
+const goToOrderInApp = () => {
+    try {
+        sessionStorage.setItem('puritronic_pending_qty', String(calcQty.value));
+    } catch {}
+
+    const user = page.props.auth?.user;
+    if (user?.role === 'Cliente') {
+        router.visit(route('cliente.orders.create', { qty: calcQty.value }));
+        return;
+    }
+    if (user) {
+        router.visit(route('dashboard'));
+        return;
+    }
+    router.visit(route('auth.portal'));
+};
+
+const promoEnabled = computed(() => props.weeklyPromo?.enabled !== false);
+const promoRequired = computed(() => Number(props.weeklyPromo?.required_bottles) || 9);
+
+const activeCoverageZones = computed(() => {
+    const list = Array.isArray(props.deliveryZones) ? props.deliveryZones : [];
+    return list
+        .filter((z) => z && z.name)
+        .map((z) => {
+            const name = String(z.name).trim();
+            return {
+                key: z.key || name,
+                label: /^zona\b/i.test(name) ? name : `Zona ${name}`,
+            };
+        });
+});
 
 // =========================================================================
 // PWA: Redirección directa a Login/Panel si ya se abrió desde la app instalada
@@ -928,7 +1007,7 @@ onUnmounted(() => {
                         class="bg-white rounded-[28px] border border-[#DCEAF3] shadow-[0_14px_40px_rgba(11,59,120,0.08)] p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 items-stretch"
                     >
                         <!-- Presentación visual del garrafón -->
-                        <div class="md:col-span-5 bg-gradient-to-b from-[#EFF7FE] to-[#E2F2FD] border border-[#D4EBFB] rounded-[20px] p-5 sm:p-6 flex flex-col items-center justify-between text-center relative overflow-hidden">
+                        <div class="md:col-span-5 bg-[#EFF7FE] border border-[#D4EBFB] rounded-[20px] p-5 sm:p-6 flex flex-col items-center justify-between text-center relative overflow-hidden">
                             <span
                                 class="relative z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border bg-white/95 shadow-[0_2px_8px_rgba(11,59,120,0.05)]"
                                 :class="product.isAvailableForDelivery ? 'text-[#089D9B] border-[#BFE8E7]' : 'text-[#475569] border-[#CBD5E1]'"
@@ -1024,32 +1103,112 @@ onUnmounted(() => {
                                 </div>
                             </div>
 
-                            <!-- Botón principal hacia PWA + enlace secundario discreto -->
-                            <div class="pt-4 space-y-2.5">
-                                <Link
-                                    :href="$page.props.auth?.user ? route('dashboard') : route('auth.portal')"
-                                    class="w-full relative inline-flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-full font-semibold text-sm sm:text-[15px] text-white bg-[#0B3B78] hover:bg-[#082E5E] shadow-[0_8px_22px_rgba(11,59,120,0.24)] transition duration-150 min-h-[50px] group"
+                            <!-- Cotizador interactivo en 1 toque + CTA principal -->
+                            <div class="pt-4 space-y-3">
+                                <div
+                                    v-if="product.isAvailableForDelivery && product.homePrice"
+                                    class="rounded-2xl bg-[#F4F9FE] border border-[#DCEAF3] px-3.5 py-3 flex flex-wrap items-center justify-between gap-3"
+                                >
+                                    <div class="min-w-0">
+                                        <span class="block text-xs font-bold text-[#0B2559]">Calcula tu pedido a domicilio</span>
+                                        <span class="block text-[11px] text-[#5E7187]">${{ product.homePrice }} MXN por garrafón</span>
+                                    </div>
+
+                                    <div class="flex items-center gap-3 ml-auto">
+                                        <div class="inline-flex items-center rounded-full bg-white border border-[#CFE6FA] p-0.5 shadow-sm">
+                                            <button
+                                                type="button"
+                                                @click="decrementCalcQty"
+                                                :disabled="calcQty <= 1"
+                                                class="w-8 h-8 rounded-full flex items-center justify-center text-[#07377B] hover:bg-[#EAF5FD] disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
+                                                aria-label="Restar un garrafón"
+                                            >
+                                                <Minus class="w-3.5 h-3.5" aria-hidden="true" />
+                                            </button>
+                                            <span class="min-w-[2rem] text-center text-sm font-extrabold text-[#0B2559] tabular-nums select-none">
+                                                {{ calcQty }}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                @click="incrementCalcQty"
+                                                :disabled="calcQty >= 20"
+                                                class="w-8 h-8 rounded-full flex items-center justify-center text-[#07377B] hover:bg-[#EAF5FD] disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
+                                                aria-label="Sumar un garrafón"
+                                            >
+                                                <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+                                            </button>
+                                        </div>
+
+                                        <div class="text-right min-w-[78px]">
+                                            <span class="block text-[10px] font-semibold uppercase tracking-wide text-[#5E7187] leading-none">Total</span>
+                                            <span class="block text-base sm:text-lg font-extrabold text-[#07377B] tabular-nums leading-tight">
+                                                ${{ calcTotal }} <span class="text-[11px] font-semibold text-[#5E7187]">MXN</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    @click="goToOrderInApp"
+                                    class="w-full relative inline-flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-full font-semibold text-sm sm:text-[15px] text-white bg-[#07377B] hover:bg-[#05295C] transition duration-150 min-h-[50px] group cursor-pointer"
                                 >
                                     <Smartphone class="w-4 h-4 shrink-0" aria-hidden="true" />
-                                    <span>Realizar mi pedido</span>
+                                    <span>
+                                        {{ product.isAvailableForDelivery ? `Pedir ${calcQty} ${calcQty === 1 ? 'garrafón' : 'garrafones'} en la App` : 'Realizar mi pedido' }}
+                                    </span>
                                     <ChevronRight class="w-4 h-4 shrink-0 opacity-90 group-hover:translate-x-0.5 transition-transform sm:absolute sm:right-5" aria-hidden="true" />
-                                </Link>
+                                </button>
 
                                 <div class="flex flex-wrap items-center justify-center sm:justify-between gap-x-3 gap-y-1 text-[11px] text-[#5E7187] px-1">
                                     <span class="inline-flex items-center gap-1.5 font-medium">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-[#089D9B]"></span>
-                                        <span>{{ $page.props.auth?.user ? 'Gestiona tu pedido desde tu panel web' : 'Regístrate o inicia sesión en nuestra app web' }}</span>
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#087FC4]"></span>
+                                        <span>{{ promoEnabled ? `Acumula para tu garrafón #${promoRequired + 1} gratis` : 'Gestiona tu pedido desde la app web' }}</span>
                                     </span>
                                     <a
-                                        href="https://wa.me/529991404397?text=Hola,%20quisiera%20pedir%20un%20garrafón%20de%20agua%20a%20domicilio"
+                                        :href="calcWhatsappUrl"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="text-[#089D9B] hover:text-[#067A79] font-medium underline underline-offset-2 decoration-[#089D9B]/40 transition-colors"
+                                        class="text-[#087FC4] hover:text-[#06659C] font-semibold underline underline-offset-2 decoration-[#087FC4]/40 transition-colors"
                                     >
-                                        ¿Prefieres WhatsApp?
+                                        Pedir {{ calcQty }} por WhatsApp
                                     </a>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Banner Promoción Semanal: Acumula y llévate 1 garrafón GRATIS -->
+                    <div
+                        v-if="promoEnabled"
+                        class="mt-5 sm:mt-6 rounded-[24px] bg-white border border-[#DCEAF3] shadow-[0_8px_24px_rgba(11,59,120,0.06)] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6"
+                    >
+                        <div class="flex items-start gap-3.5 min-w-0">
+                            <div class="w-11 h-11 rounded-2xl bg-[#EDF7FE] border border-[#CFE6FA] text-[#087FC4] flex items-center justify-center shrink-0 mt-0.5">
+                                <Gift class="w-5 h-5" aria-hidden="true" />
+                            </div>
+                            <div class="min-w-0">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EDF7FE] border border-[#CFE6FA] text-[#07377B] text-[10px] font-bold uppercase tracking-wider">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#087FC4]"></span>
+                                    Promo semanal en la App
+                                </span>
+                                <h3 class="mt-2 text-base sm:text-lg font-extrabold text-[#0B2559] leading-snug">
+                                    Compra {{ promoRequired }} garrafones y llévate el {{ promoRequired + 1 }}º GRATIS
+                                </h3>
+                                <p class="mt-1 text-xs sm:text-[13px] text-[#526071] leading-relaxed">
+                                    Sin cupones ni tarjetas: tu cuenta suma automáticamente tus garrafones pagados cada semana y desbloquea 1 gratis en tu siguiente pedido.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="shrink-0">
+                            <Link
+                                :href="$page.props.auth?.user ? route('dashboard') : route('auth.portal')"
+                                class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#07377B] hover:bg-[#05295C] text-white text-xs sm:text-sm font-bold transition whitespace-nowrap"
+                            >
+                                <span>{{ $page.props.auth?.user ? 'Ver mi progreso' : 'Crear cuenta gratis' }}</span>
+                                <ArrowRight class="w-4 h-4 shrink-0" aria-hidden="true" />
+                            </Link>
                         </div>
                     </div>
                 </div>
@@ -1547,6 +1706,27 @@ onUnmounted(() => {
                                             </a>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+
+                            <!-- Zonas de cobertura activas en Hocabá -->
+                            <div
+                                v-if="activeCoverageZones.length > 0"
+                                class="mt-4 pt-4 border-t border-[#E7F1F9] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1"
+                            >
+                                <div class="inline-flex items-center gap-2 text-xs font-bold text-[#0B2559] shrink-0">
+                                    <Truck class="w-4 h-4 text-[#087FC4]" aria-hidden="true" />
+                                    <span>Zonas de entrega activas en Hocabá</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span
+                                        v-for="zone in activeCoverageZones"
+                                        :key="zone.key"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F9FE] border border-[#DCEAF3] text-[11px] font-semibold text-[#0B2559]"
+                                    >
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                                        <span>{{ zone.label }}</span>
+                                    </span>
                                 </div>
                             </div>
                         </div>
