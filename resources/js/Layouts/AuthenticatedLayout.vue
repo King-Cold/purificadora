@@ -301,7 +301,7 @@ const isPlantaOnly = computed(() => {
         <!-- 2. CONTENIDO PRINCIPAL Y BARRA SUPERIOR                                   -->
         <!-- ========================================================================= -->
         <div
-            class="flex-1 flex flex-col min-w-0 transition-all duration-300"
+            class="flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ease-in-out"
             :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'"
             :inert="mobileSidebarOpen ? true : undefined"
             :aria-hidden="mobileSidebarOpen ? 'true' : undefined"
@@ -348,7 +348,7 @@ const isPlantaOnly = computed(() => {
                         aria-label="Puritronic - Ir al inicio"
                     >
                         <img
-                            src="/images/logo.png"
+                            src="/images/logo.webp"
                             alt="Puritronic"
                             class="h-8 w-auto max-w-[152px] object-contain shrink-0"
                         />

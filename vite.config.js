@@ -60,30 +60,32 @@ export default defineConfig({
             registerType: 'autoUpdate',
             injectRegister: null,
             manifest: {
-                name: 'Puritronic',
+                name: 'Puritronic Hocabá',
                 short_name: 'Puritronic',
-                description: 'Sistema de Gestión Puritronic',
-                start_url: '/',
+                description: 'Purificadora de Agua Puritronic Hocabá',
+                start_url: '/login?source=pwa',
                 scope: '/',
-                theme_color: '#0B3B78',
-                background_color: '#ffffff',
+                theme_color: '#07377B',
+                background_color: '#07377B',
                 display: 'standalone',
                 orientation: 'portrait',
                 icons: [
                     {
-                        src: '/pwa-192x192.png',
+                        src: '/pwa-192x192.png?v=8',
                         sizes: '192x192',
                         type: 'image/png',
+                        purpose: 'any maskable',
                     },
                     {
-                        src: '/pwa-512x512.png',
+                        src: '/pwa-512x512.png?v=8',
                         sizes: '512x512',
                         type: 'image/png',
+                        purpose: 'any maskable',
                     },
                 ],
             },
             workbox: {
-                globPatterns: ['**/*.{js,css,ico,png,svg,woff2}'],
+                globPatterns: ['**/*.{js,css,ico,png,webp,svg,woff2}'],
                 navigateFallback: null,
                 modifyURLPrefix: {
                     '': '/build/',
@@ -130,9 +132,36 @@ export default defineConfig({
                             },
                         },
                     },
+                    {
+                        urlPattern: ({ url }) => url.pathname.startsWith('/images/'),
+                        handler: 'CacheFirst',
+                        options: {
+                            cacheName: 'puritronic-images-v1',
+                            cacheableResponse: {
+                                statuses: [0, 200],
+                            },
+                            expiration: {
+                                maxEntries: 40,
+                                maxAgeSeconds: 60 * 60 * 24 * 30,
+                            },
+                        },
+                    },
                 ],
             },
         }),
         publishRootPwaAssets(),
     ],
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    if (!id.includes('node_modules')) return;
+                    if (id.includes('lucide-vue-next')) return 'vendor-icons';
+                    if (id.includes('sweetalert2')) return 'vendor-swal';
+                    if (id.includes('@inertiajs') || id.includes('/vue/') || id.includes('@vue/')) return 'vendor-vue';
+                    return 'vendor';
+                },
+            },
+        },
+    },
 });

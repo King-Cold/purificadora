@@ -228,8 +228,10 @@ const activeOrderBadge = computed(() => {
 
                 <!-- Botellón 20L protagonista: tapa completa arriba, base difuminada hasta abajo -->
                 <img
-                    src="/images/client-hero-garrafon.png"
+                    src="/images/client-hero-garrafon.webp"
                     alt="Botellón de agua purificada Puritronic 20 litros"
+                    fetchpriority="high"
+                    decoding="async"
                     class="client-hero-jug client-anim-jug pointer-events-none select-none absolute -right-[58px] sm:-right-8 md:-right-2 top-2.5 sm:top-3 -bottom-1 h-[calc(100%-0.375rem)] sm:h-[calc(100%-0.5rem)] w-auto max-w-none object-contain object-bottom drop-shadow-[0_18px_28px_rgba(4,28,68,0.42)]"
                 />
 

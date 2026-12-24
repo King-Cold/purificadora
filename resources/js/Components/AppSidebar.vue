@@ -446,69 +446,67 @@ onUnmounted(() => {
         ]"
         aria-label="Menú principal de navegación"
     >
-        <!-- Cabecera de Marca -->
+        <!-- Cabecera de Marca (riel fijo sin saltos al contraer) -->
         <div
-            class="h-16 flex items-center border-b border-white/10 shrink-0"
-            :class="collapsed ? 'justify-center px-3' : 'justify-between px-5'"
+            class="h-16 flex items-center border-b border-white/10 shrink-0 overflow-hidden px-[18px]"
+            :class="collapsed ? 'justify-start' : 'justify-between'"
         >
-            <!-- Modo contraído: Isotipo limpio -->
             <Link
-                v-if="collapsed"
                 :href="route('dashboard')"
                 @click="handleLinkClick"
-                class="hidden lg:flex w-10 h-10 rounded-xl bg-white/10 text-white items-center justify-center transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-white/30"
-                :class="isClientOnly ? 'hover:bg-[#087FC4]' : isRepartidorOnly ? 'hover:bg-[#2B95E0]' : isPlantaOnly ? 'hover:bg-[#0891B2]' : 'hover:bg-[#4F46E5]'"
-                title="Puritronic - Ir al inicio"
-                aria-label="Puritronic"
+                class="flex items-center min-w-0 focus:outline-none focus:ring-2 focus:ring-white/30 rounded-xl"
+                :title="collapsed ? 'Puritronic Hocabá - Ir al inicio' : ''"
+                aria-label="Puritronic Hocabá"
             >
-                <i class="fa-solid fa-droplet text-base"></i>
-            </Link>
-
-            <!-- Modo expandido: Logotipo oficial sobre fondo limpio para contraste -->
-            <template v-else>
-                <Link
-                    :href="route('dashboard')"
-                    @click="handleLinkClick"
-                    class="flex items-center min-w-0 rounded-xl"
+                <div
+                    v-if="collapsed"
+                    class="hidden lg:flex w-11 h-11 rounded-xl bg-white/12 hover:bg-white/20 p-1.5 items-center justify-center shrink-0 transition-colors duration-150"
                 >
                     <img
-                        src="/images/logo.png"
-                        alt="Puritronic"
-                        class="h-7 w-auto max-w-[140px] object-contain shrink-0"
+                        src="/images/puritronic-emblem.webp"
+                        alt="Puritronic Hocabá"
+                        class="w-full h-full object-contain"
                     />
-                </Link>
+                </div>
+                <img
+                    v-else
+                    src="/images/logo.webp"
+                    alt="Puritronic"
+                    class="h-7 w-auto max-w-[148px] object-contain shrink-0"
+                />
+            </Link>
 
-                <button
-                    v-if="mobileOpen"
-                    @click="$emit('close')"
-                    type="button"
-                    class="lg:hidden h-8 w-8 rounded-lg flex items-center justify-center hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/25"
-                    :class="isClientOnly ? 'text-[#CFE6FA]' : isRepartidorOnly ? 'text-[#C8E4FA]' : 'text-[#DAD6E8]'"
-                    title="Cerrar menú"
-                    aria-label="Cerrar menú"
-                >
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
-            </template>
+            <button
+                v-if="mobileOpen && !collapsed"
+                @click="$emit('close')"
+                type="button"
+                class="lg:hidden h-8 w-8 rounded-lg flex items-center justify-center hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/25 shrink-0"
+                :class="isClientOnly ? 'text-[#CFE6FA]' : isRepartidorOnly ? 'text-[#C8E4FA]' : 'text-[#DAD6E8]'"
+                title="Cerrar menú"
+                aria-label="Cerrar menú"
+            >
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
         </div>
 
-        <!-- Lista de Navegación -->
-        <div
-            class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-5"
-            :class="collapsed ? 'px-2.5 space-y-4' : 'px-3.5 space-y-6'"
-        >
+        <!-- Lista de Navegación (riel fijo 18px: íconos nunca brincan al contraer) -->
+        <div class="sidebar-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-5 px-[18px] space-y-5">
             <div v-for="(group, gIdx) in navGroups" :key="group.id">
                 <!-- Categoría de navegación -->
                 <template v-if="group.label">
                     <div
-                        v-if="!collapsed"
-                        class="px-3 mb-2 text-[11px] font-semibold tracking-[0.04em]"
-                        :class="isClientOnly ? 'text-[#9BC7EC]' : isRepartidorOnly ? 'text-[#93CCF5]' : 'text-[#8CB8DE]'"
+                        class="overflow-hidden whitespace-nowrap transition-all duration-200"
+                        :class="collapsed ? 'h-0 opacity-0 mb-0' : 'h-5 opacity-100 px-1 mb-1.5'"
                     >
-                        {{ group.label }}
+                        <span
+                            class="text-[11px] font-semibold tracking-[0.04em]"
+                            :class="isClientOnly ? 'text-[#9BC7EC]' : isRepartidorOnly ? 'text-[#93CCF5]' : 'text-[#8CB8DE]'"
+                        >
+                            {{ group.label }}
+                        </span>
                     </div>
                     <div
-                        v-else-if="gIdx > 0"
+                        v-if="collapsed && gIdx > 0"
                         class="w-7 mx-auto my-2 border-t border-white/10"
                         :title="group.label"
                     ></div>
@@ -525,8 +523,8 @@ onUnmounted(() => {
                         :aria-label="item.label"
                         :aria-current="item.active ? 'page' : undefined"
                         :class="[
-                            'group relative flex items-center rounded-xl text-[13.5px] transition-colors duration-150 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-white/25',
-                            collapsed ? 'justify-center w-11 h-11 mx-auto' : 'gap-3 px-3 py-2',
+                            'group relative flex items-center rounded-xl text-[13.5px] transition-colors duration-150 h-11 overflow-hidden whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-white/25',
+                            collapsed ? 'w-11' : 'w-full pr-3',
                             item.active
                                 ? 'bg-white/[0.14] text-white font-semibold'
                                 : (isClientOnly
@@ -543,11 +541,10 @@ onUnmounted(() => {
                             :class="isClientOnly ? 'bg-[#38BDF8]' : isRepartidorOnly ? 'bg-[#10B981]' : isPlantaOnly ? 'bg-[#0891B2]' : 'bg-[#4F46E5]'"
                         ></span>
 
-                        <!-- Icono consistente -->
+                        <!-- Icono en riel fijo w-11 (44px): siempre centrado cuando el sidebar mide 80px -->
                         <div
                             :class="[
-                                'relative flex items-center justify-center shrink-0 rounded-lg transition-colors duration-150',
-                                collapsed ? 'w-9 h-9 text-sm' : 'w-7 h-7 text-[13px]',
+                                'relative flex items-center justify-center shrink-0 w-11 h-11 text-sm transition-colors duration-150',
                                 item.active
                                     ? 'text-white'
                                     : 'group-hover:text-white',
@@ -559,15 +556,18 @@ onUnmounted(() => {
                             <!-- Badge en modo contraído -->
                             <span
                                 v-if="collapsed && item.badge"
-                                class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold ring-2"
+                                class="absolute top-1 right-1 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold ring-2"
                                 :class="isRepartidorOnly ? 'bg-[#10B981] text-white ring-[#0F2942]' : isPlantaOnly ? 'bg-[#0891B2] text-white ring-[#0C2D48]' : 'bg-[#4F46E5] text-white ring-[#0B1F3A]'"
                             >
                                 {{ item.badge }}
                             </span>
                         </div>
 
-                        <!-- Etiqueta -->
-                        <span v-if="!collapsed" class="truncate flex-1">
+                        <!-- Etiqueta con desvanecimiento suave sin brinco -->
+                        <span
+                            class="truncate flex-1 transition-opacity duration-200"
+                            :class="collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'"
+                        >
                             {{ item.label }}
                         </span>
 
@@ -585,14 +585,15 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <!-- Perfil del Operador / Usuario al pie del Sidebar -->
+        <!-- Perfil del Operador / Usuario al pie del Sidebar (riel fijo sin brinco) -->
         <div
-            class="shrink-0 border-t border-white/10 p-3"
+            class="shrink-0 border-t border-white/10 py-3 px-[18px] overflow-hidden"
             :class="isClientOnly ? 'bg-[#082E5E]' : isRepartidorOnly ? 'bg-[#0A1D30]' : isPlantaOnly ? 'bg-[#082036]' : 'bg-[#071529]'"
         >
             <div
-                v-if="!collapsed"
-                class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/[0.07] border border-white/10"
+                class="flex items-center rounded-xl transition-colors duration-200 overflow-hidden whitespace-nowrap"
+                :class="collapsed ? 'w-11 h-11 justify-center' : 'gap-2.5 p-1.5 bg-white/[0.07] border border-white/10'"
+                :title="collapsed ? `${user.name || 'Usuario'} · ${roleBadgeInfo.label}` : ''"
             >
                 <div class="relative shrink-0">
                     <div
@@ -608,7 +609,10 @@ onUnmounted(() => {
                     ></span>
                 </div>
 
-                <div class="min-w-0 flex-1">
+                <div
+                    class="min-w-0 flex-1 transition-opacity duration-200"
+                    :class="collapsed ? 'opacity-0 w-0 pointer-events-none' : 'opacity-100'"
+                >
                     <p class="text-xs font-semibold text-white truncate leading-tight">
                         {{ user.name || 'Usuario' }}
                     </p>
@@ -620,22 +624,16 @@ onUnmounted(() => {
                     </p>
                 </div>
             </div>
-
-            <div v-else class="flex justify-center" :title="`${user.name || 'Usuario'} · ${roleBadgeInfo.label}`">
-                <div class="relative">
-                    <div
-                        class="h-9 w-9 rounded-lg font-semibold text-xs flex items-center justify-center"
-                        :class="roleBadgeInfo.avatarClass"
-                    >
-                        {{ userInitials }}
-                    </div>
-                    <span
-                        class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2"
-                        :class="[roleBadgeInfo.dotClass, isClientOnly ? 'ring-[#082E5E]' : isRepartidorOnly ? 'ring-[#0A1D30]' : isPlantaOnly ? 'ring-[#082036]' : 'ring-[#071529]']"
-                        title="Sesión activa"
-                    ></span>
-                </div>
-            </div>
         </div>
     </aside>
 </template>
+
+<style scoped>
+.sidebar-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.sidebar-scroll::-webkit-scrollbar {
+    display: none;
+}
+</style>

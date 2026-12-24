@@ -33,12 +33,28 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         showFlashNotifications(props.initialPage?.props?.flash);
 
-        return createApp({ render: () => h(App, props) })
+        const app = createApp({ render: () => h(App, props) })
             .use(plugin)
             .use(ZiggyVue)
             .mount(el);
+
+        const splash = document.getElementById('pwa-splash');
+        if (splash && document.documentElement.classList.contains('pwa-standalone')) {
+            const elapsed = Date.now() - (window.__pwaSplashStart || Date.now());
+            const remaining = Math.max(0, 650 - elapsed);
+            setTimeout(() => {
+                splash.classList.add('is-hidden');
+                try { sessionStorage.setItem('puritronic_splash_shown', '1'); } catch {}
+                setTimeout(() => {
+                    document.documentElement.classList.remove('pwa-standalone');
+                    splash.remove();
+                }, 380);
+            }, remaining);
+        }
+
+        return app;
     },
     progress: {
-        color: '#4B5563',
+        color: '#087FC4',
     },
 });

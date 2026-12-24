@@ -139,6 +139,70 @@ class LogbookController extends Controller
         return back()->with('success', 'Datos de responsables y encabezados guardados para el PDF.');
     }
 
+    public function storeItem(Request $request): RedirectResponse
+    {
+        $freqKeys = array_keys(PlantLogbookService::FREQUENCIES);
+        $validated = $request->validate([
+            'logbook_type' => ['required', 'in:maintenance,cleaning'],
+            'name' => ['required', 'string', 'max:160'],
+            'frequency_type' => ['required', 'in:' . implode(',', $freqKeys)],
+        ], [
+            'name.required' => 'Escribe el nombre de la actividad o equipo.',
+        ]);
+
+        $freq = PlantLogbookService::FREQUENCIES[$validated['frequency_type']];
+        $nextOrder = (int) PlantLogbookItem::where('logbook_type', $validated['logbook_type'])->max('sort_order') + 1;
+
+        PlantLogbookItem::create([
+            'logbook_type' => $validated['logbook_type'],
+            'name' => trim($validated['name']),
+            'frequency_type' => $validated['frequency_type'],
+            'frequency_days' => $freq['days'],
+            'frequency_label' => $freq['label'],
+            'sort_order' => $nextOrder,
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', 'Actividad agregada correctamente a la bitácora.');
+    }
+
+    public function updateItem(Request $request, PlantLogbookItem $item): RedirectResponse
+    {
+        $freqKeys = array_keys(PlantLogbookService::FREQUENCIES);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'frequency_type' => ['required', 'in:' . implode(',', $freqKeys)],
+            'is_active' => ['sometimes', 'boolean'],
+        ], [
+            'name.required' => 'Escribe el nombre de la actividad o equipo.',
+        ]);
+
+        $freq = PlantLogbookService::FREQUENCIES[$validated['frequency_type']];
+
+        $item->update([
+            'name' => trim($validated['name']),
+            'frequency_type' => $validated['frequency_type'],
+            'frequency_days' => $freq['days'],
+            'frequency_label' => $freq['label'],
+            'is_active' => array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : $item->is_active,
+        ]);
+
+        return back()->with('success', "Actividad «{$item->name}» actualizada.");
+    }
+
+    public function destroyItem(PlantLogbookItem $item): RedirectResponse
+    {
+        if ($item->entries()->exists()) {
+            $item->update(['is_active' => false]);
+            return back()->with('success', "Actividad «{$item->name}» desactivada (conserva su historial en meses anteriores).");
+        }
+
+        $name = $item->name;
+        $item->delete();
+
+        return back()->with('success', "Actividad «{$name}» eliminada.");
+    }
+
     public function downloadPdf(Request $request, string $type): HttpResponse
     {
         return PlantaLogbookController::renderPdfResponse($this->logbookService, $request, $type);

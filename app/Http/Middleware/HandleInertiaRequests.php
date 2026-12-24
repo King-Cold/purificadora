@@ -50,7 +50,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'plant' => [
                 'pending_fixed_count' => fn () => $user && ($user->hasRole(['Operador Planta', 'Administrador', 'Super Admin']))
-                    ? \App\Models\OrderItem::where('type', \App\Models\OrderItem::TYPE_FIXED)
+                    ? \App\Models\OrderItem::select(['id', 'collected_quantity', 'received_at_plant_quantity', 'cancelled_quantity', 'quantity'])
+                        ->where('type', \App\Models\OrderItem::TYPE_FIXED)
                         ->where('collected_quantity', '>', 0)
                         ->whereColumn('collected_quantity', '>', 'received_at_plant_quantity')
                         ->get()

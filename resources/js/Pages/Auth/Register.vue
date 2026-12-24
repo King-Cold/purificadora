@@ -295,7 +295,7 @@ const submit = () => {
 
             <Link href="/" class="inline-flex items-center">
                 <img
-                    src="/images/logo.png"
+                    src="/images/logo.webp"
                     alt="Puritronic Agua Purificada"
                     class="h-8 sm:h-9 w-auto object-contain"
                 />
@@ -316,13 +316,13 @@ const submit = () => {
             <div class="w-full max-w-[1000px] relative auth-enter">
                 <!-- Gotas decorativas reutilizables -->
                 <img
-                    src="/images/landing-water-drops.png"
+                    src="/images/landing-water-drops.webp"
                     alt=""
                     class="hidden md:block absolute -top-12 -right-8 w-9 h-auto pointer-events-none select-none"
                     aria-hidden="true"
                 />
                 <img
-                    src="/images/landing-water-drops.png"
+                    src="/images/landing-water-drops.webp"
                     alt=""
                     class="hidden md:block absolute -bottom-10 -left-10 w-8 h-auto -scale-x-100 pointer-events-none select-none"
                     aria-hidden="true"
@@ -332,7 +332,7 @@ const submit = () => {
                     <!-- Columna ilustración vectorial ampliada -->
                     <div class="lg:col-span-5 bg-gradient-to-b from-[#EFF7FE] to-[#E2F2FD] border border-[#D4EBFB] rounded-[20px] p-5 sm:p-6 flex items-center justify-center relative overflow-hidden">
                         <img
-                            src="/images/landing-water-drops.png"
+                            src="/images/landing-water-drops.webp"
                             alt=""
                             class="absolute top-4 right-4 w-6 h-auto pointer-events-none select-none opacity-85"
                             aria-hidden="true"

@@ -186,4 +186,39 @@ class PlantLogbookTest extends TestCase
             ->get(route('admin.dashboard.monthly-pdf'))
             ->assertForbidden();
     }
+
+    public function test_admin_can_create_edit_and_delete_logbook_items(): void
+    {
+        $this->actingAs($this->adminUser)
+            ->post(route('admin.logbooks.items.store'), [
+                'logbook_type' => 'maintenance',
+                'name' => 'Revisión de bomba presurizadora',
+                'frequency_type' => 'weekly',
+            ])
+            ->assertRedirect();
+
+        $item = PlantLogbookItem::where('name', 'Revisión de bomba presurizadora')->first();
+        $this->assertNotNull($item);
+        $this->assertEquals(7, $item->frequency_days);
+        $this->assertEquals('SEMANAL', $item->frequency_label);
+
+        $this->actingAs($this->adminUser)
+            ->put(route('admin.logbooks.items.update', $item->id), [
+                'name' => 'Revisión de bomba principal',
+                'frequency_type' => 'biweekly',
+                'is_active' => true,
+            ])
+            ->assertRedirect();
+
+        $item->refresh();
+        $this->assertEquals('Revisión de bomba principal', $item->name);
+        $this->assertEquals(15, $item->frequency_days);
+
+        // Sin registros históricos se elimina físicamente
+        $this->actingAs($this->adminUser)
+            ->delete(route('admin.logbooks.items.destroy', $item->id))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('plant_logbook_items', ['id' => $item->id]);
+    }
 }

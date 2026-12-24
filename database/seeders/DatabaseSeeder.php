@@ -65,7 +65,7 @@ class DatabaseSeeder extends Seeder
                 'refill_price' => 15.00,
                 'store_price' => 10.00,
                 'new_bottle_price' => 95.00,
-                'image_path' => '/images/garrafon-20l.png',
+                'image_path' => '/images/garrafon-20l.webp',
                 'is_available_for_delivery' => true,
                 'is_active' => true,
             ]

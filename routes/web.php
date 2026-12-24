@@ -172,6 +172,9 @@ Route::middleware(['auth', 'role:Super Admin|Administrador'])
                 Route::put('/cloracion/{log}', 'updateChlorination')->name('chlorination.update');
                 Route::delete('/cloracion/{log}', 'destroyChlorination')->name('chlorination.destroy');
                 Route::put('/encabezados', 'updateMonthMeta')->name('meta.update');
+                Route::post('/actividades', 'storeItem')->name('items.store');
+                Route::put('/actividades/{item}', 'updateItem')->name('items.update');
+                Route::delete('/actividades/{item}', 'destroyItem')->name('items.destroy');
                 Route::get('/pdf/{type}', 'downloadPdf')->name('pdf');
             });
     });

@@ -1,6 +1,6 @@
 <script setup>
 import LegalPolicyModal from '@/Components/LegalPolicyModal.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     ArrowRight,
     Award,
@@ -10,6 +10,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Clock,
+    Download,
     Droplet,
     Droplets,
     HelpCircle,
@@ -21,6 +22,7 @@ import {
     Phone,
     RefreshCw,
     Settings,
+    Share,
     ShieldCheck,
     ShoppingBag,
     Smartphone,
@@ -421,7 +423,7 @@ const bottleProducts = computed(() => {
             name: db20L?.name ? (db20L.name.includes('20') ? db20L.name : `${db20L.name} 20L`) : 'Botellón de 20 Litros',
             isAvailableForDelivery: is20Available,
             availabilityLabel: is20Available ? 'A domicilio y en planta' : 'Solo en planta',
-            image: db20L?.image_url || '/images/garrafon-20l.png',
+            image: db20L?.image_url || '/images/garrafon-20l.webp',
             imageAlt: 'Botellón Puritronic de 20 Litros',
             homePrice: p20Home,
             storePrice: p20Store,
@@ -462,6 +464,81 @@ const heroQualityItems = [
     { title: 'Sellado total', subtitle: 'Lavado a presión', icon: Award },
     { title: 'Envío hoy', subtitle: 'Rápido a tu casa', icon: Home },
 ];
+
+// =========================================================================
+// PWA: Redirección directa a Login/Panel si ya se abrió desde la app instalada
+// + Banner elegante de instalación en el Landing Page (Android / iOS)
+// =========================================================================
+const page = usePage();
+const deferredInstallPrompt = ref(null);
+const showInstallBanner = ref(false);
+const isIosSafari = ref(false);
+const showIosInstallGuide = ref(false);
+
+const handleBeforeInstallPrompt = (e) => {
+    e.preventDefault();
+    deferredInstallPrompt.value = e;
+    if (!sessionStorage.getItem('puritronic_pwa_banner_dismissed')) {
+        showInstallBanner.value = true;
+    }
+};
+
+const handleAppInstalled = () => {
+    deferredInstallPrompt.value = null;
+    showInstallBanner.value = false;
+    showIosInstallGuide.value = false;
+};
+
+const triggerPwaInstall = async () => {
+    if (deferredInstallPrompt.value) {
+        deferredInstallPrompt.value.prompt();
+        const choice = await deferredInstallPrompt.value.userChoice;
+        if (choice?.outcome === 'accepted') {
+            showInstallBanner.value = false;
+        }
+        deferredInstallPrompt.value = null;
+        return;
+    }
+    if (isIosSafari.value) {
+        showIosInstallGuide.value = true;
+    }
+};
+
+const dismissInstallBanner = () => {
+    showInstallBanner.value = false;
+    try {
+        sessionStorage.setItem('puritronic_pwa_banner_dismissed', '1');
+    } catch {}
+};
+
+onMounted(() => {
+    const isStandalone =
+        window.matchMedia?.('(display-mode: standalone)')?.matches ||
+        window.navigator.standalone === true;
+
+    if (isStandalone) {
+        router.visit(page.props.auth?.user ? route('dashboard') : route('login'), { replace: true });
+        return;
+    }
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    const ua = window.navigator.userAgent || '';
+    const isIos = /iphone|ipad|ipod/i.test(ua);
+    const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
+    if (isIos && isSafari) {
+        isIosSafari.value = true;
+        if (!sessionStorage.getItem('puritronic_pwa_banner_dismissed')) {
+            showInstallBanner.value = true;
+        }
+    }
+});
+
+onUnmounted(() => {
+    window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.removeEventListener('appinstalled', handleAppInstalled);
+});
 </script>
 
 <template>
@@ -480,7 +557,7 @@ const heroQualityItems = [
                     class="inline-flex items-center shrink-0 focus:outline-none"
                 >
                     <img
-                        src="/images/logo.png"
+                        src="/images/logo.webp"
                         alt="Puritronic Agua Purificada"
                         class="h-7 sm:h-8 w-auto object-contain"
                     />
@@ -685,7 +762,7 @@ const heroQualityItems = [
 
                             <!-- Imagen reutilizable de gotitas azules -->
                             <img
-                                src="/images/landing-water-drops.png"
+                                src="/images/landing-water-drops.webp"
                                 alt=""
                                 class="hidden sm:block absolute -top-3 -right-8 w-7 h-auto pointer-events-none select-none"
                                 aria-hidden="true"
@@ -742,8 +819,10 @@ const heroQualityItems = [
                     <div class="lg:col-span-7 relative">
                         <div class="relative w-full max-w-2xl lg:max-w-none mx-auto">
                             <img
-                                src="/images/landing-hero-driver.png"
+                                src="/images/landing-hero-driver.webp"
                                 alt="Repartidor Puritronic entregando garrafón de agua purificada en puerta"
+                                fetchpriority="high"
+                                decoding="async"
                                 class="hero-anim-photo w-full max-w-full lg:w-[104%] lg:-ml-[2%] lg:max-w-none h-auto object-contain select-none relative z-10"
                             />
 
@@ -831,13 +910,13 @@ const heroQualityItems = [
                 <div class="landing-reveal landing-reveal-delay-1 max-w-[900px] mx-auto relative">
                     <!-- Gotitas azules reutilizables en los bordes de la tarjeta -->
                     <img
-                        src="/images/landing-water-drops.png"
+                        src="/images/landing-water-drops.webp"
                         alt=""
                         class="hidden md:block absolute top-12 -left-11 w-8 h-auto -scale-x-100 pointer-events-none select-none"
                         aria-hidden="true"
                     />
                     <img
-                        src="/images/landing-water-drops.png"
+                        src="/images/landing-water-drops.webp"
                         alt=""
                         class="hidden md:block absolute top-8 -right-11 w-8 h-auto pointer-events-none select-none"
                         aria-hidden="true"
@@ -1130,13 +1209,13 @@ const heroQualityItems = [
 
                 <div class="max-w-[960px] mx-auto relative">
                     <img
-                        src="/images/landing-water-drops.png"
+                        src="/images/landing-water-drops.webp"
                         alt=""
                         class="hidden md:block absolute top-10 -left-11 w-8 h-auto -scale-x-100 pointer-events-none select-none"
                         aria-hidden="true"
                     />
                     <img
-                        src="/images/landing-water-drops.png"
+                        src="/images/landing-water-drops.webp"
                         alt=""
                         class="hidden md:block absolute top-5 -right-11 w-8 h-auto pointer-events-none select-none"
                         aria-hidden="true"
@@ -1377,7 +1456,7 @@ const heroQualityItems = [
 
                         <div class="relative">
                             <img
-                                src="/images/landing-water-drops.png"
+                                src="/images/landing-water-drops.webp"
                                 alt=""
                                 class="hidden md:block absolute -top-9 -right-9 w-8 h-auto pointer-events-none select-none"
                                 aria-hidden="true"
@@ -1388,10 +1467,11 @@ const heroQualityItems = [
                                 <div class="sm:col-span-6 relative rounded-[18px] overflow-hidden border border-[#DCEAF3] bg-[#EAF5FD] min-h-[210px] sm:min-h-[235px]">
                                     <img
                                         v-if="!showBranchMap"
-                                        src="/images/sucursal-real.jpg"
+                                        src="/images/sucursal-real.webp"
                                         alt="Fachada de Sucursal Puritronic Hocabá"
                                         class="absolute inset-0 w-full h-full object-cover"
                                         loading="lazy"
+                                        decoding="async"
                                     />
                                     <iframe
                                         v-else
@@ -1619,13 +1699,13 @@ const heroQualityItems = [
 
                 <div class="landing-reveal landing-reveal-delay-1 max-w-5xl mx-auto relative">
                     <img
-                        src="/images/landing-water-drops.png"
+                        src="/images/landing-water-drops.webp"
                         alt=""
                         class="hidden md:block absolute top-10 -left-11 w-8 h-auto -scale-x-100 pointer-events-none select-none"
                         aria-hidden="true"
                     />
                     <img
-                        src="/images/landing-water-drops.png"
+                        src="/images/landing-water-drops.webp"
                         alt=""
                         class="hidden md:block absolute top-6 -right-11 w-8 h-auto pointer-events-none select-none"
                         aria-hidden="true"
@@ -1798,11 +1878,11 @@ const heroQualityItems = [
                 <div class="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-7 pb-7 border-b border-white/15">
                     <!-- Identidad Puritronic -->
                     <div class="col-span-2 lg:col-span-4 flex flex-col items-center text-center lg:items-start lg:text-left space-y-3 pb-5 border-b border-white/10 lg:pb-0 lg:border-b-0">
-                        <div class="inline-flex items-center bg-white rounded-xl px-3 py-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.18)]">
+                        <div class="inline-flex items-center">
                             <img
-                                src="/images/logo.png"
-                                alt="Puritronic Agua Purificada"
-                                class="h-7 w-auto object-contain"
+                                src="/images/logo.webp"
+                                alt="Puritronic Hocabá"
+                                class="h-8 sm:h-9 w-auto object-contain"
                             />
                         </div>
 
@@ -1927,9 +2007,112 @@ const heroQualityItems = [
         </footer>
 
         <!-- ========================================================================= -->
+        <!-- 10.5 ANUNCIO FLOTANTE PARA INSTALAR LA APP (PWA)                          -->
+        <!-- ========================================================================= -->
+        <Transition
+            enter-active-class="transition duration-300 ease-out"
+            enter-from-class="translate-y-6 opacity-0"
+            enter-to-class="translate-y-0 opacity-100"
+            leave-active-class="transition duration-200 ease-in"
+            leave-from-class="translate-y-0 opacity-100"
+            leave-to-class="translate-y-6 opacity-0"
+        >
+            <div
+                v-if="showInstallBanner"
+                role="region"
+                aria-label="Instalar aplicación Puritronic"
+                class="fixed bottom-4 inset-x-3 sm:left-6 sm:right-auto sm:bottom-6 sm:w-[390px] z-40"
+            >
+                <div class="bg-[#07377B] text-white rounded-[22px] border border-white/15 shadow-[0_16px_38px_-10px_rgba(7,55,123,0.58)] px-3.5 py-3 flex items-center gap-3">
+                    <div class="w-11 h-11 flex items-center justify-center shrink-0">
+                        <img
+                            src="/images/puritronic-emblem.webp"
+                            alt="Ícono App Puritronic Hocabá"
+                            class="w-full h-full object-contain"
+                        />
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-[13px] sm:text-sm font-bold leading-tight text-white">
+                            App Puritronic
+                        </p>
+                        <p class="text-[11px] sm:text-xs text-[#BFE3FF] leading-snug mt-0.5">
+                            Pide agua en 1 toque
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="triggerPwaInstall"
+                        class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#087FC4] hover:bg-[#0669A3] text-white text-xs font-bold shadow-sm transition shrink-0 cursor-pointer"
+                    >
+                        <Download class="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Instalar</span>
+                    </button>
+                    <button
+                        type="button"
+                        @click="dismissInstallBanner"
+                        aria-label="Cerrar anuncio de instalación"
+                        class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white/85 hover:text-white flex items-center justify-center transition shrink-0 cursor-pointer"
+                    >
+                        <X class="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                </div>
+            </div>
+        </Transition>
+
+        <!-- Modal instructivo rápido para instalar en iPhone / Safari -->
+        <div
+            v-if="showIosInstallGuide"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-[#07377B]/55 backdrop-blur-[2px]"
+            @click.self="showIosInstallGuide = false"
+        >
+            <div class="bg-white rounded-[24px] max-w-sm w-full p-5 shadow-xl border border-[#DCEAF3] space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-[#07377B] text-white flex items-center justify-center shrink-0">
+                            <Smartphone class="w-4 h-4" />
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-[#07377B]">Instalar Puritronic en iPhone</h3>
+                            <p class="text-[11px] text-[#5E7187]">Solo toma 2 pasos desde Safari</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="showIosInstallGuide = false"
+                        class="w-8 h-8 rounded-full bg-[#EEF7FE] text-[#07377B] flex items-center justify-center cursor-pointer"
+                    >
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
+
+                <ol class="space-y-2.5 text-xs text-[#0B2559]">
+                    <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F4F9FD] border border-[#DCEAF3]">
+                        <span class="w-5 h-5 rounded-full bg-[#087FC4] text-white font-bold flex items-center justify-center shrink-0 text-[11px]">1</span>
+                        <span>Toca el botón <strong>Compartir</strong> <Share class="w-3.5 h-3.5 inline text-[#087FC4] mx-0.5" /> en la barra inferior de Safari.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F4F9FD] border border-[#DCEAF3]">
+                        <span class="w-5 h-5 rounded-full bg-[#087FC4] text-white font-bold flex items-center justify-center shrink-0 text-[11px]">2</span>
+                        <span>Desliza hacia abajo y elige <strong>«Agregar a inicio»</strong>, luego toca <strong>Agregar</strong>.</span>
+                    </li>
+                </ol>
+
+                <button
+                    type="button"
+                    @click="showIosInstallGuide = false"
+                    class="w-full h-10 rounded-full bg-[#07377B] hover:bg-[#052B61] text-white text-xs font-bold cursor-pointer"
+                >
+                    Entendido
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
         <!-- 11. BOTÓN FLOTANTE DE WHATSAPP                                            -->
         <!-- ========================================================================= -->
-        <div class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40">
+        <div
+            class="fixed right-4 sm:bottom-6 sm:right-6 z-40 transition-all duration-300"
+            :class="showInstallBanner ? 'bottom-[88px]' : 'bottom-5'"
+        >
             <a
                 href="https://wa.me/529991404397?text=Hola,%20quisiera%20pedir%20un%20garrafón%20de%20agua%20a%20domicilio"
                 target="_blank"

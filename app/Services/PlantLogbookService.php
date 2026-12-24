@@ -14,6 +14,17 @@ class PlantLogbookService
 {
     public const TZ = 'America/Merida';
 
+    public const FREQUENCIES = [
+        'daily' => ['days' => 1, 'label' => 'DIARIO'],
+        'every_2_days' => ['days' => 2, 'label' => '2 DÍAS'],
+        'every_3_days' => ['days' => 3, 'label' => '3 DÍAS'],
+        'weekly' => ['days' => 7, 'label' => 'SEMANAL'],
+        'biweekly' => ['days' => 15, 'label' => 'QUINCENAL'],
+        'monthly' => ['days' => 30, 'label' => 'MENSUAL'],
+        'every_3_months' => ['days' => 90, 'label' => '3 MESES'],
+        'yearly' => ['days' => 365, 'label' => 'ANUAL'],
+    ];
+
     public const DEFAULT_ITEMS = [
         // 10 actividades de Mantenimiento (según formato físico de planta)
         ['logbook_type' => 'maintenance', 'name' => 'Revisión de llaves', 'frequency_type' => 'daily', 'frequency_days' => 1, 'frequency_label' => 'DIARIO', 'sort_order' => 1],
@@ -194,6 +205,26 @@ class PlantLogbookService
         $maintenanceItems = $formatItems($items->where('logbook_type', PlantLogbookItem::TYPE_MAINTENANCE));
         $cleaningItems = $formatItems($items->where('logbook_type', PlantLogbookItem::TYPE_CLEANING));
 
+        $catalogItems = PlantLogbookItem::query()
+            ->withCount('entries')
+            ->orderBy('logbook_type')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (PlantLogbookItem $i) => [
+                'id' => $i->id,
+                'logbook_type' => $i->logbook_type,
+                'name' => $i->name,
+                'frequency_type' => $i->frequency_type,
+                'frequency_days' => $i->frequency_days,
+                'frequency_label' => $i->frequency_label,
+                'sort_order' => $i->sort_order,
+                'is_active' => (bool) $i->is_active,
+                'entries_count' => (int) $i->entries_count,
+            ])
+            ->values()
+            ->all();
+
         // Cloración del mes y del día
         $chlorinationMonth = PlantChlorinationLog::query()
             ->with(['recordedBy:id,name', 'updatedBy:id,name'])
@@ -255,6 +286,12 @@ class PlantLogbookService
             'monthLabel' => ucfirst($monthStart->locale('es')->isoFormat('MMMM YYYY')),
             'maintenanceItems' => $maintenanceItems,
             'cleaningItems' => $cleaningItems,
+            'catalogItems' => $catalogItems,
+            'frequencyOptions' => collect(self::FREQUENCIES)->map(fn ($cfg, $key) => [
+                'value' => $key,
+                'label' => $cfg['label'],
+                'days' => $cfg['days'],
+            ])->values()->all(),
             'chlorinationDayLogs' => $chlorinationDay,
             'chlorinationMonthLogs' => $chlorinationMonth->all(),
             'monthNotes' => $monthNotesByType,

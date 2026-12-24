@@ -90,8 +90,8 @@ const currentBottle = computed(() => {
         refill_price: 15.00,
         store_price: 10.00,
         new_bottle_price: 95.00,
-        image_path: '/images/garrafon-20l.png',
-        image_url: '/images/garrafon-20l.png',
+        image_path: '/images/garrafon-20l.webp',
+        image_url: '/images/garrafon-20l.webp',
         is_available_for_delivery: true,
         is_active: true,
     };
@@ -102,18 +102,18 @@ const bottleForm = useForm({
     refill_price: currentBottle.value.refill_price ?? '',
     store_price: currentBottle.value.store_price ?? '',
     new_bottle_price: currentBottle.value.new_bottle_price ?? '',
-    image_path: currentBottle.value.image_path || '/images/garrafon-20l.png',
+    image_path: currentBottle.value.image_path || '/images/garrafon-20l.webp',
     image: null,
     is_available_for_delivery: Boolean(currentBottle.value.is_available_for_delivery),
 });
 
-const imagePreview = ref(currentBottle.value.image_url || currentBottle.value.image_path || '/images/garrafon-20l.png');
+const imagePreview = ref(currentBottle.value.image_url || currentBottle.value.image_path || '/images/garrafon-20l.webp');
 const fileInputRef = ref(null);
 
 const useStandardImage = () => {
-    bottleForm.image_path = '/images/garrafon-20l.png';
+    bottleForm.image_path = '/images/garrafon-20l.webp';
     bottleForm.image = null;
-    imagePreview.value = '/images/garrafon-20l.png';
+    imagePreview.value = '/images/garrafon-20l.webp';
     if (fileInputRef.value) {
         fileInputRef.value.value = '';
     }
@@ -137,11 +137,11 @@ const resetBottleForm = () => {
     bottleForm.refill_price = currentBottle.value.refill_price ?? '';
     bottleForm.store_price = currentBottle.value.store_price ?? '';
     bottleForm.new_bottle_price = currentBottle.value.new_bottle_price ?? '';
-    bottleForm.image_path = currentBottle.value.image_path || '/images/garrafon-20l.png';
+    bottleForm.image_path = currentBottle.value.image_path || '/images/garrafon-20l.webp';
     bottleForm.image = null;
     bottleForm.is_available_for_delivery = Boolean(currentBottle.value.is_available_for_delivery);
     bottleForm.clearErrors();
-    imagePreview.value = currentBottle.value.image_url || currentBottle.value.image_path || '/images/garrafon-20l.png';
+    imagePreview.value = currentBottle.value.image_url || currentBottle.value.image_path || '/images/garrafon-20l.webp';
     if (fileInputRef.value) {
         fileInputRef.value.value = '';
     }
@@ -153,8 +153,8 @@ const submitBottleForm = () => {
         preserveScroll: true,
         onSuccess: () => {
             bottleForm.image = null;
-            bottleForm.image_path = currentBottle.value.image_path || '/images/garrafon-20l.png';
-            imagePreview.value = currentBottle.value.image_url || currentBottle.value.image_path || '/images/garrafon-20l.png';
+            bottleForm.image_path = currentBottle.value.image_path || '/images/garrafon-20l.webp';
+            imagePreview.value = currentBottle.value.image_url || currentBottle.value.image_path || '/images/garrafon-20l.webp';
             if (fileInputRef.value) {
                 fileInputRef.value.value = '';
             }
@@ -178,7 +178,7 @@ const isPriceFormDirty = computed(() => {
     const origStore = currentBottle.value.store_price !== null && currentBottle.value.store_price !== undefined ? String(currentBottle.value.store_price) : '';
     const origNew = currentBottle.value.new_bottle_price !== null && currentBottle.value.new_bottle_price !== undefined ? String(currentBottle.value.new_bottle_price) : '';
     const origDelivery = Boolean(currentBottle.value.is_available_for_delivery);
-    const origImg = currentBottle.value.image_path || '/images/garrafon-20l.png';
+    const origImg = currentBottle.value.image_path || '/images/garrafon-20l.webp';
 
     return (
         String(bottleForm.refill_price ?? '') !== origRefill ||
@@ -792,7 +792,7 @@ const formatCurrency = (val) => {
                                         type="button"
                                         @click="useStandardImage"
                                         class="px-3.5 py-2 rounded-full text-xs font-bold border transition duration-150 cursor-pointer inline-flex items-center gap-1.5 min-h-[38px]"
-                                        :class="bottleForm.image_path === '/images/garrafon-20l.png' && !bottleForm.image
+                                        :class="bottleForm.image_path === '/images/garrafon-20l.webp' && !bottleForm.image
                                             ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
                                             : 'bg-white text-[#0B1F3A] border-[#BFD6EC] hover:bg-[#E2EEF9]'"
                                     >

@@ -16,11 +16,14 @@ import {
     FlaskConical,
     Pencil,
     Plus,
+    Power,
     Save,
+    Settings2,
     Sparkles,
     Trash2,
     UserCheck,
     Wrench,
+    X,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -32,6 +35,8 @@ const props = defineProps({
     monthLabel: { type: String, required: true },
     maintenanceItems: { type: Array, default: () => [] },
     cleaningItems: { type: Array, default: () => [] },
+    catalogItems: { type: Array, default: () => [] },
+    frequencyOptions: { type: Array, default: () => [] },
     chlorinationDayLogs: { type: Array, default: () => [] },
     chlorinationMonthLogs: { type: Array, default: () => [] },
     monthNotes: { type: Object, default: () => ({ maintenance: [], cleaning: [] }) },
@@ -199,9 +204,95 @@ const deleteChlorination = async (log) => {
 };
 
 useAutoRefreshOnFocus(
-    ['maintenanceItems', 'cleaningItems', 'chlorinationMonthLogs', 'monthNotes', 'summary'],
-    { shouldSkip: () => metaForm.processing || chlorinationForm.processing || Boolean(busyCellKey.value) }
+    ['maintenanceItems', 'cleaningItems', 'catalogItems', 'chlorinationMonthLogs', 'monthNotes', 'summary'],
+    { shouldSkip: () => metaForm.processing || chlorinationForm.processing || Boolean(busyCellKey.value) || showItemsModal.value }
 );
+
+// Gestión de actividades (CRUD)
+const showItemsModal = ref(false);
+const editingItemId = ref(null);
+const itemForm = useForm({
+    logbook_type: 'maintenance',
+    name: '',
+    frequency_type: 'daily',
+    is_active: true,
+});
+
+const currentCatalogItems = computed(() =>
+    props.catalogItems.filter((i) => i.logbook_type === currentTab.value)
+);
+
+const openItemsModal = () => {
+    editingItemId.value = null;
+    itemForm.reset();
+    itemForm.logbook_type = currentTab.value === 'cleaning' ? 'cleaning' : 'maintenance';
+    itemForm.frequency_type = 'daily';
+    itemForm.is_active = true;
+    itemForm.clearErrors();
+    showItemsModal.value = true;
+};
+
+const startEditItem = (item) => {
+    editingItemId.value = item.id;
+    itemForm.logbook_type = item.logbook_type;
+    itemForm.name = item.name;
+    itemForm.frequency_type = item.frequency_type;
+    itemForm.is_active = Boolean(item.is_active);
+    itemForm.clearErrors();
+};
+
+const cancelEditItem = () => {
+    editingItemId.value = null;
+    itemForm.reset();
+    itemForm.logbook_type = currentTab.value === 'cleaning' ? 'cleaning' : 'maintenance';
+    itemForm.frequency_type = 'daily';
+    itemForm.is_active = true;
+    itemForm.clearErrors();
+};
+
+const submitItem = () => {
+    if (editingItemId.value) {
+        itemForm.put(route('admin.logbooks.items.update', editingItemId.value), {
+            preserveScroll: true,
+            onSuccess: () => cancelEditItem(),
+        });
+    } else {
+        itemForm.logbook_type = currentTab.value === 'cleaning' ? 'cleaning' : 'maintenance';
+        itemForm.post(route('admin.logbooks.items.store'), {
+            preserveScroll: true,
+            onSuccess: () => cancelEditItem(),
+        });
+    }
+};
+
+const toggleItemActive = (item) => {
+    router.put(
+        route('admin.logbooks.items.update', item.id),
+        {
+            name: item.name,
+            frequency_type: item.frequency_type,
+            is_active: !item.is_active,
+        },
+        { preserveScroll: true }
+    );
+};
+
+const deleteItem = async (item) => {
+    const hasHistory = (item.entries_count || 0) > 0;
+    const ok = await confirmAction({
+        title: hasHistory ? '¿Desactivar actividad?' : '¿Eliminar actividad?',
+        text: hasHistory
+            ? `«${item.name}» tiene ${item.entries_count} registro(s) históricos. Se desactivará para conservar el historial de meses pasados.`
+            : `Se eliminará «${item.name}» permanentemente de esta bitácora.`,
+        confirmText: hasHistory ? 'Sí, desactivar' : 'Sí, eliminar',
+        icon: 'warning',
+        danger: !hasHistory,
+    });
+    if (!ok) return;
+    router.delete(route('admin.logbooks.items.destroy', item.id), {
+        preserveScroll: true,
+    });
+};
 
 const currentItems = computed(() =>
     currentTab.value === 'cleaning' ? props.cleaningItems : props.maintenanceItems
@@ -398,9 +489,19 @@ const pdfUrl = (type) =>
                                 Haz clic en cualquier día (1 al {{ daysInMonth }}) para marcar o corregir una actividad.
                             </p>
                         </div>
-                        <span class="px-3 py-1 rounded-full bg-[#10B981] text-white text-[11px] font-bold">
-                            ✓ = Realizado
-                        </span>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button
+                                type="button"
+                                @click="openItemsModal"
+                                class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold shadow-sm transition cursor-pointer"
+                            >
+                                <Settings2 class="w-3.5 h-3.5" />
+                                <span>Gestionar actividades</span>
+                            </button>
+                            <span class="px-3 py-1.5 rounded-full bg-[#10B981] text-white text-[11px] font-bold">
+                                ✓ = Realizado
+                            </span>
+                        </div>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -621,6 +722,144 @@ const pdfUrl = (type) =>
                         </div>
                     </div>
                 </section>
+            </div>
+        </div>
+
+        <!-- Modal: Gestionar actividades de Mantenimiento / Limpieza -->
+        <div
+            v-if="showItemsModal"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1F3A]/55 backdrop-blur-[2px]"
+            @click.self="showItemsModal = false"
+        >
+            <div class="bg-white rounded-[24px] max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-xl border border-[#D4E4F4]">
+                <div class="px-5 py-4 border-b border-[#E2EEF9] flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shrink-0">
+                            <Settings2 class="w-4 h-4" />
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-[#0B1F3A]">
+                                Actividades de {{ currentTab === 'cleaning' ? 'Limpieza' : 'Mantenimiento' }}
+                            </h3>
+                            <p class="text-xs text-[#5A7490]">Agrega, edita o pausa actividades sin perder el historial.</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="showItemsModal = false"
+                        class="w-8 h-8 rounded-xl bg-[#EBF4FC] hover:bg-[#DCEAF7] text-[#0B1F3A] flex items-center justify-center cursor-pointer"
+                    >
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
+
+                <!-- Formulario agregar / editar -->
+                <form @submit.prevent="submitItem" class="p-4 sm:p-5 bg-[#F4F9FD] border-b border-[#D4E4F4] space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <div class="sm:col-span-7">
+                            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#5A7490] mb-1">
+                                {{ editingItemId ? 'Editando actividad' : 'Nueva actividad o equipo' }} *
+                            </label>
+                            <input
+                                v-model="itemForm.name"
+                                type="text"
+                                required
+                                placeholder="Ej. Revisión de bomba presurizadora"
+                                class="w-full h-10 rounded-xl border-[#BFD6EC] bg-white text-xs sm:text-sm font-semibold text-[#0B1F3A] focus:border-[#4F46E5]"
+                            />
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#5A7490] mb-1">Frecuencia *</label>
+                            <select
+                                v-model="itemForm.frequency_type"
+                                class="w-full h-10 rounded-xl border-[#BFD6EC] bg-white text-xs font-bold text-[#0B1F3A] focus:border-[#4F46E5]"
+                            >
+                                <option v-for="opt in frequencyOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2 flex items-end gap-1.5">
+                            <button
+                                type="submit"
+                                :disabled="itemForm.processing"
+                                class="w-full h-10 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold shadow-sm transition inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                                <Plus v-if="!editingItemId" class="w-3.5 h-3.5" />
+                                <Save v-else class="w-3.5 h-3.5" />
+                                <span>{{ editingItemId ? 'Guardar' : 'Agregar' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div v-if="editingItemId" class="flex justify-end">
+                        <button type="button" @click="cancelEditItem" class="text-xs font-bold text-[#C91F47] hover:underline cursor-pointer">
+                            Cancelar edición
+                        </button>
+                    </div>
+                    <div v-if="Object.keys(itemForm.errors || {}).length > 0" class="text-xs font-bold text-[#C91F47]">
+                        <p v-for="(err, k) in itemForm.errors" :key="k">{{ err }}</p>
+                    </div>
+                </form>
+
+                <!-- Lista de actividades -->
+                <div class="p-4 sm:p-5 overflow-y-auto divide-y divide-[#E2EEF9]">
+                    <div
+                        v-for="item in currentCatalogItems"
+                        :key="item.id"
+                        class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                    >
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span
+                                    class="text-xs sm:text-sm font-bold break-words"
+                                    :class="item.is_active ? 'text-[#0B1F3A]' : 'text-[#64748B] line-through'"
+                                >
+                                    {{ item.name }}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full bg-[#EBF4FC] text-[#0B1F3A] text-[10px] font-extrabold">
+                                    {{ item.frequency_label }}
+                                </span>
+                                <span
+                                    v-if="!item.is_active"
+                                    class="px-2 py-0.5 rounded-full bg-[#D97706] text-white text-[10px] font-bold"
+                                >
+                                    Pausada
+                                </span>
+                            </div>
+                            <span class="text-[11px] text-[#5A7490]">
+                                {{ item.entries_count }} registro(s) históricos
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button
+                                type="button"
+                                @click="startEditItem(item)"
+                                class="w-8 h-8 rounded-xl bg-[#EBF4FC] hover:bg-[#4F46E5] text-[#0B1F3A] hover:text-white inline-flex items-center justify-center transition cursor-pointer"
+                                title="Editar nombre o frecuencia"
+                            >
+                                <Pencil class="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                                type="button"
+                                @click="toggleItemActive(item)"
+                                class="w-8 h-8 rounded-xl inline-flex items-center justify-center transition cursor-pointer"
+                                :class="item.is_active
+                                    ? 'bg-[#EBF4FC] hover:bg-[#D97706] text-[#0B1F3A] hover:text-white'
+                                    : 'bg-[#10B981] hover:bg-[#059669] text-white'"
+                                :title="item.is_active ? 'Pausar actividad' : 'Reactivar actividad'"
+                            >
+                                <Power class="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                                type="button"
+                                @click="deleteItem(item)"
+                                class="w-8 h-8 rounded-xl bg-[#EBF4FC] hover:bg-[#C91F47] text-[#C91F47] hover:text-white inline-flex items-center justify-center transition cursor-pointer"
+                                :title="item.entries_count > 0 ? 'Desactivar' : 'Eliminar'"
+                            >
+                                <Trash2 class="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </AuthenticatedLayout>
